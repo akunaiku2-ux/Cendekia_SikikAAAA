@@ -126,6 +126,13 @@ jobs:
         run: CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" python3 tools/ci/annotate.py -- gradle :app:lintRelease --no-daemon --console=plain
       - name: Assemble release
         run: CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" python3 tools/ci/annotate.py -- gradle :app:assembleRelease --no-daemon --console=plain
+      - name: Lint report
+        if: failure()
+        run: |
+          REPORT=app/build/intermediates/lint_intermediate_text_report/release/lintReportRelease/lint-results-release.txt
+          if [ -f "$REPORT" ]; then
+            { echo "===== lint-results-release.txt ====="; grep -n "Error:" -B3 -A8 "$REPORT" | head -500; } | tee -a "$RUNNER_TEMP/build.log"
+          fi
       - name: Publish failure log
         if: failure()
         env:

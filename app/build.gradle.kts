@@ -96,6 +96,7 @@ dependencies {
     implementation(libs.datastore.prefs)
     implementation(libs.coil.compose)
     implementation(libs.coroutines.android)
+    implementation(libs.androidx.annotation)
     implementation(libs.camera.core)
     implementation(libs.camera.camera2)
     implementation(libs.camera.lifecycle)

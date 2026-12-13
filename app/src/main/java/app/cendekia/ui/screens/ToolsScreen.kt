@@ -111,6 +111,7 @@ fun ToolsScreen(nav: NavController, vm: AppViewModel) {
     }
 }
 
+@androidx.annotation.OptIn(androidx.camera.core.ExperimentalGetImage::class)
 @Composable
 private fun ScanTab() {
     val context = LocalContext.current
