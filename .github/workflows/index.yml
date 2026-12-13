@@ -16,23 +16,44 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
 
+      - name: Restore the accumulated corpus
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          mkdir -p data
+          # The corpus accumulates as a release asset: a repository having a bad day must
+          # never shrink what users can already search.
+          gh release download index-corpus --pattern theses.jsonl \
+            --dir data --clobber 2>/dev/null \
+            && wc -l data/theses.jsonl \
+            || echo "no cached corpus yet"
+
       - name: Harvest OAI-PMH metadata (incremental)
         run: |
           set -uo pipefail
           mkdir -p data
-          # Harvesting is best effort: a dead endpoint must not fail the run, because the
-          # build step below re-uses the committed corpus as a fallback.
           python3 tools/harvest/harvest.py \
             --out data/theses.weekly.jsonl --limit 20000 2>&1 | tee harvest.log || true
-          if [ -s data/theses.weekly.jsonl ]; then
-            wc -l data/theses.weekly.jsonl
-            cat data/theses.weekly.jsonl >> data/theses.jsonl
-          fi
+          python3 tools/harvest/merge.py \
+            --old data/theses.jsonl --new data/theses.weekly.jsonl --out data/theses.jsonl \
+            2>&1 | tee -a harvest.log
           if [ ! -s data/theses.jsonl ]; then
             echo "no thesis metadata available to index" | tee -a harvest.log
             exit 1
           fi
-          wc -l data/theses.jsonl | tee -a harvest.log
+
+      - name: Save the accumulated corpus
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          [ -s data/theses.jsonl ] || exit 0
+          gh release view index-corpus >/dev/null 2>&1 || \
+            gh release create index-corpus --title "Harvested thesis corpus" \
+              --notes "Accumulated OAI-PMH metadata used to build the searchable index. Append-only."
+          gh release upload index-corpus data/theses.jsonl --clobber
 
       - name: Build shards
         run: |

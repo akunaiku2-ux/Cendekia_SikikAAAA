@@ -154,19 +154,35 @@ def harvest_endpoint(name: str, endpoint: str, limit: int, delay: float):
         if token:
             params = {"verb": "ListRecords", "resumptionToken": token}
         url = endpoint + ("&" if "?" in endpoint else "?") + urllib.parse.urlencode(params)
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": UA})
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                body = resp.read()
-        except Exception as exc:  # noqa: BLE001 - network best effort
-            print(f"[{name}] fetch failed: {exc}", file=sys.stderr)
+        body = None
+        last = None
+        # A single timeout used to cost the whole repository; retry twice with backoff
+        # so one slow page does not silently drop thousands of records.
+        for attempt in range(3):
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": UA})
+                with urllib.request.urlopen(req, timeout=60) as resp:
+                    body = resp.read()
+                break
+            except Exception as exc:  # noqa: BLE001 - network best effort
+                last = exc
+                time.sleep(2 * (attempt + 1))
+        if body is None:
+            print(f"[{name}] fetch failed: {last}", file=sys.stderr)
             # A dead or empty repository must not stop the remaining endpoints.
             return
         try:
             root = ET.fromstring(body)
-        except ET.ParseError as exc:
-            print(f"[{name}] bad XML: {exc}", file=sys.stderr)
-            return
+        except ET.ParseError:
+            # Some repositories emit one malformed page mid-stream. Salvage what parses
+            # rather than discarding every record harvested so far.
+            salvaged = re.sub(rb"&(?![a-zA-Z]+;|#\d+;)", b"&amp;", body)
+            try:
+                root = ET.fromstring(salvaged)
+                print(f"[{name}] recovered a malformed page", file=sys.stderr)
+            except ET.ParseError as exc:
+                print(f"[{name}] bad XML: {exc}", file=sys.stderr)
+                return
         records = root.findall(".//oai:record", NS)
         if not records:
             # Namespace prefix drift is the other silent-zero failure mode.
