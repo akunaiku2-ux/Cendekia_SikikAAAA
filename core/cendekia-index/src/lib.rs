@@ -91,17 +91,118 @@ pub fn search(
     year_to: Option<i32>,
 ) -> Vec<ThesisHit> {
     let mut out = Vec::new();
-    let fts_query = query
+    let tokens: Vec<String> = query
         .split_whitespace()
         .filter(|t| !t.is_empty())
-        .map(|t| format!("\"{}\"", t.replace('"', "")))
-        .collect::<Vec<_>>()
-        .join(" AND ");
-    let fts_query = if fts_query.is_empty() {
-        "\"\"".to_string()
-    } else {
-        fts_query
-    };
+        .map(|t| t.replace('"', ""))
+        .filter(|t| !t.is_empty())
+        .collect();
+    // Search runs as the user types, so a partial word must still match: try the whole
+    // query as a prefix first ("perpus" -> "Perpustakaan"), then exact, and only then a
+    // substring scan. Without this, typing "perpus" returns nothing at all, which reads
+    // as an empty index rather than as a stricter query.
+    let phrases = [
+        tokens
+            .iter()
+            .map(|t| format!("\"{t}\"*"))
+            .collect::<Vec<_>>()
+            .join(" AND "),
+        tokens
+            .iter()
+            .map(|t| format!("\"{t}\""))
+            .collect::<Vec<_>>()
+            .join(" AND "),
+    ];
+    for (pass, fts_query) in phrases.iter().enumerate() {
+        if fts_query.is_empty() {
+            continue;
+        }
+        let found = search_shards(shards, fts_query, limit, province, year_from, year_to);
+        if !found.is_empty() || pass == phrases.len() - 1 {
+            out = found;
+            break;
+        }
+    }
+    if out.is_empty() {
+        // A multi-word string is never a substring of a title, so scan on the longest
+        // token -- usually the most discriminating one.
+        if let Some(longest) = tokens.iter().max_by_key(|t| t.len()) {
+            out = search_like(shards, longest, limit, province);
+        }
+    }
+    out.sort_by(|a, b| {
+        b.score
+            .partial_cmp(&a.score)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    out.truncate(limit);
+    out
+}
+
+/// Substring fallback: FTS5 only matches whole tokens, so a query that lands inside a
+/// word ("daya" in "Sekolah Tinggi Dayah") needs LIKE.
+fn search_like(
+    shards: &[PathBuf],
+    needle: &str,
+    limit: usize,
+    province: Option<&str>,
+) -> Vec<ThesisHit> {
+    let pattern = format!("%{}%", needle.replace('%', "").replace('_', ""));
+    let mut out = Vec::new();
+    for shard in shards {
+        let Ok(conn) = open_shard(shard) else {
+            continue;
+        };
+        let mut sql = String::from(
+            "SELECT record_id, title, authors, year, repository, province, kind,
+                    url, doi FROM thesis_fts WHERE title LIKE ?1",
+        );
+        let mut args: Vec<Box<dyn rusqlite::ToSql>> = vec![Box::new(pattern.clone())];
+        if let Some(p) = province {
+            sql.push_str(&format!(" AND province = ?{}", args.len() + 1));
+            args.push(Box::new(p.to_string()));
+        }
+        sql.push_str(&format!(" LIMIT {}", limit.clamp(1, 200)));
+        let Ok(mut stmt) = conn.prepare(&sql) else {
+            continue;
+        };
+        let param_refs: Vec<&dyn rusqlite::ToSql> = args.iter().map(|b| b.as_ref()).collect();
+        let Ok(rows) = stmt.query_map(param_refs.as_slice(), |r| {
+            Ok(ThesisHit {
+                record_id: r.get(0)?,
+                title: r.get(1)?,
+                authors: r.get(2)?,
+                year: match r.get::<_, rusqlite::types::Value>(3)? {
+                    rusqlite::types::Value::Integer(y) => Some(y as i32),
+                    rusqlite::types::Value::Text(s) => s.trim().parse().ok(),
+                    _ => None,
+                },
+                repository: r.get(4)?,
+                province: r.get(5)?,
+                kind: r.get(6)?,
+                url: r.get(7)?,
+                doi: r.get(8)?,
+                // No bm25 available here; keep the shard order stable and neutral.
+                score: 0.0,
+            })
+        }) else {
+            continue;
+        };
+        out.extend(rows.flatten());
+    }
+    out
+}
+
+/// One FTS pass over every shard, merged by bm25.
+fn search_shards(
+    shards: &[PathBuf],
+    fts_query: &str,
+    limit: usize,
+    province: Option<&str>,
+    year_from: Option<i32>,
+    year_to: Option<i32>,
+) -> Vec<ThesisHit> {
+    let mut out = Vec::new();
     for shard in shards {
         let Ok(conn) = open_shard(shard) else {
             continue;
@@ -158,12 +259,6 @@ pub fn search(
             out.extend(rows.flatten());
         }
     }
-    out.sort_by(|a, b| {
-        b.score
-            .partial_cmp(&a.score)
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
-    out.truncate(limit);
     out
 }
 
