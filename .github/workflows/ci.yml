@@ -55,8 +55,13 @@ jobs:
       # driven from the published commit comment.
       - name: Clippy (style inventory, non-gating)
         run: |
-          CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" python3 tools/ci/annotate.py -- \
-            cargo clippy --workspace --all-targets --message-format=short
+          # Separate log: this step is diagnostic only and must never fail the job.
+          cargo clippy --workspace --all-targets --message-format=short \
+            > "$RUNNER_TEMP/clippy-style.log" 2>&1 || true
+          { echo "===== clippy style inventory ====="; \
+            grep -E "^(warning|error)" "$RUNNER_TEMP/clippy-style.log" | sort | uniq -c | sort -rn | head -80; } \
+            | tee -a "$RUNNER_TEMP/build.log"
+          echo "style diagnostics: $(grep -c '^warning' "$RUNNER_TEMP/clippy-style.log")"
       - name: "Clippy (gating: correctness + suspicious)"
         run: CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" python3 tools/ci/annotate.py -- cargo clippy --workspace --all-targets -- -D clippy::correctness -D clippy::suspicious
       - name: Tests
