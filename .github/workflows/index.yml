@@ -109,4 +109,25 @@ jobs:
           set -uo pipefail
           python3 -m pip install --quiet zstandard
           python3 tools/index/verify_release.py \
-            --repo "${{ github.repository }}" --tag index-latest --shards 3
+            --repo "${{ github.repository }}" --tag index-latest --shards 3 \
+            2>&1 | tee verify.log
+
+      - name: Attach the verification result to the report
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -uo pipefail
+          # The run log endpoint is not always reachable; the commit comment is.
+          [ -s verify.log ] || exit 0
+          {
+            echo ""
+            echo "### Shard verification"
+            echo ""
+            echo '```'
+            tail -n 12 verify.log
+            echo '```'
+          } > verify.md
+          gh api "repos/${{ github.repository }}/commits/$SHA/comments" \
+            -F body=@verify.md >/dev/null || true
