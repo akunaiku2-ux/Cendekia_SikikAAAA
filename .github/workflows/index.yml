@@ -33,8 +33,13 @@ jobs:
         run: |
           set -uo pipefail
           mkdir -p data
+          # Walk a different slice of each repository every run so the accumulated
+          # corpus actually grows instead of re-reading the same first page.
+          WINDOW=$(( ( $(date -u +%j) % 12 ) * 90 + 90 ))
+          echo "harvest window: last ${WINDOW} days" | tee harvest.log
           python3 tools/harvest/harvest.py \
-            --out data/theses.weekly.jsonl --limit 20000 2>&1 | tee harvest.log || true
+            --out data/theses.weekly.jsonl --limit 20000 --from-days "$WINDOW" \
+            2>&1 | tee -a harvest.log || true
           python3 tools/harvest/merge.py \
             --old data/theses.jsonl --new data/theses.weekly.jsonl --out data/theses.jsonl \
             2>&1 | tee -a harvest.log

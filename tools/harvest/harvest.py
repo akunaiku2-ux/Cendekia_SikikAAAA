@@ -154,7 +154,15 @@ def record_digest(identifier: str, title: str) -> str:
     return str(int(digest[:15], 16) % (10 ** 12))
 
 
-def harvest_endpoint(name: str, endpoint: str, limit: int, delay: float):
+def _iso_date(ts: float) -> str:
+    return time.strftime("%Y-%m-%d", time.gmtime(ts))
+
+
+def days_ago(days: int) -> float:
+    return time.time() - days * 86400
+
+
+def harvest_endpoint(name: str, endpoint: str, limit: int, delay: float, start_from: int = 0):
     token = None
     yielded = 0
     stats = {"pages": 0, "records": 0, "untitled": 0}
@@ -162,6 +170,11 @@ def harvest_endpoint(name: str, endpoint: str, limit: int, delay: float):
         params = {"verb": "ListRecords", "metadataPrefix": "oai_dc"}
         if token:
             params = {"verb": "ListRecords", "resumptionToken": token}
+        elif start_from > 0:
+            # OAI-PMH has no offset, but `from` is a date, so a weekly run that always
+            # starts at the beginning would only ever see the same first page. Walking
+            # the window backwards gives each run fresh material.
+            params["from"] = _iso_date(days_ago(start_from))
         url = endpoint + ("&" if "?" in endpoint else "?") + urllib.parse.urlencode(params)
         body = None
         last = None
@@ -322,6 +335,12 @@ def main() -> int:
     parser.add_argument("--endpoint", action="append", default=[], help="extra endpoint (name=url)")
     parser.add_argument("--delay", type=float, default=1.0)
     parser.add_argument(
+        "--from-days",
+        type=int,
+        default=0,
+        help="ask each endpoint for records modified in the last N days (0 = from the start)",
+    )
+    parser.add_argument(
         "--discover-doaj",
         action="store_true",
         help="add Indonesian journal OAI-PMH endpoints discovered from DOAJ",
@@ -358,7 +377,7 @@ def main() -> int:
     with open(args.out, "w", encoding="utf-8") as out:
         for name, url in endpoints:
             kept = 0
-            for row in harvest_endpoint(name, url, args.limit, args.delay):
+            for row in harvest_endpoint(name, url, args.limit, args.delay, args.from_days):
                 # DOAJ, Neliti and the campus repositories overlap; one row per work.
                 if row["record_id"] in seen:
                     continue
