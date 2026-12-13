@@ -300,7 +300,6 @@ dependencies = [
  "cendekia-sources",
  "serde",
  "serde_json",
- "statrs",
  "strsim",
 ]
 
