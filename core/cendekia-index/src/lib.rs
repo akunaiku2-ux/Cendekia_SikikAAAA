@@ -145,30 +145,35 @@ pub fn similar_titles(shards: &[PathBuf], title: &str, top: usize) -> Vec<cendek
 
 /// F28 gap grid: topic × dimension counts from harvested institutional metadata.
 pub fn gap_grid(shards: &[PathBuf], topic: &str, dimension: GapDimension) -> Vec<(String, u64)> {
+    let fts_query = topic
+        .split_whitespace()
+        .map(|t| format!("\"{}\"", t.replace('"', "")))
+        .collect::<Vec<_>>()
+        .join(" AND ");
+    if fts_query.is_empty() {
+        return Vec::new();
+    }
+    let col = match dimension {
+        GapDimension::Province => "province",
+        GapDimension::Year => "year",
+        GapDimension::Kind => "kind",
+    };
+    let sql = format!(
+        "SELECT {col}, COUNT(*) FROM thesis_fts WHERE thesis_fts MATCH ?1 GROUP BY {col} ORDER BY 2 DESC LIMIT 50"
+    );
     let mut counts: std::collections::HashMap<String, u64> = Default::default();
     for shard in shards {
         let Ok(conn) = open_shard(shard) else { continue };
-        let col = match dimension {
-            GapDimension::Province => "province",
-            GapDimension::Year => "year",
-            GapDimension::Kind => "kind",
+        let Ok(mut stmt) = conn.prepare(&sql) else { continue };
+        let rows = match stmt.query_map(params![fts_query], |r| {
+            Ok((r.get::<_, Option<String>>(0)?, r.get::<_, i64>(1)?))
+        }) {
+            Ok(rows) => rows,
+            Err(_) => continue,
         };
-        let sql = format!(
-            "SELECT {col}, COUNT(*) FROM thesis_fts WHERE thesis_fts MATCH ?1 GROUP BY {col} ORDER BY 2 DESC LIMIT 50"
-        );
-        let fts_query = topic.split_whitespace().map(|t| format!("\"{}\"", t.replace('"', ""))).collect::<Vec<_>>().join(" AND ");
-        if fts_query.is_empty() {
-            continue;
-        }
-        if let Ok(mut stmt) = conn.prepare(&sql) {
-            if let Ok(rows) = stmt.query_map(params![fts_query], |r| {
-                Ok((r.get::<_, Option<String>>(0)?, r.get::<_, i64>(1)?))
-            }) {
-                for (k, v) in rows.flatten() {
-                    if let Some(key) = k.filter(|x| !x.trim().is_empty()) {
-                        *counts.entry(key).or_default() += v as u64;
-                    }
-                }
+        for (k, v) in rows.flatten() {
+            if let Some(key) = k.filter(|x| !x.trim().is_empty()) {
+                *counts.entry(key).or_default() += v as u64;
             }
         }
     }
