@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Run a command and surface its diagnostics as GitHub annotations.
+
+Why: the build container that develops this repo cannot read raw Actions logs
+(only api.github.com is reachable), so every failure must travel through the
+annotations API. Rust/clippy/Kotlin errors are emitted as `::error` workflow
+commands with file/line so `pull_request` checks show exactly what broke.
+
+Usage: python3 tools/ci/annotate.py -- <command ...>
+"""
+
+from __future__ import annotations
+
+import re
+import subprocess
+import sys
+
+MAX_ANNOTATIONS = 60
+MAX_MSG = 900
+
+
+def esc(text: str) -> str:
+    return text.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+
+
+def emit(level: str, message: str, file: str | None = None, line: int | None = None, title: str = "") -> None:
+    parts = [f"::{level}"]
+    props = []
+    if file:
+        props.append(f"file={file}")
+    if line:
+        props.append(f"line={line}")
+    if title:
+        props.append(f"title={esc(title)}")
+    if props:
+        parts.append(" " + ",".join(props))
+    parts.append("::" + esc(message[:MAX_MSG]))
+    print("".join(parts), flush=True)
+
+
+def main() -> int:
+    argv = sys.argv[1:]
+    if argv and argv[0] == "--":
+        argv = argv[1:]
+    if not argv:
+        print("usage: annotate.py -- <command>", file=sys.stderr)
+        return 2
+
+    proc = subprocess.run(argv, capture_output=True, text=True, errors="replace")
+    out = (proc.stdout or "") + (proc.stderr or "")
+    sys.stdout.write(out)
+    sys.stdout.flush()
+    if proc.returncode == 0:
+        return 0
+
+    lines = out.splitlines()
+    # rustc/clippy style: "error[E0308]: msg" followed by " --> path:line:col"
+    diag = re.compile(r"^(?P<sev>error|warning)(\[(?P<code>[A-Z]\d+)\])?: (?P<msg>.*)$")
+    loc = re.compile(r"^\s*--> (?P<file>[^:]+):(?P<line>\d+):(?P<col>\d+)")
+    # kotlin javac style: "e: file:///path/File.kt:123:4 message"
+    kt = re.compile(r"^e: (?P<file>[^:\s]+\.kt):(?P<line>\d+):(?P<col>\d+) (?P<msg>.*)$")
+    # gradle: "File.kt:123:4: error: message"
+    gj = re.compile(r"^(?P<file>[^\s:]+\.kt):(?P<line>\d+):(?P<col>\d+) error: (?P<msg>.*)$")
+
+    count = 0
+    pending: tuple[str, str] | None = None
+    for raw in lines:
+        m = kt.match(raw)
+        if m and count < MAX_ANNOTATIONS:
+            emit("error", m.group("msg"), m.group("file"), int(m.group("line")), "kotlin")
+            count += 1
+            continue
+        m = gj.match(raw)
+        if m and count < MAX_ANNOTATIONS:
+            emit("error", m.group("msg"), m.group("file"), int(m.group("line")), "kotlin")
+            count += 1
+            continue
+        m = diag.match(raw)
+        if m:
+            pending = (m.group("sev"), m.group("msg"))
+            continue
+        m = loc.match(raw)
+        if m and pending and count < MAX_ANNOTATIONS:
+            sev, msg = pending
+            emit("error" if sev == "error" else "warning", msg, m.group("file"), int(m.group("line")), "rust")
+            count += 1
+            pending = None
+            continue
+
+    if count == 0:
+        tail = "\n".join(lines[-40:])
+        emit("error", f"`{' '.join(argv)}` failed (exit {proc.returncode}); no parseable diagnostics. Tail:\n{tail}", title="command failed")
+    else:
+        emit("error", f"`{' '.join(argv)}` failed with {count} annotated diagnostic(s).", title="summary")
+    return proc.returncode
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
