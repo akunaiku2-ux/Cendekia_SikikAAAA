@@ -220,7 +220,8 @@ pub fn foundational_and_bridging(edges: &[(usize, usize)], n: usize) -> (Vec<usi
             continue;
         }
         let mut sum = 0.0;
-        for j in &neighbors[i] {
+        let mine: Vec<usize> = neighbors[i].iter().copied().collect();
+        for j in mine {
             let common = neighbors[j].intersection(&neighbors[i]).count() as f64;
             sum += 1.0 / (1.0 + common);
         }

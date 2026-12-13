@@ -143,7 +143,7 @@ pub fn deduplicate(records: Vec<Record>) -> DedupResult {
         }
         if let Some(idx) = placed {
             groups[idx].push(r.clone());
-            merge(&mut out[idx], r);
+            merge(&mut out[idx], r.clone());
             continue;
         }
         let wk = weak_key(&r);
@@ -157,7 +157,7 @@ pub fn deduplicate(records: Vec<Record>) -> DedupResult {
                     && (wk.surname.is_empty() || other_wk.surname.is_empty() || wk.surname == other_wk.surname)
                 {
                     groups[idx].push(r.clone());
-                    merge(&mut out[idx], r);
+                    merge(&mut out[idx], r.clone());
                     placed = Some(idx);
                     break;
                 }

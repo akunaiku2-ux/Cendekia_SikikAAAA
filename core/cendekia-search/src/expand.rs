@@ -201,7 +201,8 @@ pub fn analyze(raw: &str, glossary: &[(&str, String)]) -> QueryAnalysis {
     if trimmed.starts_with("http://") || trimmed.starts_with("https://") {
         a.url = Some(trimmed.to_string());
     }
-    a.lang = detect_lang(if rest.is_empty() { &phrases.join(" ") } else { &rest });
+    let lang_sample: String = if rest.is_empty() { phrases.join(" ") } else { rest.to_string() };
+    a.lang = detect_lang(&lang_sample);
     let lower = rest.to_ascii_lowercase();
     for (id_term, en_term) in DEFAULT_GLOSSARY {
         if lower.contains(id_term) {
@@ -214,9 +215,9 @@ pub fn analyze(raw: &str, glossary: &[(&str, String)]) -> QueryAnalysis {
         let lower_id = id_term.to_ascii_lowercase();
         let lower_en = en_term.to_ascii_lowercase();
         let src = if lower.contains(&lower_id) {
-            Some((id_term.as_str(), en_term.as_str()))
+            Some((*id_term, en_term.as_str()))
         } else if lower.contains(&lower_en) {
-            Some((en_term.as_str(), id_term.as_str()))
+            Some((en_term.as_str(), *id_term))
         } else {
             None
         };
