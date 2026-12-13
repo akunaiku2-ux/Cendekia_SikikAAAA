@@ -78,6 +78,21 @@ pub fn paragraphs(xml: &str) -> Vec<DocParagraph> {
                     _ => {}
                 }
             }
+            Ok(quick_xml::events::Event::Empty(e)) => {
+                // Self-closing elements: <w:pStyle w:val="Heading1"/> is the usual form.
+                let local = local_name(e.name().as_ref());
+                match local.as_str() {
+                    "pStyle" => {
+                        for a in e.attributes().flatten() {
+                            if a.key.as_ref() == b"w:val" {
+                                cur_style = String::from_utf8_lossy(&a.value).to_string();
+                            }
+                        }
+                    }
+                    "tab" => cur_text.push('\t'),
+                    _ => {}
+                }
+            }
             Ok(quick_xml::events::Event::Text(t)) => {
                 if in_text {
                     cur_text.push_str(&t.unescape().unwrap_or_default());

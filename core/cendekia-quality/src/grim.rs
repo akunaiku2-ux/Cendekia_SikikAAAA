@@ -65,11 +65,16 @@ pub fn check_text(text: &str) -> GrimReport {
         let seg = &rest[i..];
         let mean: Option<(f64, usize)> = seg.find('=').and_then(|eq| {
             let after = seg[eq + 1..].trim();
+            // Stop at the first character that cannot belong to the number: the comma
+            // separating "M = 3.22, N = 3" must not become a decimal point.
             let num_str: String = after
+                .trim_start()
                 .chars()
-                .take_while(|c| c.is_ascii_digit() || *c == '.' || *c == ',')
+                .enumerate()
+                .take_while(|(i, c)| c.is_ascii_digit() || (*c == '.' && *i > 0))
+                .map(|(_, c)| c)
                 .collect();
-            let norm = num_str.replace(',', ".");
+            let norm = num_str;
             let decimals = norm.split('.').nth(1).map(|d| d.len()).unwrap_or(0);
             norm.parse::<f64>().ok().map(|v| (v, decimals))
         });

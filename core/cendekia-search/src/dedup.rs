@@ -109,7 +109,15 @@ pub fn merge(base: &mut Record, other: Record) {
     if base.oa_status == cendekia_sources::model::OaStatus::Unknown {
         base.oa_status = other.oa_status;
     }
-    for (p, id) in other.source_ids {
+    // Keep the provenance trail: every provider that supplied the merged record
+    // (with or without an external id) stays queryable on the survivor.
+    let mut incoming = other.source_ids.clone();
+    for prov in &other.provenance {
+        if !incoming.iter().any(|(p, _)| p == &prov.provider) {
+            incoming.push((prov.provider.clone(), prov.external_id.clone()));
+        }
+    }
+    for (p, id) in incoming {
         if !base.source_ids.iter().any(|(bp, bi)| *bp == p && *bi == id) {
             base.source_ids.push((p, id));
         }

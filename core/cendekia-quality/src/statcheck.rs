@@ -246,12 +246,22 @@ pub fn check(text: &str) -> StatcheckReport {
             i += 1;
             continue;
         };
-        // Collect a window ending at the next sentence boundary (max 40 chars).
+        // Collect a window ending at the next sentence boundary (max 48 chars).
+        // Only a non-numeric '.' ends the window.
         let mut window_end = i;
-        while window_end < chars.len()
-            && window_end - i < 48
-            && !matches!(chars[window_end], '.' | '\n')
-        {
+        while window_end < chars.len() && window_end - i < 48 {
+            let c = chars[window_end];
+            // Numeric dots: "2.30" (digit before, digit after) and ".029" (leading dot,
+            // as APA writes p values). Any other '.' ends the sentence.
+            let numeric_dot = c == '.'
+                && window_end + 1 < chars.len()
+                && chars[window_end + 1].is_ascii_digit()
+                && window_end > 0
+                && (chars[window_end - 1].is_ascii_digit()
+                    || matches!(chars[window_end - 1], ' ' | '='));
+            if (c == '.' && !numeric_dot) || c == '\n' {
+                break;
+            }
             window_end += 1;
         }
         // Include the trailing period so p values like "= .03." parse.
