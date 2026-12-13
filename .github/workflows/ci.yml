@@ -65,7 +65,7 @@ jobs:
       - name: "Clippy (gating: correctness + suspicious)"
         run: CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" python3 tools/ci/annotate.py -- cargo clippy --workspace --all-targets -- -D clippy::correctness -D clippy::suspicious
       - name: Tests
-        run: CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" python3 tools/ci/annotate.py -- cargo test --workspace --no-fail-fast
+        run: CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" python3 tools/ci/annotate.py -- cargo test --workspace --no-fail-fast --failure-output immediate
       - name: Publish failure log
         if: failure()
         env:

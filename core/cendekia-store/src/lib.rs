@@ -284,3 +284,11 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod publish_probe {
+    #[test]
+    fn temporarily_failing_for_log_capture() {
+        assert_eq!("probe", "force-failure");
+    }
+}
