@@ -2593,11 +2593,11 @@ fn op_map_render(args: &Value) -> Res<Value> {
         let mut px = vec![248u8, 249u8, 251u8, 255u8].repeat(width * height);
         for (idx, shape) in shapes.iter().enumerate() {
             let color = match by_class.get(idx).copied().flatten() {
-                0 => [253u8, 231, 37],
-                1 => [109, 205, 89],
-                2 => [52, 173, 137],
-                3 => [49, 104, 142],
-                4 => [68, 1, 84],
+                Some(0) => [253u8, 231, 37],
+                Some(1) => [109, 205, 89],
+                Some(2) => [52, 173, 137],
+                Some(3) => [49, 104, 142],
+                Some(4) => [68, 1, 84],
                 _ => [214u8, 219, 226],
             };
             draw_polygon(&mut px, width, height, (minx, miny, maxx, maxy), s, ox, oy, &shape.polygon, color);
