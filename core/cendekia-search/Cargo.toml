@@ -1,0 +1,24 @@
+[package]
+name = "cendekia-search"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Fan-out, query normalization/expansion, dedup, ranking (RRF + BM25 + features)."
+
+[dependencies]
+cendekia-sources.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+futures.workspace = true
+tokio.workspace = true
+strsim.workspace = true
+unicode-normalization.workspace = true
+whatlang.workspace = true
+tracing.workspace = true
+rustc-hash = "2"
+
+[dev-dependencies]
+async-trait = "0.1"
+rusqlite.workspace = true
+reqwest.workspace = true
+tokio = { workspace = true, features = ["rt", "macros", "time", "sync"] }

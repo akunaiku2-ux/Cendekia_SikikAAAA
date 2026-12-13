@@ -1,0 +1,64 @@
+[workspace]
+resolver = "2"
+members = [
+    "core/cendekia-sources",
+    "core/cendekia-search",
+    "core/cendekia-access",
+    "core/cendekia-quality",
+    "core/cendekia-lib",
+    "core/cendekia-cite",
+    "core/cendekia-data",
+    "core/cendekia-pdf",
+    "core/cendekia-index",
+    "core/cendekia-store",
+    "core/cendekia-ffi",
+    "tools/index",
+]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2021"
+rust-version = "1.82"
+license = "MIT"
+repository = "https://github.com/akunaiku2-ux/Cendekia_SikikAAAA"
+
+[workspace.dependencies]
+cendekia-sources = { path = "core/cendekia-sources" }
+cendekia-search = { path = "core/cendekia-search" }
+cendekia-access = { path = "core/cendekia-access" }
+cendekia-quality = { path = "core/cendekia-quality" }
+cendekia-lib = { path = "core/cendekia-lib" }
+cendekia-cite = { path = "core/cendekia-cite" }
+cendekia-data = { path = "core/cendekia-data" }
+cendekia-pdf = { path = "core/cendekia-pdf" }
+cendekia-index = { path = "core/cendekia-index" }
+cendekia-store = { path = "core/cendekia-store" }
+
+tokio = { version = "1", features = ["rt-multi-thread", "time", "sync", "macros"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "gzip", "brotli", "json", "stream"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+quick-xml = { version = "0.37", features = ["serialize"] }
+rusqlite = { version = "0.32", features = ["bundled", "backup"] }
+jni = "0.21"
+strsim = "0.11"
+unicode-normalization = "0.1"
+whatlang = "0.16"
+statrs = "0.18"
+csv = "1"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+zstd = "0.13"
+sha2 = "0.10"
+url = "2"
+time = { version = "0.3", features = ["formatting", "parsing", "macros"] }
+thiserror = "2"
+tracing = "0.1"
+pdfium-render = "0.9"
+async-trait = "0.1"
+rand = "0.8"
+base64 = "0.22"
+flate2 = "1"
+percent-encoding = "2"
+futures = "0.3"
+rustc-hash = "2"
+regex-lite = "0.1"

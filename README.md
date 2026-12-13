@@ -1,2 +1,54 @@
-# Cendekia_SikikAAAA
-Project Gabut dari seorang Penjokaiiiii. Seluruh perancangan apk ini pake AI wok hehehe, pib koding aku weeee
+# Cendekia — riset akademik, luring-first, tanpa server
+
+Aplikasi Android untuk mencari literatur, mengelola perpustakaan pribadi, membaca PDF,
+menyusun skripsi, dan memeriksa kualitas sitasi — semua data pengguna tinggal di perangkat.
+
+**Tanpa akun. Tanpa backend. Tanpa analitik.** Satu-satunya infrastruktur adalah GitHub
+Actions + GitHub Releases milik repo ini (indeks statis skripsi, F56).
+
+## Isi repo
+
+| Path | Isi |
+|------|-----|
+| `core/` | Workspace Rust 11 crate: `sources` (30+ provider), `search`, `access`, `quality`, `cite`, `data`, `pdf`, `index`, `lib`, `store`, `ffi` (JNI) |
+| `app/` | Aplikasi Jetpack Compose (Kotlin 2.0, Material 3), 5 tab: Cari, Data, Perpustakaan, Tulis, Alat |
+| `tools/harvest` | Pemanen OAI-PMH (polite, `data/oai_repositories.json`) |
+| `tools/index` | `build-index`: JSONL → shard SQLite FTS5 + `manifest.json` (zstd, sha256) |
+| `tools/geo` | GeoJSON → format peta biner `CNDM` (F49) |
+| `tools/glossary` | Glosarium ID↔EN untuk ekspansi kueri (F33/F06) |
+| `data/` | Input kurasi: glosarium, endpoint OAI, templat daftar periksa, override kode wilayah |
+| `docs/` | `FEATURES_MATRIX.md` (F01–F57), `SOURCES.md`, `KNOWN_LIMITS.md`, `DECISIONS.md`, `PRIVACY.md` |
+
+## Bangun
+
+Prasyarat: Rust 1.82+, Android SDK 35, NDK 27, Java 17, Gradle 8.9 (tidak ada wrapper).
+
+```bash
+# 1. muat libpdfium.so arm64 ke app/src/main/jniLibs/arm64-v8a/ (lihat .github/workflows/ci.yml)
+# 2. bangun inti native
+cargo build -p cendekia-ffi --release --target aarch64-linux-android
+cp target/aarch64-linux-android/release/libcendekia_ffi.so app/src/main/jniLibs/arm64-v8a/libcendekia.so
+# 3. bangun APK
+gradle :app:assembleRelease
+```
+
+CI (`.github/workflows/ci.yml`) melakukan semuanya: `cargo fmt --check`, `clippy -D warnings`,
+`cargo test --workspace`, unduh PDFium, `lintRelease`, `assembleRelease`, unggah APK.
+Tag `v*` memicu `.github/workflows/release.yml` yang membuat GitHub Release.
+
+## Indeks skripsi (F56)
+
+`.github/workflows/index.yml` berjalan mingguan: memanen OAI-PMH → `build-index` →
+mengunggah shard `*.db.zst` + `manifest.json` ke rilis bergulir `index-latest`. Aplikasi
+memeriksa `manifest.json`, mengunduh shard, memverifikasi sha256, lalu menukar atomik.
+
+## Dokumen
+
+- [`docs/FEATURES_MATRIX.md`](docs/FEATURES_MATRIX.md) — status F01–F57
+- [`docs/SOURCES.md`](docs/SOURCES.md) — setiap host yang dihubungi + status verifikasi
+- [`docs/KNOWN_LIMITS.md`](docs/KNOWN_LIMITS.md) — batasan yang disengaja
+- [`docs/DECISIONS.md`](docs/DECISIONS.md) — keputusan arsitektur
+- [`docs/PRIVACY.md`](docs/PRIVACY.md) — tidak ada akun/pelacak
+
+Lisensi: lihat [`LICENSE`](LICENSE). Data pihak ketiga tetap milik penyedianya
+(geoBoundaries CC BY 4.0, CSL CC BY-SA, Wikidata CC0).

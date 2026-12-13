@@ -1,0 +1,32 @@
+# Rust
+/target/
+**/*.rs.bk
+
+# Android / Gradle
+.gradle/
+build/
+local.properties
+*.apk
+*.aab
+*.keystore
+*.jks
+keystore.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.iml
+.idea/
+
+# Python tooling
+__pycache__/
+*.pyc
+.venv/
+
+# Harvested data (large, rebuilt by CI; keep curated sources instead)
+/data/theses.jsonl
+/data/index-build/
+/data/tmp/
+
+# OS noise
+.DS_Store
+Thumbs.db

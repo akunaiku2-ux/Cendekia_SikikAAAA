@@ -1,0 +1,17 @@
+[package]
+name = "cendekia-index-tool"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "build-index"
+path = "src/main.rs"
+
+[dependencies]
+cendekia-index = { workspace = true }
+serde_json = { workspace = true }
+zstd = { workspace = true }
+sha2 = { workspace = true }

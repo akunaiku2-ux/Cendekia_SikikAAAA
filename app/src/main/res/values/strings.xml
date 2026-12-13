@@ -1,0 +1,940 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Indonesian is the default locale. Every user-visible string lives here. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name">Cendekia</string>
+
+    <string name="app_tagline">Pencarian akademik, tanpa pelacakan</string>
+
+    <string name="tab_search">Cari</string>
+
+    <string name="tab_data">Data</string>
+
+    <string name="tab_library">Perpustakaan</string>
+
+    <string name="tab_write">Tulis</string>
+
+    <string name="tab_tools">Alat</string>
+
+    <string name="search_hint">Cari judul, penulis, DOI, ISBN, arXiv…</string>
+
+    <string name="search_all">Semua</string>
+
+    <string name="search_article">Artikel</string>
+
+    <string name="search_book">Buku</string>
+
+    <string name="search_dataset">Dataset</string>
+
+    <string name="search_thesis">Skripsi/Tesis</string>
+
+    <string name="search_regulation">Regulasi</string>
+
+    <string name="search_action">Cari</string>
+
+    <string name="search_filters">Filter</string>
+
+    <string name="search_sort">Urutkan</string>
+
+    <string name="search_sort_relevance">Relevansi</string>
+
+    <string name="search_sort_newest">Terbaru</string>
+
+    <string name="search_sort_cited">Paling dikutip</string>
+
+    <string name="search_year_from">Tahun dari</string>
+
+    <string name="search_year_to">Tahun sampai</string>
+
+    <string name="search_only_oa">Hanya akses terbuka</string>
+
+    <string name="search_providers">Sumber</string>
+
+    <string name="search_status_ok">%1$d hasil</string>
+
+    <string name="search_status_timeout">lewat waktu</string>
+
+    <string name="search_status_error">gagal</string>
+
+    <string name="search_status_key_missing">butuh kunci</string>
+
+    <string name="search_empty">Belum ada hasil. Periksa ejaan atau matikan filter.</string>
+
+    <string name="search_offline">Anda offline. Hasil tersimpan tetap dapat dibaca.</string>
+
+    <string name="search_history">Riwayat</string>
+
+    <string name="search_saved">Pencarian tersimpan</string>
+
+    <string name="search_save">Simpan pencarian</string>
+
+    <string name="search_save_name">Nama pencarian</string>
+
+    <string name="search_expansion">Diperluas</string>
+
+    <string name="search_identifier_hit">Cocok langsung dengan pengenal</string>
+
+    <string name="search_page_next">Berikutnya</string>
+
+    <string name="search_page_prev">Sebelumnya</string>
+
+    <string name="search_page_of">Halaman %1$d</string>
+
+    <string name="detail_title">Detail</string>
+
+    <string name="detail_open_pdf">Buka PDF</string>
+
+    <string name="detail_cite">Kutip</string>
+
+    <string name="detail_save">Simpan</string>
+
+    <string name="detail_saved">Tersimpan</string>
+
+    <string name="detail_abstract">Abstrak</string>
+
+    <string name="detail_abstract_empty">Abstrak tidak tersedia</string>
+
+    <string name="detail_metadata">Metadata</string>
+
+    <string name="detail_sources">Sumber data</string>
+
+    <string name="detail_access">Akses legal</string>
+
+    <string name="detail_free_copies">Salinan gratis</string>
+
+    <string name="detail_email_author">Email ke penulis</string>
+
+    <string name="detail_campus_proxy">Proxy kampus</string>
+
+    <string name="detail_related">Artikel terkait terbuka</string>
+
+    <string name="detail_citation_contexts">Konteks pengutipan</string>
+
+    <string name="detail_open_reviews">Ulasan terbuka</string>
+
+    <string name="detail_funding">Pendanaan &amp; konflik kepentingan</string>
+
+    <string name="detail_graph">Grafik sitasi</string>
+
+    <string name="detail_three_minute">Ringkasan 3 menit</string>
+
+    <string name="detail_badges">Lencana</string>
+
+    <string name="detail_retracted">ARTIKEL DITARIK</string>
+
+    <string name="detail_retraction_concern">Ekspresi kepedulian terhadap artikel ini</string>
+
+    <string name="detail_retraction_corrected">Ada koreksi/erratum</string>
+
+    <string name="detail_versions">Semua versi</string>
+
+    <string name="detail_license">Lisensi</string>
+
+    <string name="detail_oa_status">Status akses terbuka</string>
+
+    <string name="detail_citations">Sitasi</string>
+
+    <string name="detail_copy_doi">Salin DOI</string>
+
+    <string name="detail_open_url">Buka tautan</string>
+
+    <string name="detail_no_doi">Tanpa DOI</string>
+
+    <string name="detail_verified">Sumber diverifikasi</string>
+
+    <string name="detail_fetched_at">Diambil %1$s</string>
+
+    <string name="detail_unknown">tidak tersedia</string>
+
+    <string name="badge_doaj">DOAJ</string>
+
+    <string name="badge_peer_review">Ulasan sejawat</string>
+
+    <string name="badge_preprint">Preprint</string>
+
+    <string name="badge_oa">Akses terbuka</string>
+
+    <string name="badge_sinta">SINTA %1$d</string>
+
+    <string name="library_title">Perpustakaan</string>
+
+    <string name="library_all">Semua</string>
+
+    <string name="library_unread">Belum dibaca</string>
+
+    <string name="library_reading">Dibaca</string>
+
+    <string name="library_done">Selesai</string>
+
+    <string name="library_favorites">Favorit</string>
+
+    <string name="library_empty">Perpustakaan masih kosong. Simpan hasil pencarian.</string>
+
+    <string name="library_collections">Koleksi</string>
+
+    <string name="library_tags">Tag</string>
+
+    <string name="library_add_collection">Koleksi baru</string>
+
+    <string name="library_highlights">Sorotan</string>
+
+    <string name="library_notes">Catatan</string>
+
+    <string name="library_flashcards">Kartu hafalan</string>
+
+    <string name="library_open_reader">Baca</string>
+
+    <string name="library_last_page">Terakhir halaman %1$d</string>
+
+    <string name="library_dead_links">Tautan mati</string>
+
+    <string name="library_check_links">Periksa tautan</string>
+
+    <string name="library_archive_available">Salinan arsip tersedia</string>
+
+    <string name="reader_title">Pembaca PDF</string>
+
+    <string name="reader_page_of">%1$d / %2$d</string>
+
+    <string name="reader_search">Cari dalam dokumen</string>
+
+    <string name="reader_outline">Daftar isi</string>
+
+    <string name="reader_highlight">Sorot</string>
+
+    <string name="reader_highlight_color">Warna</string>
+
+    <string name="reader_note">Catatan</string>
+
+    <string name="reader_copy">Salin teks</string>
+
+    <string name="reader_zoom_in">Perbesar</string>
+
+    <string name="reader_zoom_out">Perkecil</string>
+
+    <string name="reader_fit_width">Sesuaikan lebar</string>
+
+    <string name="reader_sections">Bagian artikel</string>
+
+    <string name="reader_section_intro">Pendahuluan</string>
+
+    <string name="reader_section_methods">Metode</string>
+
+    <string name="reader_section_results">Hasil</string>
+
+    <string name="reader_section_discussion">Pembahasan</string>
+
+    <string name="reader_section_conclusion">Kesimpulan</string>
+
+    <string name="reader_section_limitations">Keterbatasan</string>
+
+    <string name="reader_section_references">Daftar pustaka</string>
+
+    <string name="reader_ocr">Ambil teks (OCR)</string>
+
+    <string name="reader_pdf_missing">PDF belum diunduh</string>
+
+    <string name="reader_pdf_unavailable">Pembaca PDF tidak tersedia di perangkat ini (pustaka PDFium tidak termuat)</string>
+
+    <string name="notes_title">Catatan</string>
+
+    <string name="notes_new">Catatan baru</string>
+
+    <string name="notes_daily">Catatan harian</string>
+
+    <string name="notes_search">Cari catatan</string>
+
+    <string name="notes_backlinks">Tautan balik</string>
+
+    <string name="notes_graph">Grafik catatan</string>
+
+    <string name="notes_linked_titles">Tautan [[judul]]</string>
+
+    <string name="flashcard_title">Kartu hafalan</string>
+
+    <string name="flashcard_new">Kartu baru</string>
+
+    <string name="flashcard_front">Depan</string>
+
+    <string name="flashcard_back">Belakang</string>
+
+    <string name="flashcard_deck">Dek</string>
+
+    <string name="flashcard_due">Jatuh tempo</string>
+
+    <string name="flashcard_review">Ulangi</string>
+
+    <string name="flashcard_grade_again">Ulangi</string>
+
+    <string name="flashcard_grade_hard">Sulit</string>
+
+    <string name="flashcard_grade_good">Bagus</string>
+
+    <string name="flashcard_grade_easy">Mudah</string>
+
+    <string name="flashcard_from_highlight">Jadikan kartu dari sorotan</string>
+
+    <string name="flashcard_export_anki">Ekspor CSV Anki</string>
+
+    <string name="matrix_title">Matriks literatur</string>
+
+    <string name="matrix_new">Matriks baru</string>
+
+    <string name="matrix_columns">Kolom</string>
+
+    <string name="matrix_add_column">Tambah kolom</string>
+
+    <string name="matrix_add_row">Tambah baris</string>
+
+    <string name="matrix_ai_badge">AI</string>
+
+    <string name="matrix_export_csv">Ekspor CSV</string>
+
+    <string name="matrix_export_docx">Ekspor DOCX</string>
+
+    <string name="thesis_title">Pelacak skripsi</string>
+
+    <string name="thesis_new">Proyek baru</string>
+
+    <string name="thesis_chapters">Bab</string>
+
+    <string name="thesis_add_chapter">Tambah bab</string>
+
+    <string name="thesis_target_words">Target kata</string>
+
+    <string name="thesis_progress">Progres</string>
+
+    <string name="thesis_meetings">Bimbingan</string>
+
+    <string name="thesis_add_meeting">Catat bimbingan</string>
+
+    <string name="thesis_deadline">Tenggat</string>
+
+    <string name="thesis_advisor">Pembimbing</string>
+
+    <string name="thesis_notes">Catatan</string>
+
+    <string name="thesis_follow_up">Tindak lanjut</string>
+
+    <string name="thesis_chapter_impact">Sitasi dipakai di bab</string>
+
+    <string name="write_title">Tulis</string>
+
+    <string name="write_new_note">Catatan</string>
+
+    <string name="write_new_matrix">Matriks</string>
+
+    <string name="write_new_thesis">Skripsi</string>
+
+    <string name="write_new_project">Proyek tulis</string>
+
+    <string name="write_export">Ekspor</string>
+
+    <string name="write_checklist">Daftar periksa</string>
+
+    <string name="cite_title">Kutipan</string>
+
+    <string name="cite_style">Gaya</string>
+
+    <string name="cite_bibliography">Daftar pustaka</string>
+
+    <string name="cite_in_text">Kutipan dalam teks</string>
+
+    <string name="cite_copy">Salin</string>
+
+    <string name="cite_export_bibtex">Ekspor BibTeX</string>
+
+    <string name="cite_export_ris">Ekspor RIS</string>
+
+    <string name="cite_export_csl">Ekspor CSL-JSON</string>
+
+    <string name="cite_export_docx">Ekspor DOCX</string>
+
+    <string name="cite_import">Impor pustaka</string>
+
+    <string name="cite_check_docx">Periksa sitasi DOCX</string>
+
+    <string name="cite_fitness">Kebugaran pustaka</string>
+
+    <string name="cite_missing">Tidak ada di daftar pustaka</string>
+
+    <string name="cite_unused">Tidak pernah dikutip</string>
+
+    <string name="cite_duplicates">Duplikat</string>
+
+    <string name="cite_total">Total sitasi %1$d</string>
+
+    <string name="cite_none_missing">Semua sitasi memiliki entri</string>
+
+    <string name="cite_page">Halaman</string>
+
+    <string name="cite_custom_csl">Gaya .csl kustom</string>
+
+    <string name="cite_custom_csl_note">Validasi saja; rendering memakai gaya bawaan terdekat</string>
+
+    <string name="tool_title">Alat</string>
+
+    <string name="tool_statcheck">Statcheck</string>
+
+    <string name="tool_statcheck_hint">Tempel bagian hasil untuk memeriksa konsistensi p dan keputusan.</string>
+
+    <string name="tool_grim">GRIM</string>
+
+    <string name="tool_grim_hint">Tempel rata-rata yang dilaporkan (M, N, desimal).</string>
+
+    <string name="tool_overlap">Cek kemiripan</string>
+
+    <string name="tool_overlap_hint">Tempel sumber dan parafrase Anda.</string>
+
+    <string name="tool_novelty">Cek kebaruan judul</string>
+
+    <string name="tool_novelty_hint">Masukkan judul rencana skripsi/artikel.</string>
+
+    <string name="tool_diversity">Audit keragaman sitasi</string>
+
+    <string name="tool_journal">Cek jurnal</string>
+
+    <string name="tool_journal_hint">Masukkan ISSN atau nama jurnal.</string>
+
+    <string name="tool_sinta_missing">Data SINTA tidak tersedia (tidak ada API resmi publik)</string>
+
+    <string name="tool_proxy">Proxy kampus</string>
+
+    <string name="tool_proxy_hint">Tempel URL proxy perpustakaan, gunakan {url} sebagai placeholder.</string>
+
+    <string name="tool_traffic">Lalu lintas data</string>
+
+    <string name="tool_cache">Cache</string>
+
+    <string name="tool_cache_clear">Bersihkan cache</string>
+
+    <string name="tool_cache_bytes">%1$s tersimpan</string>
+
+    <string name="tool_import">Impor bundel .cendekia</string>
+
+    <string name="tool_export_all">Ekspor semua data</string>
+
+    <string name="tool_wipe">Hapus semua data</string>
+
+    <string name="tool_wipe_confirm">Semua data lokal akan dihapus. Lanjutkan?</string>
+
+    <string name="tool_checklist">Daftar periksa</string>
+
+    <string name="tool_camera">Pindai</string>
+
+    <string name="tool_scan_doi">Pindai ISBN/DOI</string>
+
+    <string name="tool_scan_page">Pindai halaman (OCR)</string>
+
+    <string name="tool_translate">Terjemahkan</string>
+
+    <string name="tool_tts">Bacakan</string>
+
+    <string name="tool_share_qr">Bagikan via QR</string>
+
+    <string name="tool_qr_show">Tampilkan QR bagian %1$d/%2$d</string>
+
+    <string name="data_title">Data</string>
+
+    <string name="data_search_hint">Contoh: kemiskinan Aceh 2015-2024</string>
+
+    <string name="data_candidates">Indikator</string>
+
+    <string name="data_pick">Pilih indikator</string>
+
+    <string name="data_series">Deret data</string>
+
+    <string name="data_map">Peta</string>
+
+    <string name="data_map_missing">Data peta belum tersedia di perangkat (unduh dari rilis index)</string>
+
+    <string name="data_map_scale">Skala</string>
+
+    <string name="data_map_quantile">Kuantil</string>
+
+    <string name="data_map_equal">Interval sama</string>
+
+    <string name="data_export_csv">Ekspor CSV</string>
+
+    <string name="data_source">Sumber</string>
+
+    <string name="data_attribution">Atribusi</string>
+
+    <string name="data_unit">Satuan</string>
+
+    <string name="data_year">Tahun</string>
+
+    <string name="data_value">Nilai</string>
+
+    <string name="data_bps_key_needed">WebAPI BPS memerlukan kunci API (Pengaturan → Sumber)</string>
+
+    <string name="data_csv_title">Analisis CSV</string>
+
+    <string name="data_csv_open">Buka CSV</string>
+
+    <string name="data_csv_describe">Deskripsi</string>
+
+    <string name="data_csv_freq">Frekuensi</string>
+
+    <string name="data_csv_hist">Histogram</string>
+
+    <string name="data_csv_corr">Korelasi</string>
+
+    <string name="data_csv_regress">Regresi</string>
+
+    <string name="data_csv_ttest">Uji-t</string>
+
+    <string name="data_csv_anova">ANOVA</string>
+
+    <string name="data_csv_group">Kolom grup</string>
+
+    <string name="data_sample_title">Ukuran sampel</string>
+
+    <string name="data_sample_slovin">Slovin</string>
+
+    <string name="data_sample_cochran">Cochran</string>
+
+    <string name="data_sample_krejcie">Krejcie–Morgan</string>
+
+    <string name="data_sample_power">Power analysis</string>
+
+    <string name="data_sample_effect">Ukuran efek</string>
+
+    <string name="data_sample_alpha">Alpha</string>
+
+    <string name="data_sample_power_level">Power</string>
+
+    <string name="data_population">Populasi (N)</string>
+
+    <string name="data_margin">Margin galat</string>
+
+    <string name="data_test_chooser">Pemilih uji statistik</string>
+
+    <string name="data_purpose">Tujuan</string>
+
+    <string name="data_purpose_compare">Bandingkan kelompok</string>
+
+    <string name="data_purpose_relationship">Hubungan</string>
+
+    <string name="data_purpose_prediction">Prediksi</string>
+
+    <string name="data_scale">Skala data</string>
+
+    <string name="data_scale_numeric">Numerik</string>
+
+    <string name="data_scale_categorical">Kategorik</string>
+
+    <string name="data_scale_ordinal">Ordinal</string>
+
+    <string name="data_groups">Kelompok</string>
+
+    <string name="data_groups_two_ind">Dua independen</string>
+
+    <string name="data_groups_two_paired">Dua berpasangan</string>
+
+    <string name="data_groups_more">Lebih dari dua</string>
+
+    <string name="data_normality">Normalitas terpenuhi</string>
+
+    <string name="data_formula">Formula</string>
+
+    <string name="data_assumptions">Asumsi</string>
+
+    <string name="data_report_template">Template pelaporan</string>
+
+    <string name="index_title">Indeks statis</string>
+
+    <string name="index_hint">Cari skripsi/tesis dari perpustakaan mitra (unduh berkala).</string>
+
+    <string name="index_download">Unduh indeks</string>
+
+    <string name="index_remove">Hapus indeks</string>
+
+    <string name="index_missing">Indeks belum diunduh</string>
+
+    <string name="index_records">%1$d catatan</string>
+
+    <string name="index_gap">Peta celah</string>
+
+    <string name="index_gap_province">Menurut provinsi</string>
+
+    <string name="index_gap_year">Menurut tahun</string>
+
+    <string name="index_gap_kind">Menurut jenis</string>
+
+    <string name="alerts_title">Notifikasi</string>
+
+    <string name="alerts_empty">Belum ada notifikasi</string>
+
+    <string name="alerts_topic">Topik</string>
+
+    <string name="alerts_mark_read">Tandai dibaca</string>
+
+    <string name="opps_title">Peluang</string>
+
+    <string name="opps_cfp">Call for papers</string>
+
+    <string name="opps_scholarship">Beasiswa</string>
+
+    <string name="opps_konferensi">Konferensi</string>
+
+    <string name="opps_add_feed">Tambah feed</string>
+
+    <string name="opps_refresh">Segarkan</string>
+
+    <string name="opps_deadline">Tenggat %1$s</string>
+
+    <string name="opps_none">Belum ada peluang. Tambahkan feed CFP atau beasiswa.</string>
+
+    <string name="opps_feed_name">Nama</string>
+
+    <string name="opps_feed_url">URL feed RSS/Atom</string>
+
+    <string name="settings_title">Pengaturan</string>
+
+    <string name="settings_language">Bahasa</string>
+
+    <string name="settings_theme">Tema</string>
+
+    <string name="settings_theme_system">Ikuti sistem</string>
+
+    <string name="settings_theme_light">Terang</string>
+
+    <string name="settings_theme_dark">Gelap</string>
+
+    <string name="settings_sources">Sumber data</string>
+
+    <string name="settings_keys">Kunci API (BYOK)</string>
+
+    <string name="settings_key_required">Opsional</string>
+
+    <string name="settings_key_test">Uji</string>
+
+    <string name="settings_key_saved">Tersimpan</string>
+
+    <string name="settings_key_empty">Kosong</string>
+
+    <string name="settings_email">Email (polite pool)</string>
+
+    <string name="settings_name">Nama Anda</string>
+
+    <string name="settings_citation_style">Gaya sitasi</string>
+
+    <string name="settings_downloads">Unduhan</string>
+
+    <string name="settings_wifi_only">Hanya Wi-Fi</string>
+
+    <string name="settings_night_window">Jendela unduh malam</string>
+
+    <string name="settings_night_start">Mulai</string>
+
+    <string name="settings_night_end">Selesai</string>
+
+    <string name="settings_night_charging">Hanya saat mengisi daya</string>
+
+    <string name="settings_cache_budget">Batas cache</string>
+
+    <string name="settings_save_data">Hemat data</string>
+
+    <string name="settings_timeout">Batas waktu per sumber (detik)</string>
+
+    <string name="settings_clear_cache">Bersihkan cache</string>
+
+    <string name="settings_about">Tentang</string>
+
+    <string name="settings_privacy">Privasi: tidak ada server, tidak ada akun, tidak ada pelacak. Semua data di perangkat.</string>
+
+    <string name="settings_export">Ekspor semua data</string>
+
+    <string name="settings_wipe">Hapus semua data</string>
+
+    <string name="settings_ai">Asisten AI (BYOK)</string>
+
+    <string name="settings_ai_provider">Penyedia</string>
+
+    <string name="settings_ai_model">Model</string>
+
+    <string name="settings_ai_base">Base URL (OpenAI-compatible)</string>
+
+    <string name="settings_ai_note">Kunci Anda hanya dipakai dari perangkat ini dan dikirim langsung ke penyedia.</string>
+
+    <string name="settings_providers_enabled">%1$d/%2$d aktif</string>
+
+    <string name="settings_provider_needs_key">Butuh kunci</string>
+
+    <string name="settings_index">Indeks statis</string>
+
+    <string name="settings_test_connection">Uji koneksi</string>
+
+    <string name="settings_version">Versi %1$s</string>
+
+    <string name="settings_build_features">57 fitur</string>
+
+    <string name="settings_http_cleartext">Izinkan HTTP untuk domain ini</string>
+
+    <string name="common_ok">OK</string>
+
+    <string name="common_cancel">Batal</string>
+
+    <string name="common_save">Simpan</string>
+
+    <string name="common_delete">Hapus</string>
+
+    <string name="common_close">Tutup</string>
+
+    <string name="common_back">Kembali</string>
+
+    <string name="common_loading">Memuat…</string>
+
+    <string name="common_error">Terjadi kesalahan</string>
+
+    <string name="common_retry">Coba lagi</string>
+
+    <string name="common_copy">Salin</string>
+
+    <string name="common_copied">Tersalin</string>
+
+    <string name="common_share">Bagikan</string>
+
+    <string name="common_open">Buka</string>
+
+    <string name="common_search">Cari</string>
+
+    <string name="common_add">Tambah</string>
+
+    <string name="common_edit">Ubah</string>
+
+    <string name="common_done">Selesai</string>
+
+    <string name="common_yes">Ya</string>
+
+    <string name="common_no">Tidak</string>
+
+    <string name="common_none">Tidak ada</string>
+
+    <string name="common_all">Semua</string>
+
+    <string name="common_unknown">tidak tersedia</string>
+
+    <string name="common_source_fetched">Sumber: %1$s • diambil %2$s</string>
+
+    <string name="err_network">Jaringan bermasalah. Periksa koneksi.</string>
+
+    <string name="err_timeout">Waktu habis. Coba lagi.</string>
+
+    <string name="err_rate_limited">Terlalu banyak permintaan. Tunggu sebentar.</string>
+
+    <string name="err_key_missing">Butuh kunci API. Buka Pengaturan → Sumber.</string>
+
+    <string name="err_offline">Offline.</string>
+
+    <string name="err_not_found">Data tidak ditemukan.</string>
+
+    <string name="err_pdf">Pembaca PDF gagal memuat.</string>
+
+    <string name="err_parse">Format data tidak dikenali.</string>
+
+    <string name="err_too_large">Berkas terlalu besar.</string>
+
+    <string name="err_policy">Permintaan diblokir kebijakan jaringan.</string>
+
+    <string name="err_ai_key">Atur kunci AI di Pengaturan.</string>
+
+    <string name="ai_title">Asisten AI</string>
+
+    <string name="ai_prompt">Minta bantuan (ringkas, terjemah, cek klaim)</string>
+
+    <string name="ai_disclaimer">Hasil AI dapat salah. Verifikasi ke sumber.</string>
+
+    <string name="ai_no_key">Belum ada kunci AI. Tambahkan di Pengaturan.</string>
+
+    <string name="ai_insert_note">Sisipkan ke catatan</string>
+
+    <string name="ai_load_matrix">Isi sel matriks</string>
+
+    <string name="ai_note">AI hanya dijalankan atas permintaan Anda; sitasi wajib diverifikasi.</string>
+
+    <string name="zotero_title">Sinkron Zotero</string>
+
+    <string name="zotero_hint">Masukkan User ID dan API key Zotero di Pengaturan → Kunci API.</string>
+
+    <string name="zotero_push">Kirim ke Zotero</string>
+
+    <string name="zotero_sent">%1$d item terkirim</string>
+
+    <string name="share_title">Bagikan</string>
+
+    <string name="share_bundle">Bundel .cendekia</string>
+
+    <string name="share_qr">QR</string>
+
+    <string name="share_import_preview">Pratinjau impor</string>
+
+    <string name="share_saved">Berkas disimpan</string>
+
+    <string name="notif_channel">Cendekia</string>
+
+    <string name="notif_alerts">Notifikasi topik</string>
+
+    <string name="offline_note">Offline: menampilkan data tersimpan</string>
+
+    <!-- UI (v1.0.0 screens) -->
+    <string name="card_again">Ulangi</string>
+    <string name="card_easy">Mudah</string>
+    <string name="card_good">Bagus</string>
+    <string name="card_hard">Sulit</string>
+    <string name="checklist_empty">Belum ada checklist. Pilih templat di atas.</string>
+    <string name="checklist_mine">Checklist saya</string>
+    <string name="checklist_templates">Templat checklist</string>
+    <string name="checklist_title">Checklist</string>
+    <string name="common_export">Ekspor</string>
+    <string name="common_new">Baru</string>
+    <string name="common_refresh">Muat ulang</string>
+    <string name="export_bundle">Bundel berbagi</string>
+    <string name="export_bundle_create">Buat bundel</string>
+    <string name="export_bundle_import">Impor bundel</string>
+    <string name="export_bundle_summary">%1$d rekaman · %2$d catatan · %3$d sorotan</string>
+    <string name="export_full">Ekspor semua data</string>
+    <string name="export_full_hint">ZIP berisi pustaka, catatan, highlight, matriks, checklist, dan pengaturan (tanpa kunci API).</string>
+    <string name="export_zotero">Kirim ke Zotero</string>
+    <string name="matrix_ai">Buat dengan AI</string>
+    <string name="matrix_cell">Isi sel</string>
+    <string name="matrix_column">Kolom baru</string>
+    <string name="matrix_empty">Belum ada matriks</string>
+    <string name="matrix_name">Nama matriks</string>
+    <string name="matrix_projects">Matriks sintesis</string>
+    <string name="matrix_row">Tambah baris</string>
+    <string name="matrix_study">Studi</string>
+    <string name="notes_add_card">Kartu baru</string>
+    <string name="notes_back">Jawaban</string>
+    <string name="notes_body">Isi catatan</string>
+    <string name="notes_deck">Dek</string>
+    <string name="notes_due">Kartu jatuh tempo</string>
+    <string name="notes_empty">Belum ada catatan</string>
+    <string name="notes_export_cards">Ekspor CSV</string>
+    <string name="notes_front">Pertanyaan</string>
+    <string name="notes_graph_empty">Grafik muncul setelah catatan saling tertaut dengan [[judul]].</string>
+    <string name="notes_link">Tautan [[wiki]]</string>
+    <string name="notes_no_due">Tidak ada kartu jatuh tempo.</string>
+    <string name="notes_tab_cards">Kartu</string>
+    <string name="notes_tab_graph">Grafik</string>
+    <string name="notes_tab_notes">Catatan</string>
+    <string name="notes_title_field">Judul</string>
+    <string name="notes_untitled">Tanpa judul</string>
+    <string name="notes_wikilink_hint">Tautkan catatan dengan [[Judul Catatan]] di dalam isi.</string>
+    <string name="settings_about_body">Cendekia adalah pendamping riset luring-utama. Data tetap di perangkat; jaringan hanya untuk mengambil metadata dan PDF yang Anda minta.</string>
+    <string name="settings_ai_hint">AI opsional dan nonaktif secara bawaan. Kunci disimpan terenkripsi di perangkat dan tidak pernah dikirim selain ke penyedia pilihan Anda.</string>
+    <string name="settings_cache">Cache jaringan</string>
+    <string name="settings_data_management">Manajemen data</string>
+    <string name="settings_data_saver">Hemat data</string>
+    <string name="settings_identity">Identitas &amp; akses</string>
+    <string name="settings_key_remove">Hapus kunci</string>
+    <string name="settings_key_value">Nilai kunci</string>
+    <string name="settings_notes_saved">Catatan &amp; kumpulan</string>
+    <string name="settings_providers">Sumber data</string>
+    <string name="settings_proxy">Proxy kampus (URL)</string>
+    <string name="settings_set_key">Kunci…</string>
+    <string name="settings_wipe_all">Hapus semuanya</string>
+    <string name="settings_wipe_confirm">Hapus seluruh data lokal? Tindakan ini tidak dapat dibatalkan.</string>
+    <string name="settings_wipe_keep_settings">Hapus (simpan pengaturan)</string>
+    <string name="thesis_chapter_title">Judul bab</string>
+    <string name="thesis_chapters_count">bab</string>
+    <string name="thesis_chapters_using">Bab yang memakai rekaman</string>
+    <string name="thesis_empty">Belum ada proyek skripsi</string>
+    <string name="thesis_meeting_advisor">Pembimbing</string>
+    <string name="thesis_meeting_date">Tanggal (YYYY-MM-DD)</string>
+    <string name="thesis_meeting_notes">Catatan bimbingan</string>
+    <string name="thesis_no_chapters">Tambahkan bab pertama.</string>
+    <string name="thesis_projects">Proyek skripsi</string>
+    <string name="thesis_status_done">Selesai</string>
+    <string name="thesis_status_draft">Draf</string>
+    <string name="thesis_status_revising">Revisi</string>
+    <string name="thesis_target">Target kata</string>
+    <string name="thesis_title_field">Judul skripsi</string>
+    <string name="thesis_total_words">Total %1$d kata</string>
+    <string name="thesis_using">Bahan skripsi</string>
+    <string name="thesis_words">kata</string>
+    <string name="tool_alerts">Notifikasi</string>
+    <string name="tool_alerts_check">Periksa sekarang</string>
+    <string name="tool_alerts_empty">Tidak ada notifikasi baru.</string>
+    <string name="tool_journal_name">Nama</string>
+    <string name="tool_journal_query">Cari jurnal</string>
+    <string name="tool_night">Jendela unduhan malam</string>
+    <string name="tool_night_end">Selesai</string>
+    <string name="tool_night_hint">Unduhan besar dijadwalkan saat tarif lebih murah.</string>
+    <string name="tool_night_start">Mulai</string>
+    <string name="tool_opps">Peluang</string>
+    <string name="tool_quality">Kualitas</string>
+    <string name="tool_quality_grim">GRIM</string>
+    <string name="tool_quality_novelty">Cek kebaruan</string>
+    <string name="tool_quality_overlap">Overlap parafrase</string>
+    <string name="tool_quality_paraphrase">Parafrase</string>
+    <string name="tool_quality_statcheck">StatCheck</string>
+    <string name="tool_quality_text">Teks hasil/statistik</string>
+    <string name="tool_quality_title">Judul usulan</string>
+    <string name="tool_queue">Antrean unduhan</string>
+    <string name="tool_queue_empty">Antrean kosong.</string>
+    <string name="tool_queue_run">Jalankan antrean</string>
+    <string name="tool_result">Hasil</string>
+    <string name="tool_scan">Pindai</string>
+    <string name="tool_scan_permission">Izinkan kamera</string>
+    <string name="tool_scan_qr">Kode QR / DOI</string>
+    <string name="tool_scan_result">Hasil pindai</string>
+    <string name="tool_scan_text">OCR teks</string>
+    <string name="tool_scan_to_note">Jadikan catatan</string>
+    <string name="tool_scan_translate">Terjemahkan</string>
+    <string name="tool_storage">Penyimpanan</string>
+    <string name="tool_storage_cache">Cache</string>
+    <string name="tool_storage_clear">Bersihkan cache</string>
+    <string name="tools_title">Alat</string>
+    <string name="write_check_dup">Duplikat</string>
+    <string name="write_check_fitness">Kelayakan bibliografi</string>
+    <string name="write_check_found">Entri ditemukan</string>
+    <string name="write_check_hint">Pilih dokumen .docx untuk memeriksa sitasi dalam teks terhadap daftar pustaka.</string>
+    <string name="write_check_missing">Sitasi tanpa entri</string>
+    <string name="write_check_ok">Semua sitasi memiliki entri.</string>
+    <string name="write_check_pick">Pilih dokumen Word</string>
+    <string name="write_check_total">%1$d sitasi dalam teks</string>
+    <string name="write_check_unused">Entri tak terpakai</string>
+    <string name="write_cite_generate">Buat daftar pustaka</string>
+    <string name="write_cite_hint">Pilih rekaman dari perpustakaan lalu pilih gaya sitasi.</string>
+    <string name="write_cite_intext">Sitasi dalam teks</string>
+    <string name="write_cite_select">Pilih rekaman</string>
+    <string name="write_export_title">Ekspor referensi</string>
+    <string name="write_tab_check">Periksa</string>
+    <string name="write_tab_checklist">Checklist</string>
+    <string name="write_tab_cite">Sitasi</string>
+    <string name="write_tab_export">Ekspor</string>
+    <string name="write_tab_matrix">Matriks</string>
+    <string name="write_tab_thesis">Skripsi</string>
+
+    <!-- Opportunities feeds -->
+    <string name="opps_empty">Belum ada peluang. Perbarui dari umpan.</string>
+    <string name="opps_feeds">Umpan</string>
+    <string name="opps_kind_all">Semua</string>
+    <string name="opps_kind_call">Call for papers</string>
+    <string name="opps_kind_conference">Konferensi</string>
+    <string name="opps_kind_grant">Hibah</string>
+    <string name="opps_kind_job">Lowongan</string>
+    <string name="opps_kind_scholarship">Beasiswa</string>
+    <string name="opps_search">Cari beasiswa, konferensi…</string>
+
+    <!-- Quality tools -->
+    <string name="tool_journal">Jurnal</string>
+    <string name="tool_journal_hint">Periksa kelayakan jurnal: ISSN, DOAJ, dan indikator kualitas.</string>
+    <string name="tool_stats_summary">%1$d dilaporkan · %2$d tidak konsisten · %3$d salah keputusan</string>
+    <string name="tool_no_findings">Tidak ada nilai p yang bisa diperiksa.</string>
+    <string name="tool_grim_summary">%1$d nilai tidak mungkin menurut GRIM</string>
+    <string name="tool_overlap_values">Kandungan %.1f%% · Jaccard %.1f%%</string>
+
+    <!-- Saved searches -->
+    <string name="search_save_new">Simpan pencarian ini</string>
+    <string name="search_save_name">Nama pencarian</string>
+    <string name="search_alert_hours">Ingatkan tiap (jam)</string>
+    <!-- Notification plurals -->
+    <plurals name="alert_new_count">
+        <item quantity="one">%1$d temuan baru</item>
+        <item quantity="other">%1$d temuan baru</item>
+    </plurals>
+    <string name="export_bundle_share">Bagikan berkas .cendekia</string>
+    <string name="export_qr">Kode QR</string>
+</resources>

@@ -1,0 +1,263 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "kemiskinan",
+      "en": "poverty",
+      "synonyms": [
+        "miskin",
+        "poor",
+        "deprivation"
+      ]
+    },
+    {
+      "id": "pendidikan",
+      "en": "education",
+      "synonyms": [
+        "sekolah",
+        "school",
+        "learning",
+        "pembelajaran"
+      ]
+    },
+    {
+      "id": "kesehatan",
+      "en": "health",
+      "synonyms": [
+        "klinik",
+        "clinic",
+        "public health",
+        "kesehatan masyarakat"
+      ]
+    },
+    {
+      "id": "gizi",
+      "en": "nutrition",
+      "synonyms": [
+        "stunting",
+        "malnutrition",
+        "undernutrition"
+      ]
+    },
+    {
+      "id": "pertanian",
+      "en": "agriculture",
+      "synonyms": [
+        "pangan",
+        "farming",
+        "crop",
+        "tanaman pangan"
+      ]
+    },
+    {
+      "id": "perikanan",
+      "en": "fisheries",
+      "synonyms": [
+        "nelayan",
+        "fishery",
+        "aquaculture",
+        "budidaya"
+      ]
+    },
+    {
+      "id": "lingkungan",
+      "en": "environment",
+      "synonyms": [
+        "iklim",
+        "climate",
+        "emission",
+        "deforestasi"
+      ]
+    },
+    {
+      "id": "banjir",
+      "en": "flood",
+      "synonyms": [
+        "flooding",
+        "inundation",
+        "rob",
+        "genangan"
+      ]
+    },
+    {
+      "id": "gempa",
+      "en": "earthquake",
+      "synonyms": [
+        "seismic",
+        "tsunami",
+        "bencana",
+        "disaster"
+      ]
+    },
+    {
+      "id": "ekonomi",
+      "en": "economy",
+      "synonyms": [
+        "economic",
+        "growth",
+        "pertumbuhan ekonomi",
+        "gdp"
+      ]
+    },
+    {
+      "id": "UMKM",
+      "en": "MSME",
+      "synonyms": [
+        "usaha mikro",
+        "small business",
+        "entrepreneurship"
+      ]
+    },
+    {
+      "id": "pariwisata",
+      "en": "tourism",
+      "synonyms": [
+        "wisata",
+        "tourist",
+        "destination"
+      ]
+    },
+    {
+      "id": "hukum",
+      "en": "law",
+      "synonyms": [
+        "legal",
+        "regulation",
+        "peraturan",
+        "legislation"
+      ]
+    },
+    {
+      "id": "tata kelola",
+      "en": "governance",
+      "synonyms": [
+        "pemerintahan",
+        "government",
+        "public administration"
+      ]
+    },
+    {
+      "id": "koperasi",
+      "en": "cooperative",
+      "synonyms": [
+        "credit union",
+        "savings",
+        "simpan pinjam"
+      ]
+    },
+    {
+      "id": "energi",
+      "en": "energy",
+      "synonyms": [
+        "renewable",
+        "listrik",
+        "electricity",
+        "solar"
+      ]
+    },
+    {
+      "id": "sampah",
+      "en": "waste",
+      "synonyms": [
+        "waste management",
+        "plastik",
+        "plastic",
+        "recycling"
+      ]
+    },
+    {
+      "id": "air bersih",
+      "en": "clean water",
+      "synonyms": [
+        "sanitasi",
+        "sanitation",
+        "drinking water"
+      ]
+    },
+    {
+      "id": "stunting",
+      "en": "stunting",
+      "synonyms": [
+        "pertumbuhan",
+        "growth",
+        "toddler",
+        "balita"
+      ]
+    },
+    {
+      "id": "digitalisasi",
+      "en": "digitalization",
+      "synonyms": [
+        "digital",
+        "teknologi",
+        "technology",
+        "internet"
+      ]
+    },
+    {
+      "id": "kesehatan mental",
+      "en": "mental health",
+      "synonyms": [
+        "depresi",
+        "depression",
+        "anxiety",
+        "kecemasan"
+      ]
+    },
+    {
+      "id": "pendidikan tinggi",
+      "en": "higher education",
+      "synonyms": [
+        "universitas",
+        "university",
+        "campus",
+        "kampus"
+      ]
+    },
+    {
+      "id": "kuantitatif",
+      "en": "quantitative",
+      "synonyms": [
+        "survey",
+        "regresi",
+        "regression",
+        "statistik"
+      ]
+    },
+    {
+      "id": "kualitatif",
+      "en": "qualitative",
+      "synonyms": [
+        "interview",
+        "wawancara",
+        "etnografi",
+        "ethnography"
+      ]
+    },
+    {
+      "id": "metode campuran",
+      "en": "mixed methods",
+      "synonyms": [
+        "mixed-methods",
+        "sequential explanatory"
+      ]
+    },
+    {
+      "id": "penelitian tindakan kelas",
+      "en": "classroom action research",
+      "synonyms": [
+        "PTK",
+        "action research"
+      ]
+    },
+    {
+      "id": "penelitian pengembangan",
+      "en": "R&D",
+      "synonyms": [
+        "development research",
+        "ADDIE",
+        "4D"
+      ]
+    }
+  ]
+}

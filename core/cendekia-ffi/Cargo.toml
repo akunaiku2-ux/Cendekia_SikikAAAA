@@ -1,0 +1,32 @@
+[package]
+name = "cendekia-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "JNI bridge: one dispatcher, JSON in / JSON out. The only crate the app links."
+
+[lib]
+crate-type = ["cdylib"]
+name = "cendekia"
+
+[dependencies]
+jni = "0.21"
+cendekia-sources.workspace = true
+cendekia-search.workspace = true
+cendekia-access.workspace = true
+cendekia-quality.workspace = true
+cendekia-lib.workspace = true
+cendekia-cite.workspace = true
+cendekia-data.workspace = true
+cendekia-pdf.workspace = true
+cendekia-index.workspace = true
+cendekia-store.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+rusqlite.workspace = true
+thiserror.workspace = true
+futures.workspace = true
+flate2.workspace = true
+base64.workspace = true
+crc32fast = "1"

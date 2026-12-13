@@ -1,0 +1,17 @@
+[package]
+name = "cendekia-cite"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Citation engine (CSL/hayagriva), BibTeX/RIS/CSL-JSON, DOCX parser and citation checker."
+
+[dependencies]
+cendekia-sources.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+zip.workspace = true
+quick-xml.workspace = true
+sha2.workspace = true
+regex-lite = "0.1"
+thiserror.workspace = true
+strsim.workspace = true

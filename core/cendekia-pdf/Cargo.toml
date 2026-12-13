@@ -1,0 +1,13 @@
+[package]
+name = "cendekia-pdf"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "PDFium-backed PDF reading: render tiles, text layer, search, selection, highlights."
+
+[dependencies]
+pdfium-render.workspace = true
+cendekia-sources.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
