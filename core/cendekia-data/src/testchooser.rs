@@ -17,11 +17,12 @@ pub enum Scale {
     Ordinal,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum Groups {
     TwoIndependent,
     TwoPaired,
     MoreThanTwo,
+    #[default]
     None,
 }
 
@@ -198,7 +199,7 @@ pub fn recommend(a: &Answers) -> Recommendation {
         }
         None => reco(
             "Lengkapi pertanyaan pemilih uji",
-            "",
+            None,
             &[],
             "",
             "",

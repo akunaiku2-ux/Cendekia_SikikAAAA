@@ -203,7 +203,10 @@ pub fn from_geojson(json: &serde_json::Value) -> Vec<RegionShape> {
         // Take the largest ring (outer) of the first polygon to keep size small.
         let mut best: Vec<(f32, f32)> = Vec::new();
         let candidates: Vec<&serde_json::Value> = match geom.get("type").and_then(|t| t.as_str()) {
-            Some("Polygon") => coords.as_array().map(|a| vec![&coords]).unwrap_or_default().into_iter().flat_map(|_| coords.as_array().cloned().unwrap_or_default().iter()).collect(),
+            Some("Polygon") => coords
+                .as_array()
+                .map(|rings| rings.iter().collect())
+                .unwrap_or_default(),
             Some("MultiPolygon") => coords
                 .as_array()
                 .map(|polys| polys.iter().filter_map(|p| p.as_array().and_then(|r| r.first())).collect())
