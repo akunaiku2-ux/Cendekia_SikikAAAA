@@ -40,6 +40,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -84,12 +85,13 @@ private val toolTabs = listOf(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ToolsScreen(nav: NavController, vm: AppViewModel) {
+    val settingsFlow by vm.settings.collectAsState()
     var tab by remember { mutableStateOf(0) }
     Scaffold(
         topBar = {
             CendekiaTopBar(
                 stringResource(R.string.tools_title),
-                vm.settings.value,
+                settingsFlow,
                 onSettings = { nav.navigate(Routes.SETTINGS) },
             )
         },

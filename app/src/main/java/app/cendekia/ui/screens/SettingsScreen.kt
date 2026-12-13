@@ -29,6 +29,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,7 +62,7 @@ private val keyServices = listOf("openalex_mailto", "semantic_scholar", "core_ap
 fun SettingsScreen(nav: NavController, vm: AppViewModel) {
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-    val settings = vm.settings.value
+    val settings by vm.settings.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
     var providers by remember { mutableStateOf<List<Provider>>(emptyList()) }
     var keyDialog by remember { mutableStateOf<String?>(null) }

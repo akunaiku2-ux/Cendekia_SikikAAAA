@@ -37,6 +37,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,6 +70,7 @@ import org.json.JSONObject
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun DetailScreen(nav: NavController, recordId: String, vm: AppViewModel) {
+    val settingsFlow by vm.settings.collectAsState()
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
@@ -105,7 +107,7 @@ fun DetailScreen(nav: NavController, recordId: String, vm: AppViewModel) {
         topBar = {
             CendekiaTopBar(
                 stringResource(R.string.detail_title),
-                vm.settings.value,
+                settingsFlow,
                 onBack = { nav.popBackStack() },
                 onSettings = { nav.navigate(Routes.SETTINGS) },
             )

@@ -35,6 +35,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,6 +70,7 @@ private val statusFilters = listOf(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(nav: NavController, vm: AppViewModel) {
+    val settingsFlow by vm.settings.collectAsState()
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -96,7 +98,7 @@ fun LibraryScreen(nav: NavController, vm: AppViewModel) {
         topBar = {
             CendekiaTopBar(
                 stringResource(R.string.library_title),
-                vm.settings.value,
+                settingsFlow,
                 onSettings = { nav.navigate(Routes.SETTINGS) },
             )
         },
