@@ -101,3 +101,12 @@ jobs:
           gh release create "index-$(date -u +%Y%m%d)" --title "Index snapshot $(date -u +%F)" --notes "Dated archive of the weekly index." 2>/dev/null || true
           find build/index -name '*.db.zst' -print0 | xargs -0 gh release upload "index-$(date -u +%Y%m%d)" --clobber
           gh release upload "index-$(date -u +%Y%m%d)" build/index/manifest.json --clobber
+
+      - name: Verify the published shards
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          python3 -m pip install --quiet zstandard
+          python3 tools/index/verify_release.py \
+            --repo "${{ github.repository }}" --tag index-latest --shards 3

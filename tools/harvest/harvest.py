@@ -180,9 +180,16 @@ def harvest_endpoint(name: str, endpoint: str, limit: int, delay: float):
             try:
                 root = ET.fromstring(salvaged)
                 print(f"[{name}] recovered a malformed page", file=sys.stderr)
-            except ET.ParseError as exc:
-                print(f"[{name}] bad XML: {exc}", file=sys.stderr)
-                return
+            except ET.ParseError:
+                # XML declarations can also disagree with the payload's real namespace
+                # usage; strip the declaration and retry once, then give up quietly.
+                try:
+                    root = ET.fromstring(salvaged.decode("utf-8", "replace")
+                                         .split("?>", 1)[-1])
+                    print(f"[{name}] recovered without the declaration", file=sys.stderr)
+                except ET.ParseError as exc:
+                    print(f"[{name}] bad XML: {exc}", file=sys.stderr)
+                    return
         records = root.findall(".//oai:record", NS)
         if not records:
             # Namespace prefix drift is the other silent-zero failure mode.
