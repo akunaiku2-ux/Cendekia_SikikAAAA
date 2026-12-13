@@ -6,6 +6,9 @@ pub fn license_id_from_url(url: &str) -> String {
     let s = url.to_ascii_lowercase();
     let no_ver = s.split("/legalcode").next().unwrap_or(&s).to_string();
     let no_ver = no_ver.trim_end_matches('/').to_string();
+    if no_ver.contains("/publicdomain/zero") {
+        return "cc0-1.0".to_string();
+    }
     let id = no_ver.rsplit('/').next().unwrap_or(&no_ver).to_string();
     match id.as_str() {
         "by" | "by-4.0" => "cc-by-4.0".into(),

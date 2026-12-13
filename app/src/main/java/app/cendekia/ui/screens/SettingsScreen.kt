@@ -201,8 +201,9 @@ fun SettingsScreen(nav: NavController, vm: AppViewModel) {
             SectionTitle(stringResource(R.string.settings_cache))
             Text("${app.cendekia.util.humanBytes(s.cacheBytes)} · ${s.cacheEntries}", style = MaterialTheme.typography.bodyMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                val doneText = stringResource(R.string.common_done)
                 OutlinedButton(onClick = {
-                    scope.launch { Repository.clearCache().onSuccess { vm.refreshSettings(); snackbar(scope, snackbarHostState, stringResource(R.string.common_done)) } }
+                    scope.launch { Repository.clearCache().onSuccess { vm.refreshSettings(); snackbar(scope, snackbarHostState, doneText) } }
                 }) { Text(stringResource(R.string.tool_storage_clear)) }
                 OutlinedButton(onClick = { vm.refreshSettings() }) { Text(stringResource(R.string.common_refresh)) }
             }
