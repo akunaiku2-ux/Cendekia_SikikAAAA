@@ -232,19 +232,32 @@ def harvest_endpoint(name: str, endpoint: str, limit: int, delay: float):
                 if m2:
                     doi = m2.group(0).rstrip(".")
                     break
+            # DOAJ emits no dc:creator or dc:description: its records are *journals*,
+            # so the publisher is the only attribution there is and dc:relation points at
+            # the journal landing page. Datacite and Neliti do carry creators.
+            publisher = first_dc(record, "publisher")
+            relation = first_dc(record, "relation")
+            if not creators:
+                creators = publisher
+            if not url:
+                url = relation
+            lang = first_dc(record, "language").lower()
+            # "en" journals are indexed by Indonesian publishers but are not Indonesian
+            # scholarship; keep the explicit language so a search can filter it.
+            lang = "en" if lang.startswith("en") else "id"
             yield {
                 "record_id": f"{name}:{record_digest(identifier, title)}",
                 "title": re.sub(r"\s+", " ", title),
                 "authors": creators,
                 "abstract_": re.sub(r"\s+", " ", first_dc(record, "description"))[:2000],
                 "subjects": subjects,
-                "repository": name,
+                "repository": publisher or name,
                 "province": guess_province(creators + " " + subjects + " " + title),
                 "year": year,
                 "kind": kind,
                 "url": url,
                 "doi": doi,
-                "lang": "id",
+                "lang": lang,
             }
             yielded += 1
         token_el = root.find(".//oai:resumptionToken", NS)
