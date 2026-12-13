@@ -373,10 +373,24 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("index_0.sqlite");
         write_shard(&path, &sample_rows()).unwrap();
-        let hits = search(std::slice::from_ref(&path), "kemiskinan aceh", 10, None, None, None);
+        let hits = search(
+            std::slice::from_ref(&path),
+            "kemiskinan aceh",
+            10,
+            None,
+            None,
+            None,
+        );
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].province, "Aceh");
-        let filtered = search(std::slice::from_ref(&path), "pariwisata", 10, Some("Aceh"), None, None);
+        let filtered = search(
+            std::slice::from_ref(&path),
+            "pariwisata",
+            10,
+            Some("Aceh"),
+            None,
+            None,
+        );
         assert!(filtered.is_empty());
     }
 
