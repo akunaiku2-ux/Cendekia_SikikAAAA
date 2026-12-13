@@ -93,7 +93,15 @@ def main() -> int:
                 body = resp.read(400_000).decode("utf-8", "replace")
             n = body.count("<record>") + body.count("<record ")
             has_dc = "oai_dc" in body
-            detail = f"records={n} dc={has_dc}"
+            err = ""
+            for tag in ("<error", "<Error"):
+                if tag in body:
+                    err = " ERRMSG:" + body.split(tag, 1)[1][:110].replace("\n", " ")
+                    break
+            # Keep the head of the payload so a parser failure is diagnosable from the
+            # comment alone -- the run log endpoint is not always available.
+            head = body[:300].replace("\n", " ").replace("`", "'")
+            detail = f"records={n} dc={has_dc}{err} | {head}"
         except Exception as exc:  # noqa: BLE001
             detail = f"ERR {type(exc).__name__}: {str(exc)[:80]}"
         line = f"{name:14} {detail}"
