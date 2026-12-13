@@ -89,7 +89,12 @@ pub fn decode(bytes: &[u8]) -> Result<Vec<RegionShape>, String> {
             pos += 8;
             polygon.push((x, y));
         }
-        out.push(RegionShape { code, name, polygon, centroid: (cx, cy) });
+        out.push(RegionShape {
+            code,
+            name,
+            polygon,
+            centroid: (cx, cy),
+        });
     }
     Ok(out)
 }
@@ -103,7 +108,21 @@ pub fn norm_region_name(s: &str) -> String {
         .collect();
     let tokens: Vec<&str> = cleaned
         .split_whitespace()
-        .filter(|t| !matches!(*t, "kabupaten" | "kab" | "kota" | "kabupatenkota" | "provinsi" | "prov" | "reg" | "regency" | "city" | "district"))
+        .filter(|t| {
+            !matches!(
+                *t,
+                "kabupaten"
+                    | "kab"
+                    | "kota"
+                    | "kabupatenkota"
+                    | "provinsi"
+                    | "prov"
+                    | "reg"
+                    | "regency"
+                    | "city"
+                    | "district"
+            )
+        })
         .collect();
     tokens.join(" ")
 }
@@ -154,7 +173,8 @@ pub fn classify(values: &[Option<f64>], classes: usize, kind: ScaleKind) -> Vec<
         ScaleKind::Quantile => {
             let mut breaks = Vec::with_capacity(classes + 1);
             for i in 0..=classes {
-                let idx = ((i as f64 / classes as f64) * (sorted.len() as f64 - 1.0)).round() as usize;
+                let idx =
+                    ((i as f64 / classes as f64) * (sorted.len() as f64 - 1.0)).round() as usize;
                 breaks.push(sorted[idx.min(sorted.len() - 1)]);
             }
             values
@@ -209,7 +229,12 @@ pub fn from_geojson(json: &serde_json::Value) -> Vec<RegionShape> {
                 .unwrap_or_default(),
             Some("MultiPolygon") => coords
                 .as_array()
-                .map(|polys| polys.iter().filter_map(|p| p.as_array().and_then(|r| r.first())).collect())
+                .map(|polys| {
+                    polys
+                        .iter()
+                        .filter_map(|p| p.as_array().and_then(|r| r.first()))
+                        .collect()
+                })
                 .unwrap_or_default(),
             _ => Vec::new(),
         };
@@ -238,7 +263,12 @@ pub fn from_geojson(json: &serde_json::Value) -> Vec<RegionShape> {
             (sx, sy)
         };
         if !best.is_empty() {
-            out.push(RegionShape { code, name, polygon: best, centroid });
+            out.push(RegionShape {
+                code,
+                name,
+                polygon: best,
+                centroid,
+            });
         }
     }
     out
@@ -283,7 +313,13 @@ mod tests {
 
     #[test]
     fn name_normalization_matches_bps_and_geoboundaries() {
-        assert_eq!(norm_region_name("KABUPATEN ACEH BESAR"), norm_region_name("Aceh Besar"));
-        assert_eq!(norm_region_name("Kota Banda Aceh"), norm_region_name("Banda Aceh"));
+        assert_eq!(
+            norm_region_name("KABUPATEN ACEH BESAR"),
+            norm_region_name("Aceh Besar")
+        );
+        assert_eq!(
+            norm_region_name("Kota Banda Aceh"),
+            norm_region_name("Banda Aceh")
+        );
     }
 }

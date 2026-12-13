@@ -15,7 +15,12 @@ pub struct TokenBucket {
 
 impl TokenBucket {
     pub fn new(capacity: f64, refill_per_sec: f64, now_ms: i64) -> Self {
-        Self { tokens: capacity, capacity, refill_per_sec, last_refill_ms: now_ms }
+        Self {
+            tokens: capacity,
+            capacity,
+            refill_per_sec,
+            last_refill_ms: now_ms,
+        }
     }
 
     fn refill(&mut self, now_ms: i64) {
@@ -86,7 +91,9 @@ impl Limiters {
                 open_until_ms: 0,
             });
         if st.open_until_ms > now_ms {
-            return Err(Waited::Open { until_ms: st.open_until_ms });
+            return Err(Waited::Open {
+                until_ms: st.open_until_ms,
+            });
         }
         match st.bucket.try_take(now_ms) {
             None => Ok(()),
@@ -107,11 +114,13 @@ impl Limiters {
     pub fn record_failure(&self, host: &str, now_ms: i64) {
         if let Ok(mut map) = self.hosts.lock() {
             let (cap, refill) = self.rate_for(host);
-            let st = map.entry(host.to_ascii_lowercase()).or_insert_with(|| HostState {
-                bucket: TokenBucket::new(cap, refill, now_ms),
-                consecutive_failures: 0,
-                open_until_ms: 0,
-            });
+            let st = map
+                .entry(host.to_ascii_lowercase())
+                .or_insert_with(|| HostState {
+                    bucket: TokenBucket::new(cap, refill, now_ms),
+                    consecutive_failures: 0,
+                    open_until_ms: 0,
+                });
             st.consecutive_failures += 1;
             if st.consecutive_failures >= 3 {
                 st.open_until_ms = now_ms + 5 * 60 * 1000;
@@ -124,7 +133,10 @@ impl Limiters {
         self.hosts
             .lock()
             .ok()
-            .and_then(|m| m.get(&host.to_ascii_lowercase()).map(|s| s.open_until_ms > now_ms))
+            .and_then(|m| {
+                m.get(&host.to_ascii_lowercase())
+                    .map(|s| s.open_until_ms > now_ms)
+            })
             .unwrap_or(false)
     }
 }

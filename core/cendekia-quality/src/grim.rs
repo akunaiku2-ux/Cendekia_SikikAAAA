@@ -13,7 +13,13 @@ pub struct GrimItem {
 /// Check one reported mean. `decimals` is the number of decimals as reported.
 pub fn check_mean(mean: f64, n: u32, decimals: usize) -> GrimItem {
     if n == 0 {
-        return GrimItem { mean, n, decimals, possible: false, nearest_valid: vec![] };
+        return GrimItem {
+            mean,
+            n,
+            decimals,
+            possible: false,
+            nearest_valid: vec![],
+        };
     }
     let nf = n as f64;
     let product = mean * nf;
@@ -27,7 +33,13 @@ pub fn check_mean(mean: f64, n: u32, decimals: usize) -> GrimItem {
         nearest.push(round_to(below, decimals));
         nearest.push(round_to(above, decimals));
     }
-    GrimItem { mean, n, decimals, possible, nearest_valid: nearest }
+    GrimItem {
+        mean,
+        n,
+        decimals,
+        possible,
+        nearest_valid: nearest,
+    }
 }
 
 fn round_to(v: f64, decimals: usize) -> f64 {
@@ -45,24 +57,36 @@ pub struct GrimReport {
 pub fn check_text(text: &str) -> GrimReport {
     let mut report = GrimReport::default();
     let mut rest = text;
-    while let Some(i) = rest.find("M = ").or_else(|| rest.find("M=")).or_else(|| rest.find("mean = ")) {
+    while let Some(i) = rest
+        .find("M = ")
+        .or_else(|| rest.find("M="))
+        .or_else(|| rest.find("mean = "))
+    {
         let seg = &rest[i..];
-        let mean: Option<(f64, usize)> = seg
-            .find('=')
-            .and_then(|eq| {
-                let after = seg[eq + 1..].trim();
-                let num_str: String = after.chars().take_while(|c| c.is_ascii_digit() || *c == '.' || *c == ',').collect();
-                let norm = num_str.replace(',', ".");
-                let decimals = norm.split('.').nth(1).map(|d| d.len()).unwrap_or(0);
-                norm.parse::<f64>().ok().map(|v| (v, decimals))
-            });
+        let mean: Option<(f64, usize)> = seg.find('=').and_then(|eq| {
+            let after = seg[eq + 1..].trim();
+            let num_str: String = after
+                .chars()
+                .take_while(|c| c.is_ascii_digit() || *c == '.' || *c == ',')
+                .collect();
+            let norm = num_str.replace(',', ".");
+            let decimals = norm.split('.').nth(1).map(|d| d.len()).unwrap_or(0);
+            norm.parse::<f64>().ok().map(|v| (v, decimals))
+        });
         let n_opt = seg
             .find("N = ")
             .or_else(|| seg.find("n = "))
             .or_else(|| seg.find("N="))
             .and_then(|j| {
                 let after = &seg[j + 3..];
-                let digits: String = after.trim_start_matches([' ', '=']).trim_start().trim_matches('=').trim().chars().take_while(|c| c.is_ascii_digit()).collect();
+                let digits: String = after
+                    .trim_start_matches([' ', '='])
+                    .trim_start()
+                    .trim_matches('=')
+                    .trim()
+                    .chars()
+                    .take_while(|c| c.is_ascii_digit())
+                    .collect();
                 digits.parse::<u32>().ok()
             });
         if let (Some((m, dec)), Some(n)) = (mean, n_opt) {

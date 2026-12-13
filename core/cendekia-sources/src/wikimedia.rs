@@ -2,8 +2,8 @@
 //! F33 two-language glossary via Wikidata labels. MediaWiki Action API + WDQS-free
 //! `wbsearchentities` (no SPARQL endpoint dependency, keeps rate limits gentle).
 
-use async_trait::async_trait;
 use crate::util::str_at;
+use async_trait::async_trait;
 
 use crate::ctx::{fetch_json, json_str, qs, Ctx};
 use crate::error::Result;
@@ -50,7 +50,14 @@ pub fn extract_citations(wikitext: &str, article: &str, lang: &str) -> Vec<WikiR
     let mut out = Vec::new();
     for chunk in wikitext.split("{{cite").skip(1) {
         let body = chunk.split("}}").next().unwrap_or("");
-        let mut refr = WikiReference { doi: None, isbn: None, url: None, title: None, article: article.to_string(), lang: lang.to_string() };
+        let mut refr = WikiReference {
+            doi: None,
+            isbn: None,
+            url: None,
+            title: None,
+            article: article.to_string(),
+            lang: lang.to_string(),
+        };
         for part in body.split('|') {
             if let Some((k, val)) = part.split_once('=') {
                 let key = k.trim().to_ascii_lowercase();
@@ -93,15 +100,24 @@ pub async fn search_articles(ctx: &Ctx, text: &str, lang: &str) -> Result<Vec<Re
     );
     let v = fetch_json(ctx, &url, crate::cache::TTL_STATS).await?;
     let mut out = Vec::new();
-    if let Some(arr) = v.get("query").and_then(|q| q.get("search")).and_then(|x| x.as_array()) {
+    if let Some(arr) = v
+        .get("query")
+        .and_then(|q| q.get("search"))
+        .and_then(|x| x.as_array())
+    {
         for s in arr {
             let title = json_str(s, &["title"]).unwrap_or("").to_string();
             if title.is_empty() {
                 continue;
             }
             let mut r = Record::new("wikipedia", Kind::Other, title.clone());
-            r.source_ids.push(("wikipedia".into(), format!("{lang}:{title}")));
-            r.urls.push(format!("https://{}.wikipedia.org/wiki/{}", lang, title.replace(' ', "_")));
+            r.source_ids
+                .push(("wikipedia".into(), format!("{lang}:{title}")));
+            r.urls.push(format!(
+                "https://{}.wikipedia.org/wiki/{}",
+                lang,
+                title.replace(' ', "_")
+            ));
             r.abstract_ = json_str(s, &["snippet"]).map(|s| crate::rss::strip_html(s));
             r.lang = Some(lang.to_string());
             r.oa_status = OaStatus::Diamond;
@@ -113,7 +129,11 @@ pub async fn search_articles(ctx: &Ctx, text: &str, lang: &str) -> Result<Vec<Re
 }
 
 /// Wikidata entity search (labels) for the glossary (F33).
-pub async fn search_entities(ctx: &Ctx, text: &str, lang: &str) -> Result<Vec<(String, String, String)>> {
+pub async fn search_entities(
+    ctx: &Ctx,
+    text: &str,
+    lang: &str,
+) -> Result<Vec<(String, String, String)>> {
     let url = format!(
         "{WIKIDATA_API}?{}",
         qs(&[
@@ -154,9 +174,17 @@ pub async fn entity_labels(ctx: &Ctx, qid: &str) -> Result<Vec<(String, String)>
     );
     let v = fetch_json(ctx, &url, crate::cache::TTL_STATS).await?;
     let mut out = Vec::new();
-    if let Some(labels) = v.get("entities").and_then(|e| e.get(qid)).and_then(|e| e.get("labels")) {
+    if let Some(labels) = v
+        .get("entities")
+        .and_then(|e| e.get(qid))
+        .and_then(|e| e.get("labels"))
+    {
         for lang in ["id", "en"] {
-            if let Some(v) = labels.get(lang).and_then(|l| l.get("value")).and_then(|s| s.as_str()) {
+            if let Some(v) = labels
+                .get(lang)
+                .and_then(|l| l.get("value"))
+                .and_then(|s| s.as_str())
+            {
                 out.push((lang.to_string(), v.to_string()));
             }
         }

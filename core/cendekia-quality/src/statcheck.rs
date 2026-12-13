@@ -37,7 +37,8 @@ pub struct StatcheckReport {
 }
 
 fn t_p(t: f64, df: f64) -> f64 {
-    let dist = StudentsT::new(0.0, 1.0, df.max(1.0)).unwrap_or_else(|_| StudentsT::new(0.0, 1.0, 1.0).unwrap());
+    let dist = StudentsT::new(0.0, 1.0, df.max(1.0))
+        .unwrap_or_else(|_| StudentsT::new(0.0, 1.0, 1.0).unwrap());
     let tail = 1.0 - dist.cdf(t.abs());
     (2.0 * tail).clamp(0.0, 1.0)
 }
@@ -128,7 +129,9 @@ pub fn ln_gamma(x: f64) -> f64 {
         1.505_632_735_149_311_6e-7,
     ];
     if x < 0.5 {
-        return std::f64::consts::PI.ln() - (std::f64::consts::PI * x).sin().ln() - ln_gamma(1.0 - x);
+        return std::f64::consts::PI.ln()
+            - (std::f64::consts::PI * x).sin().ln()
+            - ln_gamma(1.0 - x);
     }
     let x = x - 1.0;
     let mut a = G[0];
@@ -236,7 +239,10 @@ pub fn check(text: &str) -> StatcheckReport {
         };
         // Collect a window ending at the next sentence boundary (max 40 chars).
         let mut window_end = i;
-        while window_end < chars.len() && window_end - i < 48 && !matches!(chars[window_end], '.' | '\n') {
+        while window_end < chars.len()
+            && window_end - i < 48
+            && !matches!(chars[window_end], '.' | '\n')
+        {
             window_end += 1;
         }
         // Include the trailing period so p values like "= .03." parse.
@@ -269,10 +275,7 @@ fn parse_one(kind: &str, raw: &str) -> Option<Finding> {
     let open = raw.find('(')?;
     let close_rel = raw[open..].find(')')?;
     let args_str = &raw[open + 1..open + close_rel];
-    let args: Vec<f64> = args_str
-        .split(',')
-        .filter_map(|a| number(a))
-        .collect();
+    let args: Vec<f64> = args_str.split(',').filter_map(|a| number(a)).collect();
     // statistic value after "= "
     let after = &raw[open + close_rel + 1..];
     let eq = after.find('=')?;
@@ -280,7 +283,10 @@ fn parse_one(kind: &str, raw: &str) -> Option<Finding> {
     let stat = number(stat_part)?;
     // p segment
     let p_idx = raw.rfind('p')?;
-    let p_raw = raw[p_idx + 1..].trim().trim_matches(['.', ',', ' ', ')']).to_string();
+    let p_raw = raw[p_idx + 1..]
+        .trim()
+        .trim_matches(['.', ',', ' ', ')'])
+        .to_string();
     let (p_val, relation) = parse_p(&p_raw);
     let p_val = p_val?;
     let (computed, df_out, one_tailed) = match kind {
@@ -341,7 +347,11 @@ mod tests {
         // t(28) = 2.30 -> p ≈ .029
         let r = check("The effect was significant, t(28) = 2.30, p = .029.");
         assert_eq!(r.checked, 1);
-        assert!(r.findings[0].consistent, "computed {}", r.findings[0].computed_p);
+        assert!(
+            r.findings[0].consistent,
+            "computed {}",
+            r.findings[0].computed_p
+        );
     }
 
     #[test]

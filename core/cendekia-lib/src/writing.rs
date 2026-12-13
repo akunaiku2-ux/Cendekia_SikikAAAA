@@ -14,13 +14,34 @@ pub struct Chapter {
     pub position: i64,
 }
 
-pub fn create_project(conn: &Connection, title: &str, deadline: Option<&str>) -> rusqlite::Result<i64> {
-    conn.execute("INSERT INTO thesis_projects(title, deadline, created_at) VALUES(?1, ?2, ?3)", params![title, deadline, cendekia_sources::model::cendekia_time_now()])?;
+pub fn create_project(
+    conn: &Connection,
+    title: &str,
+    deadline: Option<&str>,
+) -> rusqlite::Result<i64> {
+    conn.execute(
+        "INSERT INTO thesis_projects(title, deadline, created_at) VALUES(?1, ?2, ?3)",
+        params![
+            title,
+            deadline,
+            cendekia_sources::model::cendekia_time_now()
+        ],
+    )?;
     Ok(conn.last_insert_rowid())
 }
 
-pub fn add_chapter(conn: &Connection, project_id: i64, title: &str, target_words: Option<i64>, deadline: Option<&str>) -> rusqlite::Result<i64> {
-    let pos: i64 = conn.query_row("SELECT COALESCE(MAX(position), -1) + 1 FROM thesis_chapters WHERE project_id = ?1", params![project_id], |r| r.get(0))?;
+pub fn add_chapter(
+    conn: &Connection,
+    project_id: i64,
+    title: &str,
+    target_words: Option<i64>,
+    deadline: Option<&str>,
+) -> rusqlite::Result<i64> {
+    let pos: i64 = conn.query_row(
+        "SELECT COALESCE(MAX(position), -1) + 1 FROM thesis_chapters WHERE project_id = ?1",
+        params![project_id],
+        |r| r.get(0),
+    )?;
     conn.execute(
         "INSERT INTO thesis_chapters(project_id, title, target_words, deadline, position) VALUES(?1,?2,?3,?4,?5)",
         params![project_id, title, target_words, deadline, pos],
@@ -40,12 +61,26 @@ pub fn chapters(conn: &Connection, project_id: i64) -> Vec<Chapter> {
         .unwrap_or_default()
 }
 
-pub fn update_chapter(conn: &Connection, chapter_id: i64, current_words: i64, status: &str) -> rusqlite::Result<()> {
-    conn.execute("UPDATE thesis_chapters SET current_words = ?1, status = ?2 WHERE id = ?3", params![current_words, status, chapter_id])?;
+pub fn update_chapter(
+    conn: &Connection,
+    chapter_id: i64,
+    current_words: i64,
+    status: &str,
+) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE thesis_chapters SET current_words = ?1, status = ?2 WHERE id = ?3",
+        params![current_words, status, chapter_id],
+    )?;
     Ok(())
 }
 
-pub fn add_meeting(conn: &Connection, project_id: i64, date: &str, advisor: &str, notes: &str) -> rusqlite::Result<i64> {
+pub fn add_meeting(
+    conn: &Connection,
+    project_id: i64,
+    date: &str,
+    advisor: &str,
+    notes: &str,
+) -> rusqlite::Result<i64> {
     conn.execute(
         "INSERT INTO thesis_meetings(project_id, date, advisor, notes) VALUES(?1,?2,?3,?4)",
         params![project_id, date, advisor, notes],
@@ -53,7 +88,10 @@ pub fn add_meeting(conn: &Connection, project_id: i64, date: &str, advisor: &str
     Ok(conn.last_insert_rowid())
 }
 
-pub fn meetings(conn: &Connection, project_id: i64) -> Vec<(i64, String, String, String, Option<String>, bool)> {
+pub fn meetings(
+    conn: &Connection,
+    project_id: i64,
+) -> Vec<(i64, String, String, String, Option<String>, bool)> {
     conn.prepare("SELECT id, date, COALESCE(advisor,''), COALESCE(notes,''), follow_up, done FROM thesis_meetings WHERE project_id = ?1 ORDER BY date DESC")
         .map(|mut s| {
             s.query_map(params![project_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get::<_, i64>(5)? != 0)))
@@ -63,8 +101,15 @@ pub fn meetings(conn: &Connection, project_id: i64) -> Vec<(i64, String, String,
         .unwrap_or_default()
 }
 
-pub fn link_chapter_record(conn: &Connection, chapter_id: i64, record_id: &str) -> rusqlite::Result<()> {
-    conn.execute("INSERT OR IGNORE INTO thesis_links(chapter_id, record_id) VALUES(?1, ?2)", params![chapter_id, record_id])?;
+pub fn link_chapter_record(
+    conn: &Connection,
+    chapter_id: i64,
+    record_id: &str,
+) -> rusqlite::Result<()> {
+    conn.execute(
+        "INSERT OR IGNORE INTO thesis_links(chapter_id, record_id) VALUES(?1, ?2)",
+        params![chapter_id, record_id],
+    )?;
     Ok(())
 }
 
@@ -77,7 +122,12 @@ pub fn chapters_using_record(conn: &Connection, record_id: &str) -> Vec<(i64, i6
 
 // ── Saved searches / alerts ──────────────────────────────────────────────────
 
-pub fn save_search(conn: &Connection, name: &str, query: &str, filters_json: &str) -> rusqlite::Result<i64> {
+pub fn save_search(
+    conn: &Connection,
+    name: &str,
+    query: &str,
+    filters_json: &str,
+) -> rusqlite::Result<i64> {
     conn.execute(
         "INSERT INTO saved_searches(name, query, filters_json, alert_enabled, alert_every_hours, created_at) VALUES(?1,?2,?3,0,12,?4)",
         params![name, query, filters_json, cendekia_sources::model::cendekia_time_now()],
@@ -95,7 +145,12 @@ pub fn saved_searches(conn: &Connection) -> Vec<(i64, String, String, bool, i64,
         .unwrap_or_default()
 }
 
-pub fn set_alert(conn: &Connection, search_id: i64, enabled: bool, hours: i64) -> rusqlite::Result<()> {
+pub fn set_alert(
+    conn: &Connection,
+    search_id: i64,
+    enabled: bool,
+    hours: i64,
+) -> rusqlite::Result<()> {
     conn.execute(
         "UPDATE saved_searches SET alert_enabled = ?1, alert_every_hours = ?2 WHERE id = ?3",
         params![enabled as i64, hours.max(1), search_id],
@@ -115,7 +170,12 @@ pub fn mark_seen(conn: &Connection, search_id: i64, record_id: &str) -> rusqlite
 pub fn add_alert(conn: &Connection, kind: &str, title: &str, body: &str) -> rusqlite::Result<i64> {
     conn.execute(
         "INSERT INTO alerts(kind, title, body, created_at, read) VALUES(?1,?2,?3,?4,0)",
-        params![kind, title, body, cendekia_sources::model::cendekia_time_now()],
+        params![
+            kind,
+            title,
+            body,
+            cendekia_sources::model::cendekia_time_now()
+        ],
     )?;
     Ok(conn.last_insert_rowid())
 }
@@ -127,7 +187,13 @@ pub fn alerts(conn: &Connection, unread_only: bool) -> Vec<(i64, String, String,
         "SELECT id, kind, title, body, created_at FROM alerts ORDER BY created_at DESC LIMIT 100"
     };
     conn.prepare(sql)
-        .map(|mut s| s.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))).map(|rows| rows.flatten().collect()).unwrap_or_default())
+        .map(|mut s| {
+            s.query_map([], |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+            })
+            .map(|rows| rows.flatten().collect())
+            .unwrap_or_default()
+        })
         .unwrap_or_default()
 }
 
@@ -138,14 +204,23 @@ pub fn mark_alert_read(conn: &Connection, id: i64) -> rusqlite::Result<()> {
 
 // ── Download queue (F45) ─────────────────────────────────────────────────────
 
-pub fn queue_download(conn: &Connection, url: &str, record_id: Option<&str>, kind: &str) -> rusqlite::Result<i64> {
+pub fn queue_download(
+    conn: &Connection,
+    url: &str,
+    record_id: Option<&str>,
+    kind: &str,
+) -> rusqlite::Result<i64> {
     let now = cendekia_sources::model::cendekia_time_now();
     conn.execute(
         "INSERT INTO download_queue(url, record_id, kind, status, created_at, updated_at) VALUES(?1,?2,?3,'queued',?4,?4)
          ON CONFLICT(url) DO NOTHING",
         params![url, record_id, kind, now],
     )?;
-    conn.query_row("SELECT id FROM download_queue WHERE url = ?1", params![url], |r| r.get(0))
+    conn.query_row(
+        "SELECT id FROM download_queue WHERE url = ?1",
+        params![url],
+        |r| r.get(0),
+    )
 }
 
 pub fn pending_downloads(conn: &Connection) -> Vec<(i64, String, Option<String>, String)> {
@@ -154,7 +229,15 @@ pub fn pending_downloads(conn: &Connection) -> Vec<(i64, String, Option<String>,
         .unwrap_or_default()
 }
 
-pub fn set_download_status(conn: &Connection, id: i64, status: &str, bytes_done: i64, bytes_total: Option<i64>, dest: Option<&str>, error: Option<&str>) -> rusqlite::Result<()> {
+pub fn set_download_status(
+    conn: &Connection,
+    id: i64,
+    status: &str,
+    bytes_done: i64,
+    bytes_total: Option<i64>,
+    dest: Option<&str>,
+    error: Option<&str>,
+) -> rusqlite::Result<()> {
     conn.execute(
         "UPDATE download_queue SET status = ?1, bytes_done = ?2, bytes_total = ?3, dest_path = COALESCE(?4, dest_path), error = ?5, updated_at = ?6 WHERE id = ?7",
         params![status, bytes_done, bytes_total, dest, error, cendekia_sources::model::cendekia_time_now(), id],
@@ -164,7 +247,12 @@ pub fn set_download_status(conn: &Connection, id: i64, status: &str, bytes_done:
 
 // ── Retraction checks (F13/F16) and traffic counters (F53) ──────────────────
 
-pub fn record_retraction_check(conn: &Connection, record_id: &str, is_retracted: bool, info: Option<&str>) -> rusqlite::Result<()> {
+pub fn record_retraction_check(
+    conn: &Connection,
+    record_id: &str,
+    is_retracted: bool,
+    info: Option<&str>,
+) -> rusqlite::Result<()> {
     conn.execute(
         "INSERT INTO retraction_checks(record_id, checked_at, is_retracted, info) VALUES(?1,?2,?3,?4)
          ON CONFLICT(record_id) DO UPDATE SET checked_at=excluded.checked_at, is_retracted=excluded.is_retracted, info=excluded.info",
@@ -176,7 +264,11 @@ pub fn record_retraction_check(conn: &Connection, record_id: &str, is_retracted:
 pub fn stale_retraction_checks(conn: &Connection, older_than_secs: i64) -> Vec<String> {
     let cutoff = cendekia_sources::model::cendekia_time_now() - older_than_secs;
     conn.prepare("SELECT record_id FROM retraction_checks WHERE checked_at < ?1")
-        .map(|mut s| s.query_map(params![cutoff], |r| r.get(0)).map(|rows| rows.flatten().collect()).unwrap_or_default())
+        .map(|mut s| {
+            s.query_map(params![cutoff], |r| r.get(0))
+                .map(|rows| rows.flatten().collect())
+                .unwrap_or_default()
+        })
         .unwrap_or_default()
 }
 
@@ -196,12 +288,20 @@ pub fn traffic(conn: &Connection) -> Vec<(String, String, i64, i64)> {
 }
 
 pub fn kv_set(conn: &Connection, key: &str, value: &str) -> rusqlite::Result<()> {
-    conn.execute("INSERT INTO settings_kv(k, v) VALUES(?1, ?2) ON CONFLICT(k) DO UPDATE SET v = excluded.v", params![key, value])?;
+    conn.execute(
+        "INSERT INTO settings_kv(k, v) VALUES(?1, ?2) ON CONFLICT(k) DO UPDATE SET v = excluded.v",
+        params![key, value],
+    )?;
     Ok(())
 }
 
 pub fn kv_get(conn: &Connection, key: &str) -> Option<String> {
-    conn.query_row("SELECT v FROM settings_kv WHERE k = ?1", params![key], |r| r.get(0)).ok()
+    conn.query_row(
+        "SELECT v FROM settings_kv WHERE k = ?1",
+        params![key],
+        |r| r.get(0),
+    )
+    .ok()
 }
 
 #[cfg(test)]

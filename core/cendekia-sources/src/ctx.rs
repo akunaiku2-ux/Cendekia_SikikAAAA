@@ -57,7 +57,11 @@ pub struct QuotaPolicy {
 
 impl Default for QuotaPolicy {
     fn default() -> Self {
-        Self { save_data: false, max_response_bytes: 24 * 1024 * 1024, cache_multiplier: 1 }
+        Self {
+            save_data: false,
+            max_response_bytes: 24 * 1024 * 1024,
+            cache_multiplier: 1,
+        }
     }
 }
 
@@ -103,18 +107,34 @@ impl Ctx {
     }
 
     /// POST JSON (used by Zotero sync). Returns the response body bytes.
-    pub async fn post_json(&self, url: &str, body: &serde_json::Value, bearer: Option<&str>) -> Result<Vec<u8>> {
+    pub async fn post_json(
+        &self,
+        url: &str,
+        body: &serde_json::Value,
+        bearer: Option<&str>,
+    ) -> Result<Vec<u8>> {
         let host = Ctx::host(url);
         if host.is_empty() {
             return Err(Error::Config(format!("bad url: {url}")));
         }
         let mut req = self.client.post(url).json(body);
         if let Some(token) = bearer {
-            req = req.header("Zotero-API-Version", "3").header("Authorization", format!("Bearer {token}"));
+            req = req
+                .header("Zotero-API-Version", "3")
+                .header("Authorization", format!("Bearer {token}"));
         }
         let resp = req.send().await?;
         if !resp.status().is_success() {
-            return Err(Error::Http { status: resp.status().as_u16(), body_excerpt: resp.text().await.unwrap_or_default().chars().take(200).collect() });
+            return Err(Error::Http {
+                status: resp.status().as_u16(),
+                body_excerpt: resp
+                    .text()
+                    .await
+                    .unwrap_or_default()
+                    .chars()
+                    .take(200)
+                    .collect(),
+            });
         }
         Ok(resp.bytes().await?.to_vec())
     }
@@ -123,7 +143,8 @@ impl Ctx {
     pub async fn ping(&self, url: &str) -> Result<i64> {
         let started = std::time::Instant::now();
         let resp = self.client.head(url).send().await?;
-        Ok(started.elapsed().as_millis() as i64 - i64::from(!resp.status().is_success()) * 1_000_000)
+        Ok(started.elapsed().as_millis() as i64
+            - i64::from(!resp.status().is_success()) * 1_000_000)
     }
 }
 
@@ -152,7 +173,9 @@ pub async fn fetch(
             Ok(()) => {}
             Err(Waited::Wait(ms)) => {
                 if ms > 3_000 {
-                    return Err(Error::RateLimited { retry_after_secs: Some(ms / 1000) });
+                    return Err(Error::RateLimited {
+                        retry_after_secs: Some(ms / 1000),
+                    });
                 }
                 tokio::time::sleep(std::time::Duration::from_millis(ms)).await;
             }
@@ -183,7 +206,9 @@ pub async fn fetch(
                         return Err(Error::Parse("unexpected HTML response".into()));
                     }
                     ctx.limits.record_success(&host);
-                    let _ = ctx.cache.put(&cache_key, url, &bytes, effective_ttl, None, now);
+                    let _ = ctx
+                        .cache
+                        .put(&cache_key, url, &bytes, effective_ttl, None, now);
                     return Ok(bytes.to_vec());
                 }
                 if status.as_u16() == 429 || status.is_server_error() {
@@ -195,9 +220,14 @@ pub async fn fetch(
                     ctx.limits.record_failure(&host, now_millis());
                     if retry >= 2 {
                         return Err(if status.as_u16() == 429 {
-                            Error::RateLimited { retry_after_secs: retry_after }
+                            Error::RateLimited {
+                                retry_after_secs: retry_after,
+                            }
                         } else {
-                            Error::Http { status: status.as_u16(), body_excerpt: String::new() }
+                            Error::Http {
+                                status: status.as_u16(),
+                                body_excerpt: String::new(),
+                            }
                         });
                     }
                     let base = retry_after.unwrap_or(1 << retry).clamp(1, 30) * 1000;
@@ -214,9 +244,17 @@ pub async fn fetch(
                     .and_then(|s| s.parse::<u64>().ok());
                 return Err(match status_u16 {
                     404 => Error::NotFound,
-                    401 | 403 => Error::Http { status: status_u16, body_excerpt: "auth required or forbidden".into() },
-                    429 => Error::RateLimited { retry_after_secs: retry_after },
-                    _ => Error::Http { status: status_u16, body_excerpt: String::new() },
+                    401 | 403 => Error::Http {
+                        status: status_u16,
+                        body_excerpt: "auth required or forbidden".into(),
+                    },
+                    429 => Error::RateLimited {
+                        retry_after_secs: retry_after,
+                    },
+                    _ => Error::Http {
+                        status: status_u16,
+                        body_excerpt: String::new(),
+                    },
                 });
             }
             Err(e) => {
@@ -234,7 +272,10 @@ pub async fn fetch(
 
 pub fn now_millis() -> i64 {
     use std::time::{SystemTime, UNIX_EPOCH};
-    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0)
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0)
 }
 
 fn pseudo_jitter(seed: &str, salt: u32) -> u64 {
@@ -279,13 +320,19 @@ pub fn json_str<'a>(v: &'a serde_json::Value, path: &[&str]) -> Option<&'a str> 
 
 pub fn json_i64(v: &serde_json::Value, path: &[&str]) -> Option<i64> {
     let x = json_get(v, path)?;
-    x.as_i64().or_else(|| x.as_f64().map(|f| f as i64)).or_else(|| x.as_str().and_then(|s| s.parse().ok()))
+    x.as_i64()
+        .or_else(|| x.as_f64().map(|f| f as i64))
+        .or_else(|| x.as_str().and_then(|s| s.parse().ok()))
 }
 
 pub fn json_str_list(v: &serde_json::Value, path: &[&str]) -> Vec<String> {
     json_get(v, path)
         .and_then(|x| x.as_array())
-        .map(|a| a.iter().filter_map(|i| i.as_str().map(|s| s.to_string())).collect())
+        .map(|a| {
+            a.iter()
+                .filter_map(|i| i.as_str().map(|s| s.to_string()))
+                .collect()
+        })
         .unwrap_or_default()
 }
 
@@ -298,7 +345,10 @@ pub fn qs(pairs: &[(&str, String)]) -> String {
         }
         out.push_str(k);
         out.push('=');
-        out.push_str(&percent_encoding::utf8_percent_encode(v, percent_encoding::NON_ALPHANUMERIC).to_string());
+        out.push_str(
+            &percent_encoding::utf8_percent_encode(v, percent_encoding::NON_ALPHANUMERIC)
+                .to_string(),
+        );
     }
     out
 }
@@ -313,10 +363,16 @@ pub async fn ai_complete(
     system: &str,
     prompt: &str,
 ) -> Result<String> {
-    let key = ctx.keys.get("ai").ok_or(Error::KeyMissing { service: "ai" })?;
+    let key = ctx
+        .keys
+        .get("ai")
+        .ok_or(Error::KeyMissing { service: "ai" })?;
     match provider {
         "openai" | "compatible" | "openrouter" | "groq" | "deepseek" | "custom" => {
-            let base = base_url.unwrap_or("https://api.openai.com/v1").trim_end_matches('/').to_string();
+            let base = base_url
+                .unwrap_or("https://api.openai.com/v1")
+                .trim_end_matches('/')
+                .to_string();
             let url = format!("{base}/chat/completions");
             let model = model.unwrap_or("gpt-4o-mini");
             let body = serde_json::json!({
@@ -336,13 +392,21 @@ pub async fn ai_complete(
                 .send()
                 .await?;
             if !resp.status().is_success() {
-                return Err(Error::Http { status: resp.status().as_u16(), body_excerpt: String::new() });
+                return Err(Error::Http {
+                    status: resp.status().as_u16(),
+                    body_excerpt: String::new(),
+                });
             }
             let v: serde_json::Value = resp.json().await?;
-            Ok(json_str(&v, &["choices", "0", "message", "content"]).unwrap_or("").to_string())
+            Ok(json_str(&v, &["choices", "0", "message", "content"])
+                .unwrap_or("")
+                .to_string())
         }
         "anthropic" | "claude" => {
-            let base = base_url.unwrap_or("https://api.anthropic.com/v1").trim_end_matches('/').to_string();
+            let base = base_url
+                .unwrap_or("https://api.anthropic.com/v1")
+                .trim_end_matches('/')
+                .to_string();
             let url = format!("{base}/messages");
             let model = model.unwrap_or("claude-sonnet-4-5");
             let body = serde_json::json!({
@@ -360,10 +424,15 @@ pub async fn ai_complete(
                 .send()
                 .await?;
             if !resp.status().is_success() {
-                return Err(Error::Http { status: resp.status().as_u16(), body_excerpt: String::new() });
+                return Err(Error::Http {
+                    status: resp.status().as_u16(),
+                    body_excerpt: String::new(),
+                });
             }
             let v: serde_json::Value = resp.json().await?;
-            Ok(json_str(&v, &["content", "0", "text"]).unwrap_or("").to_string())
+            Ok(json_str(&v, &["content", "0", "text"])
+                .unwrap_or("")
+                .to_string())
         }
         "gemini" | "google" => {
             let model = model.unwrap_or("gemini-2.0-flash");
@@ -374,10 +443,17 @@ pub async fn ai_complete(
             });
             let resp = ctx.client.post(&url).json(&body).send().await?;
             if !resp.status().is_success() {
-                return Err(Error::Http { status: resp.status().as_u16(), body_excerpt: String::new() });
+                return Err(Error::Http {
+                    status: resp.status().as_u16(),
+                    body_excerpt: String::new(),
+                });
             }
             let v: serde_json::Value = resp.json().await?;
-            Ok(json_str(&v, &["candidates", "0", "content", "parts", "0", "text"]).unwrap_or("").to_string())
+            Ok(
+                json_str(&v, &["candidates", "0", "content", "parts", "0", "text"])
+                    .unwrap_or("")
+                    .to_string(),
+            )
         }
         other => Err(Error::Config(format!("penyedia AI tidak dikenal: {other}"))),
     }

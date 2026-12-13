@@ -84,7 +84,8 @@ pub fn num_at(v: &Value, path: &[&str]) -> Option<f64> {
     for p in path {
         cur = cur.get(*p)?;
     }
-    cur.as_f64().or_else(|| cur.as_str().and_then(|s| s.parse().ok()))
+    cur.as_f64()
+        .or_else(|| cur.as_str().and_then(|s| s.parse().ok()))
 }
 
 /// Truncate a string to `max` bytes on a char boundary.

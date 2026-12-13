@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use cendekia_sources::ctx::Ctx;
 use cendekia_sources::error::Error;
-use cendekia_sources::model::{Record, Kind};
+use cendekia_sources::model::{Kind, Record};
 use cendekia_sources::provider::{Provider, ProviderState, Query, StatusEvent};
 use futures::stream::FuturesUnordered;
 use futures::StreamExt;
@@ -36,8 +36,12 @@ pub fn suitable(provider: &dyn Provider, kinds: &[Kind], wanted: &str) -> bool {
 }
 
 /// Run all providers concurrently, calling `on_result` as each finishes.
-pub async fn run<F>(providers: Vec<Arc<dyn Provider>>, req: FanoutRequest, ctx: Ctx, mut on_result: F)
-where
+pub async fn run<F>(
+    providers: Vec<Arc<dyn Provider>>,
+    req: FanoutRequest,
+    ctx: Ctx,
+    mut on_result: F,
+) where
     F: FnMut(ProviderResult),
 {
     let mut futs = FuturesUnordered::new();
@@ -46,7 +50,12 @@ where
         if !req.enabled.is_empty() && !req.enabled.iter().any(|e| *e == id) {
             on_result(ProviderResult {
                 provider: id,
-                status: StatusEvent { provider: String::new(), state: ProviderState::Disabled, count: 0, message: None },
+                status: StatusEvent {
+                    provider: String::new(),
+                    state: ProviderState::Disabled,
+                    count: 0,
+                    message: None,
+                },
                 records: vec![],
             });
             continue;
@@ -80,7 +89,12 @@ where
     while let Some((provider, outcome)) = futs.next().await {
         let (status, records) = match outcome {
             Ok(records) => (
-                StatusEvent { provider: provider.clone(), state: ProviderState::Ok, count: records.len() as u32, message: None },
+                StatusEvent {
+                    provider: provider.clone(),
+                    state: ProviderState::Ok,
+                    count: records.len() as u32,
+                    message: None,
+                },
                 records,
             ),
             Err(e) => (
@@ -96,7 +110,11 @@ where
                 vec![],
             ),
         };
-        on_result(ProviderResult { provider, status, records });
+        on_result(ProviderResult {
+            provider,
+            status,
+            records,
+        });
     }
 }
 
@@ -155,11 +173,24 @@ mod tests {
             Arc::new(NetPolicy::default()),
         );
         let providers: Vec<Arc<dyn Provider>> = vec![
-            Arc::new(Fake { id: "fast", delay_ms: 5, fail: false }),
-            Arc::new(Fake { id: "slow", delay_ms: 300, fail: true }),
+            Arc::new(Fake {
+                id: "fast",
+                delay_ms: 5,
+                fail: false,
+            }),
+            Arc::new(Fake {
+                id: "slow",
+                delay_ms: 300,
+                fail: true,
+            }),
         ];
         let mut states = Vec::new();
-        let req = FanoutRequest { query: Query::default(), enabled: vec![], priority: vec![], per_provider_timeout: Duration::from_millis(100) };
+        let req = FanoutRequest {
+            query: Query::default(),
+            enabled: vec![],
+            priority: vec![],
+            per_provider_timeout: Duration::from_millis(100),
+        };
         run(providers, req, ctx, |r| states.push(r.status.state)).await;
         assert!(states.contains(&ProviderState::Ok));
         assert!(states.contains(&ProviderState::Timeout));

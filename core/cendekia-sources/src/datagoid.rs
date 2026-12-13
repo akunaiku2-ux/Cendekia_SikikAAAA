@@ -14,14 +14,21 @@ pub const PORTALS: &[&str] = &["https://data.go.id", "https://katalog.data.go.id
 pub struct DataGoId;
 
 fn map_dataset(pkg: &Value) -> Record {
-    let title = json_str(pkg, &["title"]).or_else(|| json_str(pkg, &["name"])).unwrap_or("Dataset").to_string();
+    let title = json_str(pkg, &["title"])
+        .or_else(|| json_str(pkg, &["name"]))
+        .unwrap_or("Dataset")
+        .to_string();
     let mut r = Record::new("data_go_id", Kind::Dataset, title);
-    let id = json_str(pkg, &["id"]).or_else(|| json_str(pkg, &["name"])).unwrap_or_default().to_string();
+    let id = json_str(pkg, &["id"])
+        .or_else(|| json_str(pkg, &["name"]))
+        .unwrap_or_default()
+        .to_string();
     r.provenance[0].external_id = id.clone();
     if !id.is_empty() {
         r.source_ids.push(("data_go_id".into(), id));
     }
-    r.abstract_ = json_str(pkg, &["notes"]).map(|s| crate::rss::strip_html(s).chars().take(600).collect());
+    r.abstract_ =
+        json_str(pkg, &["notes"]).map(|s| crate::rss::strip_html(s).chars().take(600).collect());
     r.date = json_str(pkg, &["metadata_modified"]).map(|s| s.to_string());
     r.year = crate::util::safe_year(r.date.as_deref());
     if let Some(org) = json_str(pkg, &["organization", "title"]) {
@@ -33,7 +40,11 @@ fn map_dataset(pkg: &Value) -> Record {
     r.subjects = pkg
         .get("tags")
         .and_then(|x| x.as_array())
-        .map(|a| a.iter().filter_map(|t| json_str(t, &["name"]).map(|s| s.to_string())).collect())
+        .map(|a| {
+            a.iter()
+                .filter_map(|t| json_str(t, &["name"]).map(|s| s.to_string()))
+                .collect()
+        })
         .unwrap_or_default();
     if let Some(res) = pkg.get("resources").and_then(|x| x.as_array()) {
         for rs in res.iter().take(3) {
@@ -47,8 +58,13 @@ fn map_dataset(pkg: &Value) -> Record {
                 r.oa_locations.push(OaLocation {
                     url: url.to_string(),
                     version: None,
-                    license: json_str(rs, &["license"]).map(|s| crate::license::license_id_from_url(s)),
-                    host: Some(if fmt.is_empty() { "ckan".to_string() } else { fmt }),
+                    license: json_str(rs, &["license"])
+                        .map(|s| crate::license::license_id_from_url(s)),
+                    host: Some(if fmt.is_empty() {
+                        "ckan".to_string()
+                    } else {
+                        fmt
+                    }),
                     is_pdf,
                 });
             }
@@ -68,12 +84,19 @@ pub async fn package_search(ctx: &Ctx, text: &str, rows: u32) -> Result<Vec<Reco
         let url = format!(
             "{}?{}",
             portal_attempt_url(portal, "package_search"),
-            qs(&[("q", text.to_string()), ("rows", rows.clamp(1, 50).to_string())])
+            qs(&[
+                ("q", text.to_string()),
+                ("rows", rows.clamp(1, 50).to_string())
+            ])
         );
         match fetch_json(ctx, &url, crate::cache::TTL_STATS).await {
             Ok(v) => {
                 let mut out = Vec::new();
-                if let Some(arr) = v.get("result").and_then(|r| r.get("results")).and_then(|x| x.as_array()) {
+                if let Some(arr) = v
+                    .get("result")
+                    .and_then(|r| r.get("results"))
+                    .and_then(|x| x.as_array())
+                {
                     for p in arr {
                         out.push(map_dataset(p));
                     }
@@ -92,7 +115,11 @@ pub async fn organization_list(ctx: &Ctx) -> Result<Vec<String>> {
     let v = fetch_json(ctx, &url, crate::cache::TTL_STATS).await?;
     Ok(v.get("result")
         .and_then(|x| x.as_array())
-        .map(|a| a.iter().filter_map(|s| s.as_str().map(|s| s.to_string())).collect())
+        .map(|a| {
+            a.iter()
+                .filter_map(|s| s.as_str().map(|s| s.to_string()))
+                .collect()
+        })
         .unwrap_or_default())
 }
 

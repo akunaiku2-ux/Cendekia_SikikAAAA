@@ -30,11 +30,17 @@ fn map_doi_attrs(a: &Value) -> Record {
         r.source_ids.push(("datacite".into(), doi.clone()));
         r.urls.push(format!("https://doi.org/{doi}"));
     }
-    r.year = attrs.get("publicationYear").and_then(|x| x.as_i64()).map(|y| y as i32);
+    r.year = attrs
+        .get("publicationYear")
+        .and_then(|x| x.as_i64())
+        .map(|y| y as i32);
     r.abstract_ = attrs
         .get("descriptions")
         .and_then(|x| x.as_array())
-        .and_then(|a| a.iter().find(|d| str_at(d, &["descriptionType"]) == Some("Abstract")))
+        .and_then(|a| {
+            a.iter()
+                .find(|d| str_at(d, &["descriptionType"]) == Some("Abstract"))
+        })
         .and_then(|d| str_at(d, &["description"]))
         .map(|s| crate::rss::strip_html(s).chars().take(600).collect());
     r.license = attrs
@@ -48,7 +54,9 @@ fn map_doi_attrs(a: &Value) -> Record {
             if let Some(name) = str_at(c, &["name"]) {
                 r.authors.push(Author {
                     name: crate::license::normalize_creator(name),
-                    orcid: str_at(c, &["nameIdentifiers", "0", "nameIdentifier"]).filter(|s| s.contains("orcid")).map(|s| s.to_string()),
+                    orcid: str_at(c, &["nameIdentifiers", "0", "nameIdentifier"])
+                        .filter(|s| s.contains("orcid"))
+                        .map(|s| s.to_string()),
                     ..Default::default()
                 });
             }
@@ -58,12 +66,22 @@ fn map_doi_attrs(a: &Value) -> Record {
     r.subjects = attrs
         .get("subjects")
         .and_then(|x| x.as_array())
-        .map(|a| a.iter().filter_map(|s| str_at(s, &["subject"]).map(|x| x.to_string())).collect())
+        .map(|a| {
+            a.iter()
+                .filter_map(|s| str_at(s, &["subject"]).map(|x| x.to_string()))
+                .collect()
+        })
         .unwrap_or_default();
     r.oa_status = OaStatus::Diamond;
     if let Some(urls) = attrs.get("url") {
         if let Some(u) = urls.as_str() {
-            r.oa_locations.push(OaLocation { url: u.to_string(), version: None, license: r.license.clone(), host: Some("datacite".into()), is_pdf: false });
+            r.oa_locations.push(OaLocation {
+                url: u.to_string(),
+                version: None,
+                license: r.license.clone(),
+                host: Some("datacite".into()),
+                is_pdf: false,
+            });
         }
     }
     r
@@ -73,7 +91,13 @@ pub async fn search(ctx: &Ctx, text: &str, size: u32) -> Result<Vec<Record>> {
     if text.trim().is_empty() {
         return Ok(vec![]);
     }
-    let url = format!("{BASE}/dois?{}", qs(&[("query", text.to_string()), ("page[size]", size.clamp(1, 50).to_string())]));
+    let url = format!(
+        "{BASE}/dois?{}",
+        qs(&[
+            ("query", text.to_string()),
+            ("page[size]", size.clamp(1, 50).to_string())
+        ])
+    );
     let v = fetch_json(ctx, &url, crate::cache::TTL_STATS).await?;
     let mut out = Vec::new();
     if let Some(arr) = v.get("data").and_then(|x| x.as_array()) {
@@ -86,10 +110,17 @@ pub async fn search(ctx: &Ctx, text: &str, size: u32) -> Result<Vec<Record>> {
 
 /// Who uses this dataset (F31): relatedIdentifiers of type References/Cites.
 pub async fn related(ctx: &Ctx, doi: &str) -> Result<Vec<Record>> {
-    let url = format!("{BASE}/dois/{}", percent_encoding::utf8_percent_encode(doi, percent_encoding::NON_ALPHANUMERIC));
+    let url = format!(
+        "{BASE}/dois/{}",
+        percent_encoding::utf8_percent_encode(doi, percent_encoding::NON_ALPHANUMERIC)
+    );
     let v = fetch_json(ctx, &url, crate::cache::TTL_STATS).await?;
     let mut out = Vec::new();
-    let attrs = v.get("data").and_then(|d| d.get("attributes")).cloned().unwrap_or_default();
+    let attrs = v
+        .get("data")
+        .and_then(|d| d.get("attributes"))
+        .cloned()
+        .unwrap_or_default();
     if let Some(rels) = attrs.get("relatedIdentifiers").and_then(|x| x.as_array()) {
         for rel in rels {
             if let Some(id) = str_at(rel, &["relatedIdentifier"]) {

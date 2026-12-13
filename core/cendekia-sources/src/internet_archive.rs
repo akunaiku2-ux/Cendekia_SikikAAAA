@@ -8,7 +8,7 @@ use crate::ctx::{fetch, fetch_json, json_str, qs, Ctx};
 use crate::error::Result;
 use crate::model::{Author, Kind, OaStatus, Record};
 use crate::provider::{Cap, Caps, Ident, Provider, Query, BOOK};
-use crate::util::{safe_year, string_list, str_at};
+use crate::util::{safe_year, str_at, string_list};
 
 pub const BASE: &str = "https://archive.org";
 pub const SEARCH: &str = "https://archive.org/advancedsearch.php";
@@ -28,10 +28,17 @@ fn map_doc(d: &Value) -> Record {
         .get("year")
         .and_then(|v| v.as_str())
         .and_then(|s| s.parse().ok())
-        .or_else(|| d.get("publicdate").and_then(|v| v.as_str()).and_then(|s| safe_year(Some(s))));
+        .or_else(|| {
+            d.get("publicdate")
+                .and_then(|v| v.as_str())
+                .and_then(|s| safe_year(Some(s)))
+        });
     r.authors = string_list(d.get("creator").unwrap_or(&Value::Null))
         .into_iter()
-        .map(|n| Author { name: n, ..Default::default() })
+        .map(|n| Author {
+            name: n,
+            ..Default::default()
+        })
         .collect();
     r.venue = Some("Internet Archive".into());
     let access = if json_str(d, &["access-restricted-item"]) == Some("true") {
@@ -40,13 +47,25 @@ fn map_doc(d: &Value) -> Record {
         "unduh publik"
     };
     r.abstract_ = Some(format!("Akses: {access}"));
-    r.lang = string_list(d.get("language").unwrap_or(&Value::Null)).first().map(|l| match l.as_str() {
-        "Ind" | "ind" | "Indonesian" => "id",
-        "English" | "eng" | "en" => "en",
-        _ => "other",
-    }.to_string());
-    r.subjects = string_list(d.get("subject").unwrap_or(&Value::Null)).into_iter().take(8).collect();
-    r.oa_status = if access == "unduh publik" { OaStatus::Gold } else { OaStatus::Closed };
+    r.lang = string_list(d.get("language").unwrap_or(&Value::Null))
+        .first()
+        .map(|l| {
+            match l.as_str() {
+                "Ind" | "ind" | "Indonesian" => "id",
+                "English" | "eng" | "en" => "en",
+                _ => "other",
+            }
+            .to_string()
+        });
+    r.subjects = string_list(d.get("subject").unwrap_or(&Value::Null))
+        .into_iter()
+        .take(8)
+        .collect();
+    r.oa_status = if access == "unduh publik" {
+        OaStatus::Gold
+    } else {
+        OaStatus::Closed
+    };
     r
 }
 
@@ -57,17 +76,34 @@ pub async fn search(ctx: &Ctx, text: &str, page: u32, limit: u32) -> Result<Vec<
     let q = format!("(mediatype:texts) AND ({text}) AND (collection:(americana OR books OR opensource OR digital-library OR inlibrary))");
     let mut pairs = vec![
         ("q", q),
-        ("fl[]", "identifier,title,creator,year,language,subject,publicdate,access-restricted-item".to_string()),
-        ("fl[]", "identifier,title,creator,year,language,subject,publicdate".to_string()),
+        (
+            "fl[]",
+            "identifier,title,creator,year,language,subject,publicdate,access-restricted-item"
+                .to_string(),
+        ),
+        (
+            "fl[]",
+            "identifier,title,creator,year,language,subject,publicdate".to_string(),
+        ),
         ("rows", limit.clamp(1, 50).to_string()),
         ("page", page.max(1).to_string()),
         ("output", "json".to_string()),
     ];
     pairs.dedup_by(|a, b| a.0 == b.0 && a.1 == b.1);
-    let url = format!("{SEARCH}?{}", qs(&pairs.iter().map(|(k, v)| (*k, v.clone())).collect::<Vec<_>>()));
+    let url = format!(
+        "{SEARCH}?{}",
+        qs(&pairs
+            .iter()
+            .map(|(k, v)| (*k, v.clone()))
+            .collect::<Vec<_>>())
+    );
     let v = fetch_json(ctx, &url, crate::cache::TTL_METADATA).await?;
     let mut out = Vec::new();
-    if let Some(arr) = v.get("response").and_then(|r| r.get("docs")).and_then(|x| x.as_array()) {
+    if let Some(arr) = v
+        .get("response")
+        .and_then(|r| r.get("docs"))
+        .and_then(|x| x.as_array())
+    {
         for d in arr {
             out.push(map_doc(d));
         }
@@ -84,7 +120,13 @@ pub async fn access_for(ctx: &Ctx, identifier: &str) -> Result<(String, bool)> {
         return Ok((format!("{BASE}/details/{identifier}"), false));
     }
     if let Some(name) = v.get("files").and_then(|f| f.as_array()).and_then(|a| {
-        a.iter().find(|f| json_str(f, &["format"]).map(|x| x.contains("PDF")).unwrap_or(false)).and_then(|f| json_str(f, &["name"]))
+        a.iter()
+            .find(|f| {
+                json_str(f, &["format"])
+                    .map(|x| x.contains("PDF"))
+                    .unwrap_or(false)
+            })
+            .and_then(|f| json_str(f, &["name"]))
     }) {
         return Ok((format!("{BASE}/download/{identifier}/{name}"), true));
     }
@@ -118,10 +160,15 @@ impl Provider for InternetArchive {
                     return Ok(None);
                 }
                 let mut r = Record::new("internet_archive", Kind::Book, ident.clone());
-                r.source_ids.push(("internet_archive".into(), ident.clone()));
+                r.source_ids
+                    .push(("internet_archive".into(), ident.clone()));
                 let (url, free) = access_for(ctx, &ident).await?;
                 r.urls.push(url);
-                r.oa_status = if free { OaStatus::Gold } else { OaStatus::Closed };
+                r.oa_status = if free {
+                    OaStatus::Gold
+                } else {
+                    OaStatus::Closed
+                };
                 Ok(Some(r))
             }
             _ => Ok(None),

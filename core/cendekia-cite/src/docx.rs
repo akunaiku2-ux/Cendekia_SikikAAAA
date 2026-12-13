@@ -14,7 +14,9 @@ pub fn read_document_xml(bytes: &[u8]) -> Result<String> {
     let mut total = 0u64;
     let mut doc = None;
     for i in 0..archive.len() {
-        let mut f = archive.by_index(i).map_err(|e| Error::Parse(format!("docx entry: {e}")))?;
+        let mut f = archive
+            .by_index(i)
+            .map_err(|e| Error::Parse(format!("docx entry: {e}")))?;
         let name = f.name().to_string();
         if name.contains("..") {
             return Err(Error::Parse("docx: path traversal rejected".into()));
@@ -25,7 +27,8 @@ pub fn read_document_xml(bytes: &[u8]) -> Result<String> {
         }
         if name == "word/document.xml" {
             let mut s = String::new();
-            f.read_to_string(&mut s).map_err(|e| Error::Parse(format!("docx read: {e}")))?;
+            f.read_to_string(&mut s)
+                .map_err(|e| Error::Parse(format!("docx read: {e}")))?;
             doc = Some(s);
         }
     }
@@ -76,7 +79,10 @@ pub fn paragraphs(xml: &str) -> Vec<DocParagraph> {
                 match local.as_str() {
                     "w:p" => {
                         if in_para {
-                            out.push(DocParagraph { text: cur_text.trim().to_string(), style: cur_style.clone() });
+                            out.push(DocParagraph {
+                                text: cur_text.trim().to_string(),
+                                style: cur_style.clone(),
+                            });
                             in_para = false;
                         }
                     }
@@ -122,7 +128,8 @@ pub fn build_docx(body_xml: &str) -> Vec<u8> {
     {
         let cursor = Cursor::new(&mut out);
         let mut zip = zip::ZipWriter::new(cursor);
-        let opts = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+        let opts = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Deflated);
         use std::io::Write;
         zip.start_file("[Content_Types].xml", opts).ok();
         zip.write_all(br#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>

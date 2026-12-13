@@ -54,7 +54,10 @@ pub fn rrf_scores(per_provider: &[(String, Vec<usize>)], k: f64) -> HashMap<usiz
 }
 
 fn tokenize(s: &str) -> Vec<String> {
-    norm_title(s).split_whitespace().map(|t| t.to_string()).collect()
+    norm_title(s)
+        .split_whitespace()
+        .map(|t| t.to_string())
+        .collect()
 }
 
 /// Local BM25 over title+abstract of the candidate set.
@@ -145,14 +148,19 @@ pub fn rank(
                     .split_whitespace()
                     .filter(|t| t.len() > 2 && title_norm.contains(t))
                     .count() as f64;
-                let total = q_norm.split_whitespace().filter(|t| t.len() > 2).count().max(1) as f64;
+                let total = q_norm
+                    .split_whitespace()
+                    .filter(|t| t.len() > 2)
+                    .count()
+                    .max(1) as f64;
                 overlap / total
             };
             let recency = r
                 .year
                 .map(|y| ((y as f64 - (current_year() - 20.0)) / 20.0).clamp(0.0, 1.0))
                 .unwrap_or(0.0);
-            let citations = ((r.citation_count.unwrap_or(0) as f64 + 1.0).ln() / 10.0).clamp(0.0, 1.0);
+            let citations =
+                ((r.citation_count.unwrap_or(0) as f64 + 1.0).ln() / 10.0).clamp(0.0, 1.0);
             let oa = if r.has_oa() { 1.0 } else { 0.0 };
             let lang = match (lang_hint, r.lang.as_deref()) {
                 (Some(h), Some(l)) if h == l => 1.0,
@@ -173,7 +181,9 @@ pub fn rank(
         .collect();
 
     match sort {
-        SortMode::Relevance => scored.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal)),
+        SortMode::Relevance => {
+            scored.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal))
+        }
         SortMode::Newest => scored.sort_by(|a, b| {
             records[b.0]
                 .year
@@ -204,7 +214,12 @@ pub fn foundational_and_bridging(edges: &[(usize, usize)], n: usize) -> (Vec<usi
     }
     let mut order: Vec<usize> = (0..n).collect();
     order.sort_by(|a, b| indeg[*b].cmp(&indeg[*a]));
-    let foundational: Vec<usize> = order.iter().copied().filter(|i| indeg[*i] > 0).take(3).collect();
+    let foundational: Vec<usize> = order
+        .iter()
+        .copied()
+        .filter(|i| indeg[*i] > 0)
+        .take(3)
+        .collect();
 
     let mut neighbors: Vec<std::collections::HashSet<usize>> = vec![Default::default(); n];
     for (a, b) in edges {
@@ -228,7 +243,11 @@ pub fn foundational_and_bridging(edges: &[(usize, usize)], n: usize) -> (Vec<usi
         bridge_score[i] = sum;
     }
     let mut border: Vec<usize> = (0..n).collect();
-    border.sort_by(|a, b| bridge_score[*b].partial_cmp(&bridge_score[*a]).unwrap_or(std::cmp::Ordering::Equal));
+    border.sort_by(|a, b| {
+        bridge_score[*b]
+            .partial_cmp(&bridge_score[*a])
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
     let bridging: Vec<usize> = border
         .into_iter()
         .filter(|i| !foundational.contains(i))
@@ -246,9 +265,15 @@ mod tests {
         let mut r = Record::new("x", Kind::Article, title);
         r.year = Some(year);
         r.citation_count = Some(cites);
-        r.authors = vec![Author { name: "A B".into(), ..Default::default() }];
+        r.authors = vec![Author {
+            name: "A B".into(),
+            ..Default::default()
+        }];
         if oa {
-            r.oa_locations.push(OaLocation { url: "https://x".into(), ..Default::default() });
+            r.oa_locations.push(OaLocation {
+                url: "https://x".into(),
+                ..Default::default()
+            });
         }
         r
     }
@@ -263,7 +288,14 @@ mod tests {
             ("openalex".to_string(), vec![0, 1]),
             ("crossref".to_string(), vec![0]),
         ];
-        let order = rank(&recs, "poverty aceh", &per, SortMode::Relevance, &Weights::default(), Some("id"));
+        let order = rank(
+            &recs,
+            "poverty aceh",
+            &per,
+            SortMode::Relevance,
+            &Weights::default(),
+            Some("id"),
+        );
         assert_eq!(order[0], 0);
     }
 
@@ -271,13 +303,38 @@ mod tests {
     fn newest_and_cited_modes() {
         let recs = vec![rec("A", 2024, 1, false), rec("B", 2010, 100, false)];
         let empty: Vec<(String, Vec<usize>)> = vec![];
-        assert_eq!(rank(&recs, "x", &empty, SortMode::Newest, &Weights::default(), None)[0], 0);
-        assert_eq!(rank(&recs, "x", &empty, SortMode::MostCited, &Weights::default(), None)[0], 1);
+        assert_eq!(
+            rank(
+                &recs,
+                "x",
+                &empty,
+                SortMode::Newest,
+                &Weights::default(),
+                None
+            )[0],
+            0
+        );
+        assert_eq!(
+            rank(
+                &recs,
+                "x",
+                &empty,
+                SortMode::MostCited,
+                &Weights::default(),
+                None
+            )[0],
+            1
+        );
     }
 
     #[test]
     fn bm25_ranks_matching_doc_higher() {
-        let s = bm25(&["poverty analysis aceh", "tourism in bali"], "poverty", 1.2, 0.75);
+        let s = bm25(
+            &["poverty analysis aceh", "tourism in bali"],
+            "poverty",
+            1.2,
+            0.75,
+        );
         assert!(s[0] > s[1]);
     }
 

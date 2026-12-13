@@ -211,12 +211,12 @@ impl Record {
     /// Deterministic local primary key: sha256 of provider|external id when available,
     /// else of the normalized DOI, else of the normalized title+year.
     pub fn compute_id(&mut self) {
-        if let Some((_, ext)) = self.provenance.first().map(|p| (p.provider.clone(), p.external_id.clone())) {
-            self.id_internal = format!(
-                "{}-{}",
-                self.provenance[0].provider,
-                sanitize_key(&ext)
-            );
+        if let Some((_, ext)) = self
+            .provenance
+            .first()
+            .map(|p| (p.provider.clone(), p.external_id.clone()))
+        {
+            self.id_internal = format!("{}-{}", self.provenance[0].provider, sanitize_key(&ext));
             return;
         }
         if let Some(doi) = &self.doi {
@@ -241,7 +241,11 @@ impl Record {
         !self.oa_locations.is_empty()
             || matches!(
                 self.oa_status,
-                OaStatus::Gold | OaStatus::Green | OaStatus::Hybrid | OaStatus::Bronze | OaStatus::Diamond
+                OaStatus::Gold
+                    | OaStatus::Green
+                    | OaStatus::Hybrid
+                    | OaStatus::Bronze
+                    | OaStatus::Diamond
             )
     }
 
@@ -304,8 +308,17 @@ mod tests {
     fn best_oa_prefers_published_pdf() {
         let mut r = Record::new("x", Kind::Article, "t");
         r.oa_locations = vec![
-            OaLocation { url: "a".into(), version: Some("submitted".into()), ..Default::default() },
-            OaLocation { url: "b".into(), version: Some("published".into()), is_pdf: true, ..Default::default() },
+            OaLocation {
+                url: "a".into(),
+                version: Some("submitted".into()),
+                ..Default::default()
+            },
+            OaLocation {
+                url: "b".into(),
+                version: Some("published".into()),
+                is_pdf: true,
+                ..Default::default()
+            },
         ];
         assert_eq!(r.best_oa().unwrap().url, "b");
     }

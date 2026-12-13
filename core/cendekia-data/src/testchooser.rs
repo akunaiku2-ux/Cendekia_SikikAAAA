@@ -47,7 +47,14 @@ pub struct Recommendation {
     pub analysis_hint: Option<String>,
 }
 
-fn reco(main: &str, alt: Option<&str>, assumptions: &[&str], template: &str, interpretation: &str, hint: Option<&str>) -> Recommendation {
+fn reco(
+    main: &str,
+    alt: Option<&str>,
+    assumptions: &[&str],
+    template: &str,
+    interpretation: &str,
+    hint: Option<&str>,
+) -> Recommendation {
     Recommendation {
         main_test: main.into(),
         alternative_test: alt.map(|s| s.into()),
@@ -88,7 +95,10 @@ pub fn recommend(a: &Answers) -> Recommendation {
                     reco(
                         "Wilcoxon signed-rank test",
                         None,
-                        &["Data berpasangan", "Distribusi selisih tidak normal atau data ordinal"],
+                        &[
+                            "Data berpasangan",
+                            "Distribusi selisih tidak normal atau data ordinal",
+                        ],
                         "Z = ..., p = ...; median selisih = ...",
                         "p < 0,05 → median selisih berbeda dari nol (ranks).",
                         None,
@@ -97,7 +107,10 @@ pub fn recommend(a: &Answers) -> Recommendation {
                     reco(
                         "Mann-Whitney U",
                         None,
-                        &["Dua kelompok independen", "Skala ordinal atau normalitas tidak terpenuhi"],
+                        &[
+                            "Dua kelompok independen",
+                            "Skala ordinal atau normalitas tidak terpenuhi",
+                        ],
                         "U = ..., Z = ..., p = ...; median grup = ...",
                         "p < 0,05 → distribusi dua kelompok berbeda.",
                         None,
@@ -135,13 +148,19 @@ pub fn recommend(a: &Answers) -> Recommendation {
             ),
         },
         Some(Purpose::Relationship) => {
-            let numeric = a.dependent_scale == Some(Scale::Numeric) && a.independent_scale == Some(Scale::Numeric);
+            let numeric = a.dependent_scale == Some(Scale::Numeric)
+                && a.independent_scale == Some(Scale::Numeric);
             if numeric {
                 if normality {
                     reco(
                         "Korelasi Pearson",
                         Some("Korelasi Spearman"),
-                        &["Dua variabel interval/rasio", "Hubungan linear", "Normalitas bivariat", "Tidak ada outlier ekstrem"],
+                        &[
+                            "Dua variabel interval/rasio",
+                            "Hubungan linear",
+                            "Normalitas bivariat",
+                            "Tidak ada outlier ekstrem",
+                        ],
                         "r(df) = ..., p = ...; r² = ...",
                         "|r| < 0,3 lemah, 0,3–0,7 sedang, > 0,7 kuat; tanda menunjukkan arah.",
                         Some("Analisis CSV → matriks korelasi Pearson."),
@@ -160,7 +179,10 @@ pub fn recommend(a: &Answers) -> Recommendation {
                 reco(
                     "Chi-square test of independence (atau Fisher exact bila sel < 5)",
                     None,
-                    &["Dua variabel kategorik independen", "Frekuensi harapan ≥ 5 per sel"],
+                    &[
+                        "Dua variabel kategorik independen",
+                        "Frekuensi harapan ≥ 5 per sel",
+                    ],
                     "χ²(df, N = ...) = ..., p = ..., φ/Cramér's V = ...",
                     "p < 0,05 → asosiasi antarkategori; laporkan ukuran efek.",
                     Some("Analisis CSV → tabulasi dan chi-square."),
@@ -168,11 +190,18 @@ pub fn recommend(a: &Answers) -> Recommendation {
             }
         }
         Some(Purpose::Prediction) => {
-            if a.dependent_scale == Some(Scale::Numeric) && a.independent_scale == Some(Scale::Numeric) {
+            if a.dependent_scale == Some(Scale::Numeric)
+                && a.independent_scale == Some(Scale::Numeric)
+            {
                 reco(
                     "Regresi linear sederhana (OLS)",
                     None,
-                    &["Linearitas", "Normalitas residual", "Homoskedastisitas", "Tidak ada multikolinearitas (berganda)"],
+                    &[
+                        "Linearitas",
+                        "Normalitas residual",
+                        "Homoskedastisitas",
+                        "Tidak ada multikolinearitas (berganda)",
+                    ],
                     "F(df1, df2) = ..., p = ..., R² = ...; β = ..., t = ..., p = ...",
                     "R² = proporsi varians terjelaskan; koefisien β = perubahan Y per satu unit X.",
                     Some("Analisis CSV → regresi OLS."),
@@ -190,21 +219,18 @@ pub fn recommend(a: &Answers) -> Recommendation {
                 reco(
                     "Regresi logistik (kategorik sebagai outcome)",
                     None,
-                    &["Outcome biner", "Observasi independen", "Sampel cukup besar"],
+                    &[
+                        "Outcome biner",
+                        "Observasi independen",
+                        "Sampel cukup besar",
+                    ],
                     "χ²omnibus = ..., p = ...; OR = ..., 95% CI [...]",
                     "OR > 1 → peluang lebih tinggi; laporkan CI.",
                     None,
                 )
             }
         }
-        None => reco(
-            "Lengkapi pertanyaan pemilih uji",
-            None,
-            &[],
-            "",
-            "",
-            None,
-        ),
+        None => reco("Lengkapi pertanyaan pemilih uji", None, &[], "", "", None),
     }
 }
 
@@ -214,25 +240,46 @@ mod tests {
 
     #[test]
     fn two_group_numeric_normal_gets_ttest() {
-        let a = Answers { purpose: Some(Purpose::CompareGroups), groups: Groups::TwoIndependent, normality_ok: Some(true), dependent_scale: Some(Scale::Numeric), ..Default::default() };
+        let a = Answers {
+            purpose: Some(Purpose::CompareGroups),
+            groups: Groups::TwoIndependent,
+            normality_ok: Some(true),
+            dependent_scale: Some(Scale::Numeric),
+            ..Default::default()
+        };
         assert!(recommend(&a).main_test.contains("Uji-t"));
     }
 
     #[test]
     fn three_groups_non_normal_gets_kruskal() {
-        let a = Answers { purpose: Some(Purpose::CompareGroups), groups: Groups::MoreThanTwo, normality_ok: Some(false), ..Default::default() };
+        let a = Answers {
+            purpose: Some(Purpose::CompareGroups),
+            groups: Groups::MoreThanTwo,
+            normality_ok: Some(false),
+            ..Default::default()
+        };
         assert!(recommend(&a).main_test.contains("Kruskal"));
     }
 
     #[test]
     fn relationship_categorical_gets_chi2() {
-        let a = Answers { purpose: Some(Purpose::Relationship), dependent_scale: Some(Scale::Categorical), independent_scale: Some(Scale::Categorical), ..Default::default() };
+        let a = Answers {
+            purpose: Some(Purpose::Relationship),
+            dependent_scale: Some(Scale::Categorical),
+            independent_scale: Some(Scale::Categorical),
+            ..Default::default()
+        };
         assert!(recommend(&a).main_test.contains("Chi-square"));
     }
 
     #[test]
     fn prediction_numeric_gets_regression() {
-        let a = Answers { purpose: Some(Purpose::Prediction), dependent_scale: Some(Scale::Numeric), independent_scale: Some(Scale::Numeric), ..Default::default() };
+        let a = Answers {
+            purpose: Some(Purpose::Prediction),
+            dependent_scale: Some(Scale::Numeric),
+            independent_scale: Some(Scale::Numeric),
+            ..Default::default()
+        };
         assert!(recommend(&a).main_test.contains("Regresi"));
     }
 }

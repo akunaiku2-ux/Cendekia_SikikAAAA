@@ -19,14 +19,28 @@ pub struct OabHit {
     pub license: Option<String>,
 }
 
-pub async fn find(ctx: &Ctx, doi: Option<&str>, url: Option<&str>, title: Option<&str>) -> Result<Option<OabHit>> {
+pub async fn find(
+    ctx: &Ctx,
+    doi: Option<&str>,
+    url: Option<&str>,
+    title: Option<&str>,
+) -> Result<Option<OabHit>> {
     let mut q = Vec::new();
     if let Some(d) = doi {
-        q.push(format!("doi={}", percent_encoding::utf8_percent_encode(d, percent_encoding::NON_ALPHANUMERIC)));
+        q.push(format!(
+            "doi={}",
+            percent_encoding::utf8_percent_encode(d, percent_encoding::NON_ALPHANUMERIC)
+        ));
     } else if let Some(u) = url {
-        q.push(format!("url={}", percent_encoding::utf8_percent_encode(u, percent_encoding::NON_ALPHANUMERIC)));
+        q.push(format!(
+            "url={}",
+            percent_encoding::utf8_percent_encode(u, percent_encoding::NON_ALPHANUMERIC)
+        ));
     } else if let Some(t) = title {
-        q.push(format!("title={}", percent_encoding::utf8_percent_encode(t, percent_encoding::NON_ALPHANUMERIC)));
+        q.push(format!(
+            "title={}",
+            percent_encoding::utf8_percent_encode(t, percent_encoding::NON_ALPHANUMERIC)
+        ));
     } else {
         return Ok(None);
     }

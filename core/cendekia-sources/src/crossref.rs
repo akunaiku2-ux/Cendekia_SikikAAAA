@@ -17,7 +17,12 @@ pub struct Crossref;
 fn mailto(ctx: &Ctx) -> String {
     ctx.keys
         .get("email")
-        .map(|e| format!("mailto={}", percent_encoding::utf8_percent_encode(e, percent_encoding::NON_ALPHANUMERIC)))
+        .map(|e| {
+            format!(
+                "mailto={}",
+                percent_encoding::utf8_percent_encode(e, percent_encoding::NON_ALPHANUMERIC)
+            )
+        })
         .unwrap_or_default()
 }
 
@@ -37,17 +42,31 @@ fn map_item(item: &Value) -> Record {
     r.year = json_get(item, &["published", "date-parts", "0", "0"])
         .and_then(|x| x.as_i64())
         .map(|y| y as i32)
-        .or_else(|| json_get(item, &["issued", "date-parts", "0", "0"]).and_then(|x| x.as_i64()).map(|y| y as i32))
+        .or_else(|| {
+            json_get(item, &["issued", "date-parts", "0", "0"])
+                .and_then(|x| x.as_i64())
+                .map(|y| y as i32)
+        })
         .or_else(|| num_at(item, &["created", "date-time"]).map(|f| f as i32));
     if r.year.is_none() {
         r.year = str_at(item, &["issued", "date-parts", "0"]).and_then(|_| None);
-        if let Some(arr) = json_get(item, &["issued", "date-parts"]).and_then(|x| x.as_array()).and_then(|x| x.first()).and_then(|x| x.as_array()) {
+        if let Some(arr) = json_get(item, &["issued", "date-parts"])
+            .and_then(|x| x.as_array())
+            .and_then(|x| x.first())
+            .and_then(|x| x.as_array())
+        {
             r.year = arr.first().and_then(|y| y.as_i64()).map(|y| y as i32);
         }
     }
     r.date = json_get(item, &["issued", "date-parts", "0"])
         .and_then(|x| x.as_array())
-        .map(|a| a.iter().filter_map(|v| v.as_i64()).map(|v| v.to_string()).collect::<Vec<_>>().join("-"));
+        .map(|a| {
+            a.iter()
+                .filter_map(|v| v.as_i64())
+                .map(|v| v.to_string())
+                .collect::<Vec<_>>()
+                .join("-")
+        });
     if let Some(auths) = item.get("author").and_then(|x| x.as_array()) {
         for a in auths {
             let name = match (str_at(a, &["given"]), str_at(a, &["family"])) {
@@ -72,7 +91,9 @@ fn map_item(item: &Value) -> Record {
             });
         }
     }
-    r.venue = string_list(item.get("container-title").unwrap_or(&Value::Null)).into_iter().next();
+    r.venue = string_list(item.get("container-title").unwrap_or(&Value::Null))
+        .into_iter()
+        .next();
     r.issn = string_list(item.get("ISSN").unwrap_or(&Value::Null));
     if let Some(pub_name) = str_at(item, &["publisher"]) {
         if !pub_name.is_empty() && r.venue.is_none() {
@@ -83,7 +104,10 @@ fn map_item(item: &Value) -> Record {
         r.abstract_ = Some(crate::rss::strip_html(ab));
     }
     if let Some(subj) = item.get("subject").and_then(|x| x.as_array()) {
-        r.subjects = subj.iter().filter_map(|s| s.as_str().map(|s| s.to_string())).collect();
+        r.subjects = subj
+            .iter()
+            .filter_map(|s| s.as_str().map(|s| s.to_string()))
+            .collect();
     }
     r.citation_count = json_get(item, &["is-referenced-by-count"]).and_then(|x| x.as_i64());
     r.license = item
@@ -95,7 +119,10 @@ fn map_item(item: &Value) -> Record {
     if let Some(links) = item.get("link").and_then(|x| x.as_array()) {
         for l in links {
             if let Some(url) = str_at(l, &["URL"]) {
-                if str_at(l, &["content-type"]).map(|c| c.contains("pdf")).unwrap_or(false) {
+                if str_at(l, &["content-type"])
+                    .map(|c| c.contains("pdf"))
+                    .unwrap_or(false)
+                {
                     r.oa_locations.push(OaLocation {
                         url: url.to_string(),
                         version: str_at(l, &["content-version"]).map(|s| s.to_string()),
@@ -114,10 +141,21 @@ fn map_item(item: &Value) -> Record {
             .collect();
     }
     if item.get("update-to").is_some() || item.get("updated-by").is_some() {
-        let updates = item.get("update-to").and_then(|x| x.as_array()).cloned().unwrap_or_default();
-        if updates.iter().any(|u| str_at(u, &["type"]).map(|t| t == "retraction").unwrap_or(false)) {
+        let updates = item
+            .get("update-to")
+            .and_then(|x| x.as_array())
+            .cloned()
+            .unwrap_or_default();
+        if updates.iter().any(|u| {
+            str_at(u, &["type"])
+                .map(|t| t == "retraction")
+                .unwrap_or(false)
+        }) {
             r.is_retracted = Some(true);
-            r.retraction_info = Some("Pemberitahuan retraksi ditemukan di Crossref / retraction notice in Crossref".into());
+            r.retraction_info = Some(
+                "Pemberitahuan retraksi ditemukan di Crossref / retraction notice in Crossref"
+                    .into(),
+            );
         }
     }
     if r.oa_locations.is_empty() {
@@ -141,7 +179,15 @@ fn type_filter(kinds: &[Kind]) -> Option<&'static str> {
     }
 }
 
-pub async fn search_works(ctx: &Ctx, text: &str, page: u32, rows: u32, kinds: &[Kind], year_from: Option<i32>, year_to: Option<i32>) -> Result<(Vec<Record>, u64)> {
+pub async fn search_works(
+    ctx: &Ctx,
+    text: &str,
+    page: u32,
+    rows: u32,
+    kinds: &[Kind],
+    year_from: Option<i32>,
+    year_to: Option<i32>,
+) -> Result<(Vec<Record>, u64)> {
     let mut pairs = vec![
         ("query.bibliographic".to_string(), text.to_string()),
         ("rows".to_string(), rows.clamp(1, 50).to_string()),
@@ -159,19 +205,41 @@ pub async fn search_works(ctx: &Ctx, text: &str, page: u32, rows: u32, kinds: &[
         filters.push(format!("until-pub-date:{y}-12-31"));
     }
     if !filters.is_empty() {
-        let existing = pairs.iter().find(|(k, _)| k == "filter").map(|(_, v)| format!("{v},")).unwrap_or_default();
+        let existing = pairs
+            .iter()
+            .find(|(k, _)| k == "filter")
+            .map(|(_, v)| format!("{v},"))
+            .unwrap_or_default();
         pairs.retain(|(k, _)| k != "filter");
-        pairs.push(("filter".to_string(), format!("{existing}{}", filters.join(","))));
+        pairs.push((
+            "filter".to_string(),
+            format!("{existing}{}", filters.join(",")),
+        ));
     }
     let m = mailto(ctx);
     if !m.is_empty() {
-        pairs.push(("mailto".to_string(), m.trim_start_matches("mailto=").to_string()));
+        pairs.push((
+            "mailto".to_string(),
+            m.trim_start_matches("mailto=").to_string(),
+        ));
     }
-    let url = format!("{BASE}/works?{}", qs(&pairs.iter().map(|(k, v)| (k.as_str(), v.clone())).collect::<Vec<_>>()));
+    let url = format!(
+        "{BASE}/works?{}",
+        qs(&pairs
+            .iter()
+            .map(|(k, v)| (k.as_str(), v.clone()))
+            .collect::<Vec<_>>())
+    );
     let v = fetch_json(ctx, &url, crate::cache::TTL_METADATA).await?;
     let mut out = Vec::new();
-    let total = json_get(&v, &["message", "total-results"]).and_then(|x| x.as_u64()).unwrap_or(0);
-    if let Some(items) = v.get("message").and_then(|m| m.get("items")).and_then(|x| x.as_array()) {
+    let total = json_get(&v, &["message", "total-results"])
+        .and_then(|x| x.as_u64())
+        .unwrap_or(0);
+    if let Some(items) = v
+        .get("message")
+        .and_then(|m| m.get("items"))
+        .and_then(|x| x.as_array())
+    {
         for it in items {
             out.push(map_item(it));
         }
@@ -233,17 +301,23 @@ pub async fn search_journals(ctx: &Ctx, text: &str) -> Result<Vec<Value>> {
         percent_encoding::utf8_percent_encode(text, percent_encoding::NON_ALPHANUMERIC)
     );
     let v = fetch_json(ctx, &url, crate::cache::TTL_METADATA).await?;
-    Ok(v.get("message").and_then(|m| m.get("items")).and_then(|x| x.as_array()).cloned().unwrap_or_default())
+    Ok(v.get("message")
+        .and_then(|m| m.get("items"))
+        .and_then(|x| x.as_array())
+        .cloned()
+        .unwrap_or_default())
 }
 
 /// Peer-review works connected to a DOI (F18).
 pub async fn peer_reviews_for(ctx: &Ctx, doi: &str) -> Result<Vec<Record>> {
-    let url = format!(
-        "{BASE}/works?filter=relation.type:has-review,relation.object:{doi}&rows=10"
-    );
+    let url = format!("{BASE}/works?filter=relation.type:has-review,relation.object:{doi}&rows=10");
     let v = fetch_json(ctx, &url, crate::cache::TTL_METADATA).await?;
     let mut out = Vec::new();
-    if let Some(items) = v.get("message").and_then(|m| m.get("items")).and_then(|x| x.as_array()) {
+    if let Some(items) = v
+        .get("message")
+        .and_then(|m| m.get("items"))
+        .and_then(|x| x.as_array())
+    {
         for it in items {
             let mut r = map_item(it);
             r.kind = Kind::Other;
@@ -268,7 +342,16 @@ impl Provider for Crossref {
         if q.full_text().trim().is_empty() {
             return Ok(vec![]);
         }
-        let (recs, _) = search_works(ctx, &q.full_text(), q.page, q.page_size.clamp(1, 50), &q.kinds, q.year_from, q.year_to).await?;
+        let (recs, _) = search_works(
+            ctx,
+            &q.full_text(),
+            q.page,
+            q.page_size.clamp(1, 50),
+            &q.kinds,
+            q.year_from,
+            q.year_to,
+        )
+        .await?;
         Ok(recs)
     }
     async fn lookup(&self, id: &Ident, ctx: &Ctx) -> Result<Option<Record>> {
@@ -295,13 +378,16 @@ mod tests {
 
     #[test]
     fn maps_crossref_item() {
-        let v: Value = serde_json::from_str(r#"{
+        let v: Value = serde_json::from_str(
+            r#"{
           "DOI":"10.5555/ABC","title":["Testing Crossref"],
           "author":[{"given":"Siti","family":"Aminah","ORCID":"0000-0002-1825-0097"}],
           "issued":{"date-parts":[[2019,4,1]]},"container-title":["Jurnal Ilmiah"],
           "ISSN":["1234-5678"],"is-referenced-by-count":7,"type":"journal-article",
           "license":[{"URL":"https://creativecommons.org/licenses/by/4.0/"}]
-        }"#).unwrap();
+        }"#,
+        )
+        .unwrap();
         let r = map_item(&v);
         assert_eq!(r.title, "Testing Crossref");
         assert_eq!(r.year, Some(2019));

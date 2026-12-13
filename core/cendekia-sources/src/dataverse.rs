@@ -27,13 +27,22 @@ fn map_item(it: &Value) -> Record {
         r.source_ids.push(("dataverse".into(), id.clone()));
         r.urls.push(format!("https://doi.org/{id}"));
     }
-    r.abstract_ = it.get("description").and_then(|x| x.as_str()).map(|s| crate::rss::strip_html(s).chars().take(600).collect());
-    r.date = it.get("published_at").and_then(|x| x.as_str()).map(|s| s.to_string());
+    r.abstract_ = it
+        .get("description")
+        .and_then(|x| x.as_str())
+        .map(|s| crate::rss::strip_html(s).chars().take(600).collect());
+    r.date = it
+        .get("published_at")
+        .and_then(|x| x.as_str())
+        .map(|s| s.to_string());
     r.year = crate::util::safe_year(r.date.as_deref());
     if let Some(a) = it.get("authors").and_then(|x| x.as_array()) {
         for x in a {
             if let Some(n) = x.as_str() {
-                r.authors.push(Author { name: n.to_string(), ..Default::default() });
+                r.authors.push(Author {
+                    name: n.to_string(),
+                    ..Default::default()
+                });
             }
         }
     }
@@ -42,7 +51,13 @@ fn map_item(it: &Value) -> Record {
         for f in files.iter().take(2) {
             if let Some(fid) = f.get("id") {
                 let url = format!("{BASE}/access/datafile/{fid}");
-                r.oa_locations.push(OaLocation { url: url.clone(), version: None, license: None, host: Some("dataverse".into()), is_pdf: false });
+                r.oa_locations.push(OaLocation {
+                    url: url.clone(),
+                    version: None,
+                    license: None,
+                    host: Some("dataverse".into()),
+                    is_pdf: false,
+                });
                 r.urls.push(url);
             }
         }
@@ -57,11 +72,19 @@ pub async fn search(ctx: &Ctx, text: &str, per_page: u32) -> Result<Vec<Record>>
     }
     let url = format!(
         "{BASE}/search?{}",
-        qs(&[("q", text.to_string()), ("type", "dataset".to_string()), ("per_page", per_page.clamp(1, 50).to_string())])
+        qs(&[
+            ("q", text.to_string()),
+            ("type", "dataset".to_string()),
+            ("per_page", per_page.clamp(1, 50).to_string())
+        ])
     );
     let v = fetch_json(ctx, &url, crate::cache::TTL_STATS).await?;
     let mut out = Vec::new();
-    if let Some(arr) = v.get("data").and_then(|d| d.get("items")).and_then(|x| x.as_array()) {
+    if let Some(arr) = v
+        .get("data")
+        .and_then(|d| d.get("items"))
+        .and_then(|x| x.as_array())
+    {
         for it in arr {
             out.push(map_item(it));
         }

@@ -69,7 +69,9 @@ pub fn build_client(policy: &NetPolicy) -> Result<reqwest::Client> {
     );
     headers.insert(
         reqwest::header::ACCEPT,
-        reqwest::header::HeaderValue::from_static("application/json, application/xml, text/xml, */*"),
+        reqwest::header::HeaderValue::from_static(
+            "application/json, application/xml, text/xml, */*",
+        ),
     );
     let client = reqwest::Client::builder()
         .default_headers(headers)

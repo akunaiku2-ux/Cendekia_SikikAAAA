@@ -17,7 +17,11 @@ fn parse_atom(xml: &str) -> Result<Vec<Record>> {
     let mut out = Vec::new();
     for it in feed.items {
         let mut r = Record::new("arxiv", Kind::Article, it.title.clone());
-        let id_url = if it.guid.is_empty() { it.link.clone() } else { it.guid.clone() };
+        let id_url = if it.guid.is_empty() {
+            it.link.clone()
+        } else {
+            it.guid.clone()
+        };
         let arxiv_id = id_url.split("/abs/").last().unwrap_or(&id_url).to_string();
         r.provenance[0].external_id = arxiv_id.clone();
         r.source_ids.push(("arxiv".into(), arxiv_id.clone()));
@@ -64,7 +68,8 @@ fn extract_authors(xml: &str, _title: &str) -> Vec<Author> {
                 let local = String::from_utf8_lossy(e.name().as_ref()).to_string();
                 if local.ends_with("author") && author_depth.is_none() {
                     author_depth = Some(depth);
-                } else if local.ends_with("name") && author_depth.is_some() && name_depth.is_none() {
+                } else if local.ends_with("name") && author_depth.is_some() && name_depth.is_none()
+                {
                     name_depth = Some(depth);
                     buf.clear();
                 }
@@ -79,7 +84,10 @@ fn extract_authors(xml: &str, _title: &str) -> Vec<Author> {
                 if Some(depth) == name_depth && local.ends_with("name") {
                     let name = buf.trim().to_string();
                     if !name.is_empty() {
-                        out.push(Author { name, ..Default::default() });
+                        out.push(Author {
+                            name,
+                            ..Default::default()
+                        });
                     }
                     name_depth = None;
                 }
@@ -116,7 +124,10 @@ pub async fn search(ctx: &Ctx, q: &str, max: u32) -> Result<Vec<Record>> {
 }
 
 pub async fn by_id(ctx: &Ctx, id: &str) -> Result<Option<Record>> {
-    let url = format!("{BASE}?id_list={}", percent_encoding::utf8_percent_encode(id, percent_encoding::NON_ALPHANUMERIC));
+    let url = format!(
+        "{BASE}?id_list={}",
+        percent_encoding::utf8_percent_encode(id, percent_encoding::NON_ALPHANUMERIC)
+    );
     let bytes = fetch(ctx, &url, crate::cache::TTL_METADATA, &[]).await?;
     let xml = String::from_utf8_lossy(&bytes);
     let mut recs = parse_atom(&xml)?;

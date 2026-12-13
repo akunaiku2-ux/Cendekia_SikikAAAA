@@ -25,24 +25,55 @@ pub struct JournalReport {
     pub checklist_url: String,
 }
 
-pub fn analyze(query: &str, is_issn: bool, doaj_found: bool, crossref_found: bool, publisher: Option<&str>, article_count: Option<i64>) -> JournalReport {
+pub fn analyze(
+    query: &str,
+    is_issn: bool,
+    doaj_found: bool,
+    crossref_found: bool,
+    publisher: Option<&str>,
+    article_count: Option<i64>,
+) -> JournalReport {
     let mut indicators = Vec::new();
-    let issn_valid = if is_issn { Some(cendekia_sources::normalize::issn_valid(query)) } else { None };
+    let issn_valid = if is_issn {
+        Some(cendekia_sources::normalize::issn_valid(query))
+    } else {
+        None
+    };
     if let Some(v) = issn_valid {
         indicators.push(Indicator {
             id: "issn_checksum".into(),
-            status: if v { IndicatorStatus::Positive } else { IndicatorStatus::Negative },
-            detail: Some(if v { "Digit pemeriksa ISSN valid.".into() } else { "Digit pemeriksa ISSN tidak valid.".into() }),
+            status: if v {
+                IndicatorStatus::Positive
+            } else {
+                IndicatorStatus::Negative
+            },
+            detail: Some(if v {
+                "Digit pemeriksa ISSN valid.".into()
+            } else {
+                "Digit pemeriksa ISSN tidak valid.".into()
+            }),
         });
     }
     indicators.push(Indicator {
         id: "doaj".into(),
-        status: if doaj_found { IndicatorStatus::Positive } else { IndicatorStatus::Negative },
-        detail: Some(if doaj_found { "Terdaftar di DOAJ.".into() } else { "Tidak ditemukan di DOAJ.".into() }),
+        status: if doaj_found {
+            IndicatorStatus::Positive
+        } else {
+            IndicatorStatus::Negative
+        },
+        detail: Some(if doaj_found {
+            "Terdaftar di DOAJ.".into()
+        } else {
+            "Tidak ditemukan di DOAJ.".into()
+        }),
     });
     indicators.push(Indicator {
         id: "crossref_member".into(),
-        status: if crossref_found { IndicatorStatus::Positive } else { IndicatorStatus::Unknown },
+        status: if crossref_found {
+            IndicatorStatus::Positive
+        } else {
+            IndicatorStatus::Unknown
+        },
         detail: Some(match (crossref_found, publisher) {
             (true, Some(p)) => format!("Penerbit terdeteksi di Crossref: {p}."),
             (true, None) => "Metadata ditemukan di Crossref.".into(),
@@ -76,7 +107,10 @@ mod tests {
     #[test]
     fn language_is_neutral() {
         let r = analyze("1234-5678", true, false, false, None, None);
-        assert!(r.indicators.iter().any(|i| i.id == "doaj" && i.status == IndicatorStatus::Negative));
+        assert!(r
+            .indicators
+            .iter()
+            .any(|i| i.id == "doaj" && i.status == IndicatorStatus::Negative));
         assert!(r.checklist_url.contains("thinkchecksubmit"));
     }
 

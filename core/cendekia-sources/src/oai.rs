@@ -154,7 +154,9 @@ pub fn parse_records(xml: &str) -> OaiPage {
                     if let Some(mut rec) = cur_record.take() {
                         rec.set_spec = cur_setspec.first().cloned();
                         if !header_deleted {
-                            if let Some(r) = to_record(&rec, cur_ident.as_deref(), cur_datestamp.as_deref()) {
+                            if let Some(r) =
+                                to_record(&rec, cur_ident.as_deref(), cur_datestamp.as_deref())
+                            {
                                 out.push(r);
                             }
                         }
@@ -164,7 +166,11 @@ pub fn parse_records(xml: &str) -> OaiPage {
             }
             Ok(quick_xml::events::Event::Empty(e)) => {
                 let local = local(&e.name().as_ref().to_vec());
-                if local == "header" && e.attributes().flatten().any(|a| a.key.as_ref() == b"status") {
+                if local == "header"
+                    && e.attributes()
+                        .flatten()
+                        .any(|a| a.key.as_ref() == b"status")
+                {
                     header_deleted = true;
                 }
             }
@@ -196,7 +202,11 @@ pub fn parse_records(xml: &str) -> OaiPage {
 }
 
 fn local(name: &[u8]) -> String {
-    String::from_utf8_lossy(name).split(':').next_back().unwrap_or("").to_string()
+    String::from_utf8_lossy(name)
+        .split(':')
+        .next_back()
+        .unwrap_or("")
+        .to_string()
 }
 
 fn to_record(rec: &OaiDc, identifier: Option<&str>, datestamp: Option<&str>) -> Option<Record> {
@@ -235,24 +245,39 @@ fn to_record(rec: &OaiDc, identifier: Option<&str>, datestamp: Option<&str>) -> 
             r.isbn.push(isbn);
         }
     }
-    r.authors = rec.creators.iter().map(|c| Author { name: c.clone(), ..Default::default() }).collect();
+    r.authors = rec
+        .creators
+        .iter()
+        .map(|c| Author {
+            name: c.clone(),
+            ..Default::default()
+        })
+        .collect();
     r.date = rec.date.clone();
-    r.year = crate::util::safe_year(rec.date.as_deref()).or_else(|| crate::util::safe_year(datestamp));
+    r.year =
+        crate::util::safe_year(rec.date.as_deref()).or_else(|| crate::util::safe_year(datestamp));
     r.subjects = rec.subjects.clone();
     if !rec.description.trim().is_empty() {
         r.abstract_ = Some(rec.description.trim().chars().take(600).collect());
     }
-    r.lang = rec.language.clone().map(|l| match l.to_ascii_lowercase().as_str() {
-        "ind" | "id" | "indonesian" | "indonesia" => "id".into(),
-        "eng" | "en" | "english" => "en".into(),
-        other => other.to_string(),
-    });
+    r.lang = rec
+        .language
+        .clone()
+        .map(|l| match l.to_ascii_lowercase().as_str() {
+            "ind" | "id" | "indonesian" | "indonesia" => "id".into(),
+            "eng" | "en" | "english" => "en".into(),
+            other => other.to_string(),
+        });
     r.venue = rec.publisher.clone().or_else(|| rec.source.clone());
     if r.venue.is_none() {
         r.venue = rec.set_spec.clone();
     }
     let t = rec.type_.clone().unwrap_or_default().to_ascii_lowercase();
-    r.kind = if t.contains("thesis") || t.contains("skripsi") || t.contains("tesis") || t.contains("dissertation") {
+    r.kind = if t.contains("thesis")
+        || t.contains("skripsi")
+        || t.contains("tesis")
+        || t.contains("dissertation")
+    {
         Kind::Thesis
     } else if t.contains("article") || t.contains("journal") || t.contains("preprint") {
         Kind::Article
@@ -280,12 +305,22 @@ fn build_url(base: &str, verb: &str, params: &[(&str, &str)]) -> String {
         u.push('&');
         u.push_str(k);
         u.push('=');
-        u.push_str(&percent_encoding::utf8_percent_encode(v, percent_encoding::NON_ALPHANUMERIC).to_string());
+        u.push_str(
+            &percent_encoding::utf8_percent_encode(v, percent_encoding::NON_ALPHANUMERIC)
+                .to_string(),
+        );
     }
     u
 }
 
-pub async fn list_records(ctx: &Ctx, base: &str, set: Option<&str>, from: Option<&str>, prefix: &str, cursor: Option<&str>) -> Result<OaiPage> {
+pub async fn list_records(
+    ctx: &Ctx,
+    base: &str,
+    set: Option<&str>,
+    from: Option<&str>,
+    prefix: &str,
+    cursor: Option<&str>,
+) -> Result<OaiPage> {
     let mut params: Vec<(&str, &str)> = vec![("metadataPrefix", prefix)];
     let mut owned: Vec<(String, String)> = Vec::new();
     if let Some(s) = set {
@@ -344,7 +379,14 @@ fn between(s: &str, a: &str, b: &str) -> Option<String> {
 
 /// Text search over one OAI repository: OAI has no search verb, so we fetch a page
 /// (newest) and filter locally on title/abstract/author — documented in KNOWN_LIMITS.
-pub async fn harvest_search(ctx: &Ctx, provider: &str, base: &str, text: &str, limit: u32, prefix: &str) -> Result<Vec<Record>> {
+pub async fn harvest_search(
+    ctx: &Ctx,
+    provider: &str,
+    base: &str,
+    text: &str,
+    limit: u32,
+    prefix: &str,
+) -> Result<Vec<Record>> {
     let mut page = list_records(ctx, base, None, None, prefix, None).await?;
     let mut all = page.records;
     let mut guard = 0;
@@ -370,7 +412,10 @@ pub async fn harvest_search(ctx: &Ctx, provider: &str, base: &str, text: &str, l
                 "{} {} {} {}",
                 r.title,
                 r.abstract_.as_deref().unwrap_or(""),
-                r.authors.first().map(|a| a.name.clone()).unwrap_or_default(),
+                r.authors
+                    .first()
+                    .map(|a| a.name.clone())
+                    .unwrap_or_default(),
                 r.subjects.join(" ")
             ));
             let mut score = 0;
@@ -388,11 +433,20 @@ pub async fn harvest_search(ctx: &Ctx, provider: &str, base: &str, text: &str, l
         })
         .collect();
     scored.sort_by(|a, b| b.0.cmp(&a.0));
-    Ok(scored.into_iter().take(limit as usize).map(|(_, r)| r).collect())
+    Ok(scored
+        .into_iter()
+        .take(limit as usize)
+        .map(|(_, r)| r)
+        .collect())
 }
 
 /// GetRecord by identifier or title (lookup fallback).
-pub async fn get_record_by_title(ctx: &Ctx, provider: &str, base: &str, id: &crate::provider::Ident) -> Result<Option<Record>> {
+pub async fn get_record_by_title(
+    ctx: &Ctx,
+    provider: &str,
+    base: &str,
+    id: &crate::provider::Ident,
+) -> Result<Option<Record>> {
     use crate::provider::Ident;
     let identifier = match id {
         Ident::Url(u) => u.to_string(),
@@ -400,7 +454,11 @@ pub async fn get_record_by_title(ctx: &Ctx, provider: &str, base: &str, id: &cra
         Ident::Doi(d) => format!("oai:{d}"),
         _ => return Ok(None),
     };
-    let url = build_url(base, "GetRecord", &[("identifier", &identifier), ("metadataPrefix", "oai_dc")]);
+    let url = build_url(
+        base,
+        "GetRecord",
+        &[("identifier", &identifier), ("metadataPrefix", "oai_dc")],
+    );
     match fetch(ctx, &url, crate::cache::TTL_METADATA, &[]).await {
         Ok(bytes) => {
             let xml = String::from_utf8_lossy(&bytes);
@@ -425,7 +483,9 @@ pub struct OaiHarvester {
 
 impl OaiHarvester {
     pub fn new() -> Self {
-        Self { repositories: std::sync::Mutex::new(Vec::new()) }
+        Self {
+            repositories: std::sync::Mutex::new(Vec::new()),
+        }
     }
     pub fn set_repositories(&self, repos: Vec<Repository>) {
         if let Ok(mut g) = self.repositories.lock() {
@@ -433,7 +493,10 @@ impl OaiHarvester {
         }
     }
     pub fn repositories(&self) -> Vec<Repository> {
-        self.repositories.lock().map(|g| g.clone()).unwrap_or_default()
+        self.repositories
+            .lock()
+            .map(|g| g.clone())
+            .unwrap_or_default()
     }
 }
 
@@ -470,8 +533,16 @@ impl Provider for OaiHarvester {
             self.repositories()
                 .into_iter()
                 .filter(|r| r.healthy())
-                .filter(|r| q.filter("province").map(|p| r.province.eq_ignore_ascii_case(p)).unwrap_or(true))
-                .take(q.filter("max_repos").and_then(|m| m.parse().ok()).unwrap_or(6))
+                .filter(|r| {
+                    q.filter("province")
+                        .map(|p| r.province.eq_ignore_ascii_case(p))
+                        .unwrap_or(true)
+                })
+                .take(
+                    q.filter("max_repos")
+                        .and_then(|m| m.parse().ok())
+                        .unwrap_or(6),
+                )
                 .collect()
         };
         if repos.is_empty() {
@@ -501,7 +572,9 @@ impl Provider for OaiHarvester {
                     Err(_) => {}
                 }
                 if let Some(s) = &set {
-                    if let Ok(page) = list_records(&ctx, &repo.base_url, Some(s), None, "oai_dc", None).await {
+                    if let Ok(page) =
+                        list_records(&ctx, &repo.base_url, Some(s), None, "oai_dc", None).await
+                    {
                         for mut r in page.records.into_iter().take(5) {
                             r.venue = Some(repo.name.clone());
                             r.extra_json = Some(format!(
@@ -521,7 +594,12 @@ impl Provider for OaiHarvester {
         Ok(results.into_iter().flatten().collect())
     }
     async fn lookup(&self, id: &crate::provider::Ident, ctx: &Ctx) -> Result<Option<Record>> {
-        for repo in self.repositories().into_iter().filter(|r| r.healthy()).take(3) {
+        for repo in self
+            .repositories()
+            .into_iter()
+            .filter(|r| r.healthy())
+            .take(3)
+        {
             if let Ok(Some(r)) = get_record_by_title(ctx, "oai", &repo.base_url, id).await {
                 return Ok(Some(r));
             }

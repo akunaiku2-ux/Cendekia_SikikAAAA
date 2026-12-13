@@ -42,11 +42,21 @@ pub fn compare(source: &str, paraphrase: &str) -> OverlapReport {
     let sb = shingles(&b, n);
     let inter = sa.intersection(&sb).count() as f64;
     let union = sa.union(&sb).count().max(1) as f64;
-    let containment = if sb.is_empty() { 0.0 } else { inter / sb.len().max(1) as f64 };
+    let containment = if sb.is_empty() {
+        0.0
+    } else {
+        inter / sb.len().max(1) as f64
+    };
     let jaccard = inter / union;
     let lcs = longest_common_substring_words(&a, &b);
     let flagged = flagged_sentences(source, paraphrase, 0.6);
-    OverlapReport { shingle_size: n, containment, jaccard, longest_common_words: lcs, flagged_sentences: flagged }
+    OverlapReport {
+        shingle_size: n,
+        containment,
+        jaccard,
+        longest_common_words: lcs,
+        flagged_sentences: flagged,
+    }
 }
 
 fn longest_common_substring_words(a: &[String], b: &[String]) -> usize {
@@ -96,7 +106,11 @@ pub struct SimilarTitle {
     pub score: f64,
 }
 
-pub fn novelty(title: &str, candidates: &[(String, Option<i32>, Option<String>)], top: usize) -> Vec<SimilarTitle> {
+pub fn novelty(
+    title: &str,
+    candidates: &[(String, Option<i32>, Option<String>)],
+    top: usize,
+) -> Vec<SimilarTitle> {
     novelty_scored(title, candidates, top, 0.55)
 }
 
@@ -120,7 +134,11 @@ pub fn novelty_scored(
         })
         .filter(|s| s.score > threshold)
         .collect();
-    scored.sort_by(|a, b| b.score.partial_cmp(&a.score).unwrap_or(std::cmp::Ordering::Equal));
+    scored.sort_by(|a, b| {
+        b.score
+            .partial_cmp(&a.score)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
     scored.truncate(top);
     scored
 }
@@ -149,8 +167,16 @@ mod tests {
     #[test]
     fn novelty_ranks_near_duplicates_first() {
         let cands = vec![
-            ("Analisis Kemiskinan di Aceh 2020".to_string(), Some(2020), Some("USK".to_string())),
-            ("Machine learning untuk klasifikasi citra".to_string(), Some(2019), None),
+            (
+                "Analisis Kemiskinan di Aceh 2020".to_string(),
+                Some(2020),
+                Some("USK".to_string()),
+            ),
+            (
+                "Machine learning untuk klasifikasi citra".to_string(),
+                Some(2019),
+                None,
+            ),
         ];
         let out = novelty("Analisis Kemiskinan di Aceh", &cands, 5);
         assert_eq!(out[0].title, "Analisis Kemiskinan di Aceh 2020");

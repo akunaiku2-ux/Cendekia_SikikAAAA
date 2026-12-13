@@ -7,7 +7,7 @@ use crate::ctx::{fetch_json, json_get, json_str, qs, Ctx};
 use crate::error::{Error, Result};
 use crate::model::{Author, Kind, OaStatus, Record};
 use crate::provider::{Cap, Caps, Ident, Provider, Query, BOOK};
-use crate::util::{safe_year, string_list, str_at};
+use crate::util::{safe_year, str_at, string_list};
 
 pub const BASE: &str = "https://openlibrary.org";
 pub const COVERS: &str = "https://covers.openlibrary.org/b/id";
@@ -23,13 +23,22 @@ fn map_doc(d: &Value) -> Record {
         r.source_ids.push(("openlibrary".into(), key.clone()));
         r.urls.push(format!("{BASE}{key}"));
     }
-    r.year = d.get("first_publish_year").and_then(|y| y.as_i64()).map(|y| y as i32).or_else(|| safe_year(str_at(d, &["first_publish_date"])));
+    r.year = d
+        .get("first_publish_year")
+        .and_then(|y| y.as_i64())
+        .map(|y| y as i32)
+        .or_else(|| safe_year(str_at(d, &["first_publish_date"])));
     r.authors = string_list(d.get("author_name").unwrap_or(&Value::Null))
         .into_iter()
-        .map(|n| Author { name: n, ..Default::default() })
+        .map(|n| Author {
+            name: n,
+            ..Default::default()
+        })
         .collect();
     r.isbn = string_list(d.get("isbn").unwrap_or(&Value::Null));
-    r.venue = string_list(d.get("publisher").unwrap_or(&Value::Null)).into_iter().next();
+    r.venue = string_list(d.get("publisher").unwrap_or(&Value::Null))
+        .into_iter()
+        .next();
     if let Some(k) = d.get("key").and_then(|x| x.as_str()) {
         if k.starts_with("/works/") {
             r.urls.insert(0, format!("{BASE}{k}"));
@@ -38,7 +47,10 @@ fn map_doc(d: &Value) -> Record {
     if let Some(lang) = string_list(d.get("language").unwrap_or(&Value::Null)).first() {
         r.lang = Some(normalize_lang(lang));
     }
-    r.subjects = string_list(d.get("subject").unwrap_or(&Value::Null)).into_iter().take(8).collect();
+    r.subjects = string_list(d.get("subject").unwrap_or(&Value::Null))
+        .into_iter()
+        .take(8)
+        .collect();
     r.oa_status = OaStatus::Unknown;
     if let Some(cover) = d.get("cover_i").and_then(|x| x.as_i64()) {
         r.extra_json = Some(format!(r#"{{"cover":"{COVERS}/{cover}-M.jpg"}}"#));
@@ -82,16 +94,24 @@ pub async fn by_isbn(ctx: &Ctx, isbn: &str) -> Result<Option<Record>> {
     let url = format!("{BASE}/isbn/{isbn}.json");
     match fetch_json(ctx, &url, crate::cache::TTL_METADATA).await {
         Ok(v) => {
-            let mut r = Record::new("openlibrary", Kind::Book, json_str(&v, &["title"]).unwrap_or("Untitled").to_string());
+            let mut r = Record::new(
+                "openlibrary",
+                Kind::Book,
+                json_str(&v, &["title"]).unwrap_or("Untitled").to_string(),
+            );
             r.isbn.push(isbn.to_string());
-            r.source_ids.push(("openlibrary".into(), format!("isbn/{isbn}")));
+            r.source_ids
+                .push(("openlibrary".into(), format!("isbn/{isbn}")));
             r.urls.push(format!("{BASE}/isbn/{isbn}"));
             r.year = safe_year(json_str(&v, &["publish_date"]));
             r.venue = json_str(&v, &["publishers", "0"]).map(|s| s.to_string());
             if let Some(arr) = v.get("authors").and_then(|x| x.as_array()) {
                 for a in arr {
                     if let Some(key) = json_str(a, &["key"]) {
-                        r.authors.push(Author { name: key.replace("/authors/", "OpenLibrary "), ..Default::default() });
+                        r.authors.push(Author {
+                            name: key.replace("/authors/", "OpenLibrary "),
+                            ..Default::default()
+                        });
                     }
                 }
             }
@@ -99,7 +119,11 @@ pub async fn by_isbn(ctx: &Ctx, isbn: &str) -> Result<Option<Record>> {
                 r.abstract_ = Some(md.to_string());
             }
             if let Some(subj) = v.get("subjects").and_then(|x| x.as_array()) {
-                r.subjects = subj.iter().filter_map(|s| s.as_str().map(|s| s.to_string())).take(8).collect();
+                r.subjects = subj
+                    .iter()
+                    .filter_map(|s| s.as_str().map(|s| s.to_string()))
+                    .take(8)
+                    .collect();
             }
             Ok(Some(r))
         }
@@ -136,7 +160,11 @@ pub async fn work_authors(ctx: &Ctx, work_key: &str) -> Result<Vec<String>> {
     let v = fetch_json(ctx, &url, crate::cache::TTL_METADATA).await?;
     Ok(v.get("authors")
         .and_then(|x| x.as_array())
-        .map(|a| a.iter().filter_map(|x| json_str(x, &["author", "key"]).map(|s| s.replace("/authors/", ""))).collect())
+        .map(|a| {
+            a.iter()
+                .filter_map(|x| json_str(x, &["author", "key"]).map(|s| s.replace("/authors/", "")))
+                .collect()
+        })
         .unwrap_or_default())
 }
 
@@ -144,7 +172,9 @@ pub async fn work_authors(ctx: &Ctx, work_key: &str) -> Result<Vec<String>> {
 pub fn cover_url(record: &Record) -> Option<String> {
     let extra = record.extra_json.as_deref()?;
     let v: Value = serde_json::from_str(extra).ok()?;
-    json_get(&v, &["cover"]).and_then(|x| x.as_str()).map(|s| s.to_string())
+    json_get(&v, &["cover"])
+        .and_then(|x| x.as_str())
+        .map(|s| s.to_string())
 }
 
 #[cfg(test)]

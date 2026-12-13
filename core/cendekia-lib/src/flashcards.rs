@@ -34,7 +34,13 @@ pub fn sm2(grade: i64, interval_days: f64, ease: f64, reps: i64, lapses: i64) ->
     };
     ease_new += 0.1 - (5.0 - grade as f64) * (0.08 + (5.0 - grade as f64) * 0.02);
     ease_new = ease_new.clamp(1.3, 2.8);
-    Sm2Result { interval_days: interval, ease: ease_new, reps: reps_new, lapses: lapses_new, due_in_days: interval }
+    Sm2Result {
+        interval_days: interval,
+        ease: ease_new,
+        reps: reps_new,
+        lapses: lapses_new,
+        due_in_days: interval,
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -49,7 +55,14 @@ pub struct Card {
     pub reps: i64,
 }
 
-pub fn add(conn: &Connection, deck: &str, front: &str, back: &str, item_id: Option<i64>, highlight_id: Option<i64>) -> rusqlite::Result<i64> {
+pub fn add(
+    conn: &Connection,
+    deck: &str,
+    front: &str,
+    back: &str,
+    item_id: Option<i64>,
+    highlight_id: Option<i64>,
+) -> rusqlite::Result<i64> {
     let now = cendekia_sources::model::cendekia_time_now();
     conn.execute(
         "INSERT INTO flashcards(deck, front, back, item_id, highlight_id, due_at, created_at) VALUES(?1,?2,?3,?4,?5,?6,?6)",
@@ -116,9 +129,19 @@ pub fn decks(conn: &Connection) -> Vec<(String, i64, i64)> {
 }
 
 pub fn stats(conn: &Connection) -> (i64, i64, f64) {
-    let total: i64 = conn.query_row("SELECT COUNT(*) FROM flashcards", [], |r| r.get(0)).unwrap_or(0);
-    let reviews: i64 = conn.query_row("SELECT COUNT(*) FROM card_reviews", [], |r| r.get(0)).unwrap_or(0);
-    let avg_grade: f64 = conn.query_row("SELECT COALESCE(AVG(grade), 0) FROM card_reviews", [], |r| r.get(0)).unwrap_or(0.0);
+    let total: i64 = conn
+        .query_row("SELECT COUNT(*) FROM flashcards", [], |r| r.get(0))
+        .unwrap_or(0);
+    let reviews: i64 = conn
+        .query_row("SELECT COUNT(*) FROM card_reviews", [], |r| r.get(0))
+        .unwrap_or(0);
+    let avg_grade: f64 = conn
+        .query_row(
+            "SELECT COALESCE(AVG(grade), 0) FROM card_reviews",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap_or(0.0);
     (total, reviews, avg_grade)
 }
 
@@ -126,9 +149,20 @@ pub fn stats(conn: &Connection) -> (i64, i64, f64) {
 pub fn export_csv(conn: &Connection) -> String {
     let mut out = String::from("front,back,tags\n");
     if let Ok(mut stmt) = conn.prepare("SELECT front, back, deck FROM flashcards ORDER BY id") {
-        if let Ok(rows) = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?))) {
+        if let Ok(rows) = stmt.query_map([], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, String>(2)?,
+            ))
+        }) {
             for (f, b, d) in rows.flatten() {
-                out.push_str(&format!("\"{}\",\"{}\",\"{}\"\n", f.replace('"', "\"\""), b.replace('"', "\"\""), d.replace('"', "\"\"")));
+                out.push_str(&format!(
+                    "\"{}\",\"{}\",\"{}\"\n",
+                    f.replace('"', "\"\""),
+                    b.replace('"', "\"\""),
+                    d.replace('"', "\"\"")
+                ));
             }
         }
     }

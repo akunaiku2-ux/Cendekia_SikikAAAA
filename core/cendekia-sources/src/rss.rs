@@ -100,7 +100,10 @@ pub fn parse_feed(xml: &[u8]) -> Result<Feed> {
             }
             Ok(quick_xml::events::Event::Empty(e)) => {
                 let name = e.name().as_ref().to_vec();
-                if matches!(local_name(&name).as_str(), "category" | "dc:subject" | "subject") {
+                if matches!(
+                    local_name(&name).as_str(),
+                    "category" | "dc:subject" | "subject"
+                ) {
                     if let Some(item) = cur.as_mut() {
                         for attr in e.attributes().flatten() {
                             if attr.key.as_ref() == b"term" || attr.key.as_ref() == b"label" {

@@ -1,7 +1,7 @@
 //! OSF API v2: preprints and study registrations/instruments.
 
-use async_trait::async_trait;
 use crate::util::str_at;
+use async_trait::async_trait;
 use serde_json::Value;
 
 use crate::ctx::{fetch_json, qs, Ctx};
@@ -15,22 +15,36 @@ pub struct Osf;
 
 fn map_node(n: &Value) -> Record {
     let attrs = n.get("attributes").cloned().unwrap_or_default();
-    let title = str_at(&attrs, &["title"]).unwrap_or("OSF project").to_string();
+    let title = str_at(&attrs, &["title"])
+        .unwrap_or("OSF project")
+        .to_string();
     let mut r = Record::new("osf", Kind::Dataset, title);
     let id = str_at(n, &["id"]).unwrap_or_default().to_string();
     r.provenance[0].external_id = id.clone();
     if !id.is_empty() {
         r.source_ids.push(("osf".into(), id.clone()));
         let path = str_at(n, &["links", "html"]).unwrap_or("");
-        r.urls.push(if path.is_empty() { format!("https://osf.io/{id}") } else { path.to_string() });
+        r.urls.push(if path.is_empty() {
+            format!("https://osf.io/{id}")
+        } else {
+            path.to_string()
+        });
     }
-    r.abstract_ = str_at(&attrs, &["description"]).map(|s| crate::rss::strip_html(s).chars().take(600).collect());
+    r.abstract_ = str_at(&attrs, &["description"])
+        .map(|s| crate::rss::strip_html(s).chars().take(600).collect());
     r.date = str_at(&attrs, &["date_created"]).map(|s| s.to_string());
     r.year = crate::util::safe_year(r.date.as_deref());
-    if let Some(contribs) = n.get("embeds").and_then(|e| e.get("contributors")).and_then(|x| x.as_array()) {
+    if let Some(contribs) = n
+        .get("embeds")
+        .and_then(|e| e.get("contributors"))
+        .and_then(|x| x.as_array())
+    {
         for c in contribs {
             if let Some(name) = str_at(c, &["embeds", "users", "data", "attributes", "full_name"]) {
-                r.authors.push(Author { name: name.to_string(), ..Default::default() });
+                r.authors.push(Author {
+                    name: name.to_string(),
+                    ..Default::default()
+                });
             }
         }
     }
@@ -39,7 +53,8 @@ fn map_node(n: &Value) -> Record {
     r.oa_locations.push(OaLocation {
         url: r.urls.first().cloned().unwrap_or_default(),
         version: None,
-        license: str_at(&attrs, &["node_license", "license_type"]).map(|s| crate::license::license_id_from_url(s)),
+        license: str_at(&attrs, &["node_license", "license_type"])
+            .map(|s| crate::license::license_id_from_url(s)),
         host: Some("osf".into()),
         is_pdf: false,
     });
@@ -71,7 +86,10 @@ pub async fn search_nodes(ctx: &Ctx, text: &str, size: u32) -> Result<Vec<Record
 pub async fn search_preprints(ctx: &Ctx, text: &str) -> Result<Vec<Record>> {
     let url = format!(
         "{BASE}/preprints/?{}",
-        qs(&[("filter[title]", text.to_string()), ("page[size]", "20".to_string())])
+        qs(&[
+            ("filter[title]", text.to_string()),
+            ("page[size]", "20".to_string())
+        ])
     );
     let v = match fetch_json(ctx, &url, crate::cache::TTL_STATS).await {
         Ok(v) => v,
@@ -101,7 +119,9 @@ impl Provider for Osf {
     }
     async fn search(&self, q: &Query, ctx: &Ctx) -> Result<Vec<Record>> {
         let mut a = search_nodes(ctx, &q.full_text(), q.page_size.clamp(1, 25)).await?;
-        let mut b = search_preprints(ctx, &q.full_text()).await.unwrap_or_default();
+        let mut b = search_preprints(ctx, &q.full_text())
+            .await
+            .unwrap_or_default();
         a.append(&mut b);
         Ok(a)
     }

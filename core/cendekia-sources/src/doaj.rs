@@ -23,10 +23,16 @@ fn map_article(v: &Value) -> Record {
     if !id.is_empty() {
         r.source_ids.push(("doaj".into(), id));
     }
-    r.year = num_at(&b, &["year"]).map(|y| y as i32).or_else(|| crate::util::safe_year(str_at(&b, &["journal", "last_updated"])));
+    r.year = num_at(&b, &["year"])
+        .map(|y| y as i32)
+        .or_else(|| crate::util::safe_year(str_at(&b, &["journal", "last_updated"])));
     r.abstract_ = str_at(&b, &["abstract"]).map(|s| s.to_string());
     r.venue = str_at(&b, &["journal", "title"]).map(|s| s.to_string());
-    r.issn = string_list(b.get("journal").and_then(|j| j.get("issns")).unwrap_or(&Value::Null));
+    r.issn = string_list(
+        b.get("journal")
+            .and_then(|j| j.get("issns"))
+            .unwrap_or(&Value::Null),
+    );
     if let Some(auths) = b.get("author").and_then(|x| x.as_array()) {
         for a in auths {
             if let Some(name) = str_at(a, &["name"]) {
@@ -58,7 +64,11 @@ fn map_article(v: &Value) -> Record {
             }
         }
     }
-    if let Some(ids) = v.get("bibjson").and_then(|b| b.get("identifier")).and_then(|x| x.as_array()) {
+    if let Some(ids) = v
+        .get("bibjson")
+        .and_then(|b| b.get("identifier"))
+        .and_then(|x| x.as_array())
+    {
         for i in ids {
             if str_at(i, &["type"]) == Some("doi") {
                 r.doi = str_at(i, &["id"]).and_then(crate::normalize::norm_doi);
@@ -93,7 +103,8 @@ fn map_journal(v: &Value) -> Record {
     }
     r.venue = str_at(&b, &["publisher", "name"]).map(|s| s.to_string());
     r.subjects = string_list(b.get("subject").unwrap_or(&Value::Null));
-    r.abstract_ = str_at(&b, &["editorial", "review_process"]).map(|s| format!("Proses review: {s}"));
+    r.abstract_ =
+        str_at(&b, &["editorial", "review_process"]).map(|s| format!("Proses review: {s}"));
     if let Some(home) = str_at(&b, &["ref", "last_checked"]) {
         r.date = Some(home.to_string());
     }
@@ -137,12 +148,18 @@ pub async fn search_journals(ctx: &Ctx, q: &str) -> Result<Vec<Record>> {
 
 /// Check DOAJ presence for an ISSN (F14 badge, F15 review).
 pub async fn by_issn(ctx: &Ctx, issn: &str) -> Result<bool> {
-    let url = format!("{BASE}/search/journals/issn:{}", percent_encoding::utf8_percent_encode(issn, percent_encoding::NON_ALPHANUMERIC));
+    let url = format!(
+        "{BASE}/search/journals/issn:{}",
+        percent_encoding::utf8_percent_encode(issn, percent_encoding::NON_ALPHANUMERIC)
+    );
     let v = match fetch_json(ctx, &url, crate::cache::TTL_RETRACTION).await {
         Ok(v) => v,
         Err(_) => return Ok(false),
     };
-    Ok(json_get(&v, &["total"]).and_then(|x| x.as_u64()).unwrap_or(0) > 0)
+    Ok(json_get(&v, &["total"])
+        .and_then(|x| x.as_u64())
+        .unwrap_or(0)
+        > 0)
 }
 
 #[async_trait]
@@ -165,20 +182,32 @@ impl Provider for Doaj {
     async fn lookup(&self, id: &Ident, ctx: &Ctx) -> Result<Option<Record>> {
         match id {
             Ident::Doi(d) => {
-                let url = format!("{BASE}/search/articles/doi:{}", percent_encoding::utf8_percent_encode(d, percent_encoding::NON_ALPHANUMERIC));
+                let url = format!(
+                    "{BASE}/search/articles/doi:{}",
+                    percent_encoding::utf8_percent_encode(d, percent_encoding::NON_ALPHANUMERIC)
+                );
                 let v = match fetch_json(ctx, &url, crate::cache::TTL_METADATA).await {
                     Ok(v) => v,
                     Err(_) => return Ok(None),
                 };
-                Ok(v.get("results").and_then(|x| x.as_array()).and_then(|a| a.first()).map(map_article))
+                Ok(v.get("results")
+                    .and_then(|x| x.as_array())
+                    .and_then(|a| a.first())
+                    .map(map_article))
             }
             Ident::Issn(i) => {
-                let url = format!("{BASE}/search/journals/issn:{}", percent_encoding::utf8_percent_encode(i, percent_encoding::NON_ALPHANUMERIC));
+                let url = format!(
+                    "{BASE}/search/journals/issn:{}",
+                    percent_encoding::utf8_percent_encode(i, percent_encoding::NON_ALPHANUMERIC)
+                );
                 let v = match fetch_json(ctx, &url, crate::cache::TTL_METADATA).await {
                     Ok(v) => v,
                     Err(_) => return Ok(None),
                 };
-                Ok(v.get("results").and_then(|x| x.as_array()).and_then(|a| a.first()).map(map_journal))
+                Ok(v.get("results")
+                    .and_then(|x| x.as_array())
+                    .and_then(|a| a.first())
+                    .map(map_journal))
             }
             _ => Ok(None),
         }

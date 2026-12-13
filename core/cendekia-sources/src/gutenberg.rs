@@ -16,31 +16,53 @@ pub struct Gutenberg;
 fn map_book(b: &Value) -> Record {
     let title = str_at(b, &["title"]).unwrap_or("Untitled").to_string();
     let mut r = Record::new("gutenberg", Kind::Book, title);
-    let id = b.get("id").map(|x| x.to_string().trim_matches('"').to_string()).unwrap_or_default();
+    let id = b
+        .get("id")
+        .map(|x| x.to_string().trim_matches('"').to_string())
+        .unwrap_or_default();
     r.provenance[0].external_id = id.clone();
     if !id.is_empty() {
         r.source_ids.push(("gutenberg".into(), id.clone()));
-        r.urls.push(format!("https://www.gutenberg.org/ebooks/{id}"));
+        r.urls
+            .push(format!("https://www.gutenberg.org/ebooks/{id}"));
     }
     r.authors = b
         .get("authors")
         .and_then(|x| x.as_array())
         .map(|a| {
             a.iter()
-                .filter_map(|x| json_str(x, &["name"]).map(|s| Author { name: s.to_string(), ..Default::default() }))
+                .filter_map(|x| {
+                    json_str(x, &["name"]).map(|s| Author {
+                        name: s.to_string(),
+                        ..Default::default()
+                    })
+                })
                 .collect()
         })
         .unwrap_or_default();
-    r.lang = b.get("languages").and_then(|x| x.as_array()).and_then(|a| a.first()).and_then(|s| s.as_str()).map(|s| s.to_string());
+    r.lang = b
+        .get("languages")
+        .and_then(|x| x.as_array())
+        .and_then(|a| a.first())
+        .and_then(|s| s.as_str())
+        .map(|s| s.to_string());
     r.oa_status = OaStatus::Diamond;
     r.abstract_ = Some("Teks lengkap domain publik".into());
     r.subjects = b
         .get("subjects")
         .and_then(|x| x.as_array())
-        .map(|a| a.iter().filter_map(|s| s.as_str().map(|s| s.to_string())).take(8).collect())
+        .map(|a| {
+            a.iter()
+                .filter_map(|s| s.as_str().map(|s| s.to_string()))
+                .take(8)
+                .collect()
+        })
         .unwrap_or_default();
     if let Some(fmts) = b.get("formats").and_then(|x| x.as_object()) {
-        if let Some(txt) = fmts.get("text/plain; charset=utf-8").and_then(|x| x.as_str()) {
+        if let Some(txt) = fmts
+            .get("text/plain; charset=utf-8")
+            .and_then(|x| x.as_str())
+        {
             r.urls.push(txt.to_string());
         }
     }

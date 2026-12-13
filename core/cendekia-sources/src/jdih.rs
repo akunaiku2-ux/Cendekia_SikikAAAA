@@ -36,7 +36,9 @@ impl Provider for Jdih {
     async fn search(&self, q: &Query, ctx: &Ctx) -> Result<Vec<Record>> {
         let mut out = Vec::new();
         for (name, base) in REGIONAL_OAI {
-            if let Ok(mut recs) = crate::oai::harvest_search(ctx, "jdih", base, &q.full_text(), 10, "oai_dc").await {
+            if let Ok(mut recs) =
+                crate::oai::harvest_search(ctx, "jdih", base, &q.full_text(), 10, "oai_dc").await
+            {
                 for r in &mut recs {
                     r.kind = Kind::Gov;
                     r.venue = Some(name.to_string());

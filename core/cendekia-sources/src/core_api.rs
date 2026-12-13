@@ -1,8 +1,8 @@
 //! CORE v3 API (needs the user's own free key): full-text repository records.
 
+use crate::ctx::Ctx;
 use async_trait::async_trait;
 use serde_json::Value;
-use crate::ctx::Ctx;
 
 use crate::error::{Error, Result};
 use crate::model::{Author, Kind, OaLocation, OaStatus, Record};
@@ -14,13 +14,18 @@ pub const BASE: &str = "https://api.core.ac.uk/v3";
 pub struct CoreApi;
 
 fn key(ctx: &Ctx) -> Result<&str> {
-    ctx.keys.get("core").ok_or(Error::KeyMissing { service: "CORE" })
+    ctx.keys
+        .get("core")
+        .ok_or(Error::KeyMissing { service: "CORE" })
 }
 
 fn map_work(w: &Value) -> Record {
     let title = str_at(w, &["title"]).unwrap_or("Untitled").to_string();
     let mut r = Record::new("core", Kind::Article, title);
-    let id = w.get("id").map(|x| x.to_string().trim_matches('"').to_string()).unwrap_or_default();
+    let id = w
+        .get("id")
+        .map(|x| x.to_string().trim_matches('"').to_string())
+        .unwrap_or_default();
     r.provenance[0].external_id = id.clone();
     if !id.is_empty() {
         r.source_ids.push(("core".into(), id.clone()));
@@ -38,7 +43,10 @@ fn map_work(w: &Value) -> Record {
     if let Some(arr) = w.get("authors").and_then(|x| x.as_array()) {
         for a in arr {
             if let Some(name) = str_at(a, &["name"]) {
-                r.authors.push(Author { name: name.to_string(), ..Default::default() });
+                r.authors.push(Author {
+                    name: name.to_string(),
+                    ..Default::default()
+                });
             }
         }
     }
@@ -70,7 +78,13 @@ fn map_work(w: &Value) -> Record {
     r
 }
 
-pub async fn search(ctx: &Ctx, q: &str, limit: u32, year_from: Option<i32>, only_oa: bool) -> Result<Vec<Record>> {
+pub async fn search(
+    ctx: &Ctx,
+    q: &str,
+    limit: u32,
+    year_from: Option<i32>,
+    only_oa: bool,
+) -> Result<Vec<Record>> {
     if q.trim().is_empty() {
         return Ok(vec![]);
     }
@@ -94,9 +108,17 @@ pub async fn search(ctx: &Ctx, q: &str, limit: u32, year_from: Option<i32>, only
     let status = resp.status();
     if !status.is_success() {
         return Err(match status.as_u16() {
-            401 | 403 => Error::Http { status: status.as_u16(), body_excerpt: "check CORE key".into() },
-            429 => Error::RateLimited { retry_after_secs: None },
-            _ => Error::Http { status: status.as_u16(), body_excerpt: String::new() },
+            401 | 403 => Error::Http {
+                status: status.as_u16(),
+                body_excerpt: "check CORE key".into(),
+            },
+            429 => Error::RateLimited {
+                retry_after_secs: None,
+            },
+            _ => Error::Http {
+                status: status.as_u16(),
+                body_excerpt: String::new(),
+            },
         });
     }
     let v: Value = resp.json().await?;
@@ -111,7 +133,12 @@ pub async fn search(ctx: &Ctx, q: &str, limit: u32, year_from: Option<i32>, only
 
 pub async fn get_work(ctx: &Ctx, id: &str) -> Result<Option<Record>> {
     let url = format!("{BASE}/works/{id}");
-    let resp = ctx.client.get(&url).header("Authorization", format!("Bearer {}", key(ctx)?)).send().await?;
+    let resp = ctx
+        .client
+        .get(&url)
+        .header("Authorization", format!("Bearer {}", key(ctx)?))
+        .send()
+        .await?;
     if resp.status().as_u16() == 404 {
         return Ok(None);
     }
@@ -128,7 +155,12 @@ impl Provider for CoreApi {
         ARTICLE
     }
     fn capabilities(&self) -> Caps {
-        &[Cap::Search, Cap::LookupById, Cap::OaLocations, Cap::FullText]
+        &[
+            Cap::Search,
+            Cap::LookupById,
+            Cap::OaLocations,
+            Cap::FullText,
+        ]
     }
     fn ready(&self, ctx: &Ctx) -> bool {
         ctx.keys.get("core").is_some()
@@ -137,7 +169,14 @@ impl Provider for CoreApi {
         Some("core")
     }
     async fn search(&self, q: &Query, ctx: &Ctx) -> Result<Vec<Record>> {
-        search(ctx, &q.full_text(), q.page_size.clamp(1, 50), q.year_from, q.only_oa).await
+        search(
+            ctx,
+            &q.full_text(),
+            q.page_size.clamp(1, 50),
+            q.year_from,
+            q.only_oa,
+        )
+        .await
     }
     async fn lookup(&self, id: &Ident, ctx: &Ctx) -> Result<Option<Record>> {
         match id {

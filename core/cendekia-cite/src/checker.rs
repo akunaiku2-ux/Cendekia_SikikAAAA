@@ -19,7 +19,13 @@ pub struct CitationReport {
     pub total_citations: usize,
 }
 
-const BIB_HEADINGS: &[&str] = &["daftar pustaka", "referensi", "references", "bibliography", "rujukan"];
+const BIB_HEADINGS: &[&str] = &[
+    "daftar pustaka",
+    "referensi",
+    "references",
+    "bibliography",
+    "rujukan",
+];
 
 /// Split paragraphs into body vs bibliography by heading heuristics.
 pub fn split_body_and_bibliography(paras: &[DocParagraph]) -> (Vec<String>, Vec<String>) {
@@ -29,7 +35,11 @@ pub fn split_body_and_bibliography(paras: &[DocParagraph]) -> (Vec<String>, Vec<
     for p in paras {
         let lower = p.text.to_ascii_lowercase();
         let headingish = p.style.to_ascii_lowercase().contains("heading") || lower.len() < 40;
-        if headingish && BIB_HEADINGS.iter().any(|h| lower.trim_end_matches(':').ends_with(h)) {
+        if headingish
+            && BIB_HEADINGS
+                .iter()
+                .any(|h| lower.trim_end_matches(':').ends_with(h))
+        {
             in_bib = true;
             continue;
         }
@@ -63,10 +73,11 @@ pub fn extract_citations(body: &[String]) -> (Vec<String>, Vec<String>, bool, bo
                     let numeric_like = !parts.is_empty()
                         && parts.iter().all(|p| {
                             let p = p.trim();
-                            !p.is_empty() && p.split(['-', '\u{2013}']).all(|n| {
-                                let n = n.trim();
-                                !n.is_empty() && n.chars().all(|c| c.is_ascii_digit())
-                            })
+                            !p.is_empty()
+                                && p.split(['-', '\u{2013}']).all(|n| {
+                                    let n = n.trim();
+                                    !n.is_empty() && n.chars().all(|c| c.is_ascii_digit())
+                                })
                         });
                     if numeric_like {
                         for r in parts.iter().flat_map(|p| p.split(['-', '\u{2013}'])) {
@@ -85,10 +96,15 @@ pub fn extract_citations(body: &[String]) -> (Vec<String>, Vec<String>, bool, bo
                 if let Some(rel_end) = chars[i..].iter().position(|c| *c == ')') {
                     let end = i + rel_end;
                     let inner: String = chars[i + 1..end].iter().collect();
-                    let year_chars: String = inner.chars().filter(|c| c.is_ascii_digit()).take(4).collect();
+                    let year_chars: String = inner
+                        .chars()
+                        .filter(|c| c.is_ascii_digit())
+                        .take(4)
+                        .collect();
                     let has_year = year_chars.len() == 4 && inner.chars().count() < 90;
                     if has_year {
-                        let author_part: String = inner.chars().filter(|c| c.is_alphabetic()).collect();
+                        let author_part: String =
+                            inner.chars().filter(|c| c.is_alphabetic()).collect();
                         if !author_part.trim().is_empty() {
                             // (Santoso, 2020) / (Santoso & Aminah, 2019) / (Santoso et al., 2020)
                             author_year.push(format!("{author_part}, {year_chars}"));
@@ -102,13 +118,23 @@ pub fn extract_citations(body: &[String]) -> (Vec<String>, Vec<String>, bool, bo
                             w -= 1;
                         }
                         let word_end = w;
-                        while w > 0 && (chars[w - 1].is_alphabetic() || chars[w - 1] == '.' || chars[w - 1] == '-') {
+                        while w > 0
+                            && (chars[w - 1].is_alphabetic()
+                                || chars[w - 1] == '.'
+                                || chars[w - 1] == '-')
+                        {
                             w -= 1;
                         }
                         if w < word_end {
                             let name: String = chars[w..word_end].iter().collect();
                             let name = name.trim_end_matches('.').to_string();
-                            if name.chars().next().map(|c| c.is_uppercase()).unwrap_or(false) && !name.eq_ignore_ascii_case("tahun") {
+                            if name
+                                .chars()
+                                .next()
+                                .map(|c| c.is_uppercase())
+                                .unwrap_or(false)
+                                && !name.eq_ignore_ascii_case("tahun")
+                            {
                                 author_year.push(format!("{name}, {year_chars}"));
                                 has_author_year = true;
                                 i = end + 1;
@@ -140,7 +166,10 @@ fn surname_of(entry: &str) -> Option<String> {
 fn year_of(entry: &str) -> Option<String> {
     let open = entry.find('(')?;
     let close = entry[open..].find(')')? + open;
-    let inner: String = entry[open + 1..close].chars().filter(|c| c.is_ascii_digit()).collect();
+    let inner: String = entry[open + 1..close]
+        .chars()
+        .filter(|c| c.is_ascii_digit())
+        .collect();
     if inner.len() >= 4 {
         Some(inner[..4].to_string())
     } else {
@@ -168,7 +197,11 @@ pub fn check(paras: &[DocParagraph], retracted: &[String], library: &[Record]) -
             .unwrap_or("")
             .trim()
             .to_ascii_lowercase();
-        let year: String = cite.chars().filter(|c| c.is_ascii_digit()).take(4).collect();
+        let year: String = cite
+            .chars()
+            .filter(|c| c.is_ascii_digit())
+            .take(4)
+            .collect();
         let found = bib.iter().any(|e| {
             let es = surname_of(e).unwrap_or_default();
             let ey = year_of(e).unwrap_or_default();
@@ -217,7 +250,10 @@ pub fn check(paras: &[DocParagraph], retracted: &[String], library: &[Record]) -
         for r in library {
             if r.is_retracted == Some(true) {
                 let t = cendekia_sources::normalize::norm_title(&r.title);
-                if !t.is_empty() && cendekia_sources::normalize::norm_title(&lower).contains(&t.chars().take(30).collect::<String>()) {
+                if !t.is_empty()
+                    && cendekia_sources::normalize::norm_title(&lower)
+                        .contains(&t.chars().take(30).collect::<String>())
+                {
                     report.missing_entries.push(format!("DITARIK: {}", r.title));
                 }
             }
@@ -229,7 +265,10 @@ pub fn check(paras: &[DocParagraph], retracted: &[String], library: &[Record]) -
 
 /// Entries lacking a DOI which Crossref could resolve (candidate lookup list).
 pub fn entries_without_doi(bib: &[String]) -> Vec<String> {
-    bib.iter().filter(|e| !e.to_ascii_lowercase().contains("doi.org") && !e.contains("10.")).cloned().collect()
+    bib.iter()
+        .filter(|e| !e.to_ascii_lowercase().contains("doi.org") && !e.contains("10."))
+        .cloned()
+        .collect()
 }
 
 #[cfg(test)]
@@ -237,7 +276,10 @@ mod tests {
     use super::*;
 
     fn p(text: &str, style: &str) -> DocParagraph {
-        DocParagraph { text: text.to_string(), style: style.to_string() }
+        DocParagraph {
+            text: text.to_string(),
+            style: style.to_string(),
+        }
     }
 
     #[test]
@@ -257,7 +299,10 @@ mod tests {
     fn detects_missing_and_unused() {
         let paras = vec![
             p("Pendahuluan", "Heading1"),
-            p("Penelitian (Santoso, 2020) dan (Aminah, 2019) menyebut itu.", ""),
+            p(
+                "Penelitian (Santoso, 2020) dan (Aminah, 2019) menyebut itu.",
+                "",
+            ),
             p("Daftar Pustaka", "Heading1"),
             p("Santoso, B. (2020). Analisis Kemiskinan. Jurnal.", ""),
             p("Lestari, D. (2018). Pariwisata. Jurnal.", ""),
@@ -279,11 +324,7 @@ mod tests {
     #[test]
     fn duplicate_entries_flagged() {
         let dup = "Santoso, B. (2020). Analisis Kemiskinan di Aceh. Jurnal Ilmu Ekonomi.";
-        let paras = vec![
-            p("Daftar Pustaka", "Heading1"),
-            p(dup, ""),
-            p(dup, ""),
-        ];
+        let paras = vec![p("Daftar Pustaka", "Heading1"), p(dup, ""), p(dup, "")];
         let r = check(&paras, &[], &[]);
         assert!(!r.duplicates.is_empty());
     }

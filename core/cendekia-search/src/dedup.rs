@@ -33,7 +33,9 @@ pub fn strong_keys(r: &Record) -> Vec<StrongKey> {
     }
     for (p, v) in &r.source_ids {
         match p.as_str() {
-            "arxiv" => keys.push(StrongKey::Arxiv(v.split('v').next().unwrap_or(v).to_string())),
+            "arxiv" => keys.push(StrongKey::Arxiv(
+                v.split('v').next().unwrap_or(v).to_string(),
+            )),
             "pmid" => keys.push(StrongKey::Pmid(v.clone())),
             _ => {}
         }
@@ -48,7 +50,10 @@ pub fn weak_key(r: &Record) -> Option<WeakKey> {
     }
     Some(WeakKey {
         title,
-        surname: r.first_author_surname().map(|s| cendekia_sources::normalize::norm_name(&s)).unwrap_or_default(),
+        surname: r
+            .first_author_surname()
+            .map(|s| cendekia_sources::normalize::norm_name(&s))
+            .unwrap_or_default(),
     })
 }
 
@@ -110,7 +115,11 @@ pub fn merge(base: &mut Record, other: Record) {
         }
     }
     for p in other.provenance {
-        if !base.provenance.iter().any(|bp| bp.provider == p.provider && bp.external_id == p.external_id) {
+        if !base
+            .provenance
+            .iter()
+            .any(|bp| bp.provider == p.provider && bp.external_id == p.external_id)
+        {
             base.provenance.push(p);
         }
     }
@@ -150,11 +159,16 @@ pub fn deduplicate(records: Vec<Record>) -> DedupResult {
         if let Some(wk) = &wk {
             let year = r.year.unwrap_or(0);
             for &idx in &weak_pending {
-                let other_wk = weak_key(&out[idx]).unwrap_or(WeakKey { title: String::new(), surname: String::new() });
+                let other_wk = weak_key(&out[idx]).unwrap_or(WeakKey {
+                    title: String::new(),
+                    surname: String::new(),
+                });
                 let other_year = out[idx].year.unwrap_or(0);
                 if (other_year - year).abs() <= 1
                     && jaro_winkler(&wk.title, &other_wk.title) >= 0.94
-                    && (wk.surname.is_empty() || other_wk.surname.is_empty() || wk.surname == other_wk.surname)
+                    && (wk.surname.is_empty()
+                        || other_wk.surname.is_empty()
+                        || wk.surname == other_wk.surname)
                 {
                     groups[idx].push(r.clone());
                     merge(&mut out[idx], r.clone());
@@ -185,7 +199,10 @@ pub fn deduplicate(records: Vec<Record>) -> DedupResult {
             }
         }
     }
-    DedupResult { merged: out, groups }
+    DedupResult {
+        merged: out,
+        groups,
+    }
 }
 
 #[cfg(test)]
@@ -198,14 +215,23 @@ mod tests {
         r.doi = doi.map(|d| d.to_string());
         r.year = Some(year);
         r.citation_count = Some(cites);
-        r.authors = vec![Author { name: "Budi Santoso".into(), ..Default::default() }];
+        r.authors = vec![Author {
+            name: "Budi Santoso".into(),
+            ..Default::default()
+        }];
         r
     }
 
     #[test]
     fn merges_same_doi_different_case() {
         let a = rec("openalex", "Poverty in Aceh", Some("10.1/ABC"), 2020, 5);
-        let b = rec("crossref", "Poverty in Aceh: A Study", Some("https://doi.org/10.1/abc"), 2020, 9);
+        let b = rec(
+            "crossref",
+            "Poverty in Aceh: A Study",
+            Some("https://doi.org/10.1/abc"),
+            2020,
+            9,
+        );
         let d = deduplicate(vec![a, b]);
         assert_eq!(d.merged.len(), 1);
         assert_eq!(d.groups[0].len(), 2);
@@ -215,8 +241,20 @@ mod tests {
 
     #[test]
     fn merges_near_titles_without_doi() {
-        let a = rec("openalex", "Analisis Kemiskinan di Aceh 2015-2020", None, 2020, 1);
-        let b = rec("semantic_scholar", "Analisis kemiskinan di Aceh, 2015–2020!", None, 2021, 2);
+        let a = rec(
+            "openalex",
+            "Analisis Kemiskinan di Aceh 2015-2020",
+            None,
+            2020,
+            1,
+        );
+        let b = rec(
+            "semantic_scholar",
+            "Analisis kemiskinan di Aceh, 2015–2020!",
+            None,
+            2021,
+            2,
+        );
         let d = deduplicate(vec![a, b]);
         assert_eq!(d.merged.len(), 1, "expected weak-key merge");
     }
@@ -224,7 +262,13 @@ mod tests {
     #[test]
     fn keeps_distinct_records() {
         let a = rec("openalex", "Poverty in Aceh", None, 2020, 1);
-        let b = rec("openalex", "Sentiment analysis of tourism reviews", None, 2019, 1);
+        let b = rec(
+            "openalex",
+            "Sentiment analysis of tourism reviews",
+            None,
+            2019,
+            1,
+        );
         let d = deduplicate(vec![a, b]);
         assert_eq!(d.merged.len(), 2);
     }

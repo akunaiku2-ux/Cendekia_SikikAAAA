@@ -45,14 +45,21 @@ pub fn upsert(conn: &Connection, r: &Record) -> rusqlite::Result<()> {
             r.extra_json,
         ],
     )?;
-    conn.execute("DELETE FROM records_fts WHERE record_id = ?1", params![r.id_internal])?;
+    conn.execute(
+        "DELETE FROM records_fts WHERE record_id = ?1",
+        params![r.id_internal],
+    )?;
     conn.execute(
         "INSERT INTO records_fts(record_id, title, abstract, authors) VALUES(?1, ?2, ?3, ?4)",
         params![
             r.id_internal,
             r.title,
             r.abstract_.clone().unwrap_or_default(),
-            r.authors.iter().map(|a| a.name.clone()).collect::<Vec<_>>().join("; ")
+            r.authors
+                .iter()
+                .map(|a| a.name.clone())
+                .collect::<Vec<_>>()
+                .join("; ")
         ],
     )?;
     Ok(())
@@ -108,23 +115,38 @@ fn row_to_record(r: &rusqlite::Row<'_>) -> rusqlite::Result<Record> {
         subjects: serde_json::from_str(&r.get::<_, String>(14)?).unwrap_or_default(),
         citation_count: r.get(15)?,
         oa_status: OaStatus::parse(&r.get::<_, String>(16)?),
-        oa_locations: serde_json::from_str::<Vec<OaLocation>>(&r.get::<_, String>(17)?).unwrap_or_default(),
+        oa_locations: serde_json::from_str::<Vec<OaLocation>>(&r.get::<_, String>(17)?)
+            .unwrap_or_default(),
         license: r.get(18)?,
         funders: serde_json::from_str(&r.get::<_, String>(19)?).unwrap_or_default(),
         is_retracted: r.get::<_, Option<i64>>(20)?.map(|v| v != 0),
         retraction_info: r.get(21)?,
         source_ids: serde_json::from_str(&r.get::<_, String>(22)?).unwrap_or_default(),
-        provenance: serde_json::from_str::<Vec<Provenance>>(&r.get::<_, String>(23)?).unwrap_or_default(),
+        provenance: serde_json::from_str::<Vec<Provenance>>(&r.get::<_, String>(23)?)
+            .unwrap_or_default(),
         fetched_at: r.get(24)?,
         extra_json: r.get(25)?,
     })
 }
 
 /// Records created offline (by hand) need authors too.
-pub fn manual(conn: &Connection, title: &str, authors: &[&str], year: Option<i32>, venue: Option<&str>, doi: Option<&str>) -> rusqlite::Result<Record> {
+pub fn manual(
+    conn: &Connection,
+    title: &str,
+    authors: &[&str],
+    year: Option<i32>,
+    venue: Option<&str>,
+    doi: Option<&str>,
+) -> rusqlite::Result<Record> {
     let mut r = Record::new("manual", Kind::Other, title);
     r.provenance[0].external_id = format!("manual-{}", cendekia_sources::model::short_hash(title));
-    r.authors = authors.iter().map(|a| Author { name: (*a).to_string(), ..Default::default() }).collect();
+    r.authors = authors
+        .iter()
+        .map(|a| Author {
+            name: (*a).to_string(),
+            ..Default::default()
+        })
+        .collect();
     r.year = year;
     r.venue = venue.map(|s| s.to_string());
     r.doi = doi.and_then(cendekia_sources::normalize::norm_doi);
@@ -134,7 +156,11 @@ pub fn manual(conn: &Connection, title: &str, authors: &[&str], year: Option<i32
 }
 
 pub fn full_text_search(conn: &Connection, query: &str, limit: usize) -> Vec<Record> {
-    let fts_q = query.split_whitespace().map(|t| format!("\"{}\"", t.replace('"', ""))).collect::<Vec<_>>().join(" AND ");
+    let fts_q = query
+        .split_whitespace()
+        .map(|t| format!("\"{}\"", t.replace('"', "")))
+        .collect::<Vec<_>>()
+        .join(" AND ");
     if fts_q.is_empty() {
         return vec![];
     }
@@ -165,7 +191,10 @@ mod tests {
     fn roundtrips_record() {
         let c = conn();
         let mut r = Record::new("openalex", Kind::Article, "Analisis Kemiskinan");
-        r.authors = vec![Author { name: "Budi".into(), ..Default::default() }];
+        r.authors = vec![Author {
+            name: "Budi".into(),
+            ..Default::default()
+        }];
         r.year = Some(2020);
         r.doi = Some("10.1/abc".into());
         r.compute_id();
@@ -180,7 +209,15 @@ mod tests {
     #[test]
     fn manual_entry_and_search() {
         let c = conn();
-        let r = manual(&c, "Catatan Kuliah Metodologi", &["Saya"], Some(2024), None, None).unwrap();
+        let r = manual(
+            &c,
+            "Catatan Kuliah Metodologi",
+            &["Saya"],
+            Some(2024),
+            None,
+            None,
+        )
+        .unwrap();
         assert!(!r.id_internal.is_empty());
         assert_eq!(full_text_search(&c, "metodologi", 5).len(), 1);
     }

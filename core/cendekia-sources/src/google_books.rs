@@ -22,11 +22,17 @@ fn map_vol(v: &Value) -> Record {
     r.provenance[0].external_id = id.clone();
     if !id.is_empty() {
         r.source_ids.push(("google_books".into(), id));
-        r.urls.push(format!("https://books.google.com/books?id={}", str_at(v, &["id"]).unwrap_or("")));
+        r.urls.push(format!(
+            "https://books.google.com/books?id={}",
+            str_at(v, &["id"]).unwrap_or("")
+        ));
     }
     r.authors = string_list(info.get("authors").unwrap_or(&Value::Null))
         .into_iter()
-        .map(|n| Author { name: n, ..Default::default() })
+        .map(|n| Author {
+            name: n,
+            ..Default::default()
+        })
         .collect();
     r.year = safe_year(str_at(&info, &["publishedDate"]));
     r.abstract_ = str_at(&info, &["description"]).map(|s| s.to_string());
@@ -51,9 +57,18 @@ pub async fn by_isbn(ctx: &Ctx, isbn: &str) -> Result<Option<Record>> {
     if let Some(k) = ctx.keys.get("google_books") {
         pairs.push(("key", k.to_string()));
     }
-    let url = format!("{BASE}/volumes?{}", qs(&pairs.iter().map(|(k, v)| (*k, v.clone())).collect::<Vec<_>>()));
+    let url = format!(
+        "{BASE}/volumes?{}",
+        qs(&pairs
+            .iter()
+            .map(|(k, v)| (*k, v.clone()))
+            .collect::<Vec<_>>())
+    );
     let v = fetch_json(ctx, &url, crate::cache::TTL_METADATA).await?;
-    Ok(v.get("items").and_then(|x| x.as_array()).and_then(|a| a.first()).map(map_vol))
+    Ok(v.get("items")
+        .and_then(|x| x.as_array())
+        .and_then(|a| a.first())
+        .map(map_vol))
 }
 
 pub async fn search(ctx: &Ctx, text: &str) -> Result<Vec<Record>> {
@@ -64,7 +79,13 @@ pub async fn search(ctx: &Ctx, text: &str) -> Result<Vec<Record>> {
     if let Some(k) = ctx.keys.get("google_books") {
         pairs.push(("key", k.to_string()));
     }
-    let url = format!("{BASE}/volumes?{}", qs(&pairs.iter().map(|(k, v)| (*k, v.clone())).collect::<Vec<_>>()));
+    let url = format!(
+        "{BASE}/volumes?{}",
+        qs(&pairs
+            .iter()
+            .map(|(k, v)| (*k, v.clone()))
+            .collect::<Vec<_>>())
+    );
     let v = fetch_json(ctx, &url, crate::cache::TTL_METADATA).await?;
     Ok(v.get("items")
         .and_then(|x| x.as_array())
