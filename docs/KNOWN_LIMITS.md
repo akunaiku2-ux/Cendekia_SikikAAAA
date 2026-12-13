@@ -10,8 +10,12 @@
 - **Choropleth map is empty by default.** `tools/geo/build_geo.py` must be run once with a
   legally obtained geoBoundaries ADM2 file to produce `assets/geo/indonesia_adm2.cndm`
   (not committed: size + licensing). Until then `map_render` answers `available:false`.
-- **Static thesis index is empty until the first `index.yml` run.** `index_search`,
-  `novelty_check` (harvest half) and `gap_preview` degrade gracefully with `available:false`.
+- **The static index is thin, not empty.** `index-latest` ships ~20.6k Indonesian thesis
+  and article records, but they come from the two OAI-PMH endpoints that answer from
+  GitHub runners (DOAJ, Neliti). Indonesian campus repositories are unreachable from CI
+  (404, expired certificate, NXDOMAIN), so provincial coverage is uneven — `nasional`
+  dominates, and provinces with few records have genuinely few. Until a campus endpoint
+  becomes reachable, treat per-province counts as a floor, not a census.
 - **SINTA badges absent** — no reuse-permitting source found; `data/sinta_journals.json`
   ships empty (spec §5).
 - **Open peer review coverage is thin**: Crossref `peer-review` types and OpenReview are

@@ -41,9 +41,23 @@ Tag `v*` memicu `.github/workflows/release.yml` yang membuat GitHub Release.
 
 ## Indeks skripsi (F56)
 
-`.github/workflows/index.yml` berjalan mingguan: memanen OAI-PMH → `build-index` →
-mengunggah shard `*.db.zst` + `manifest.json` ke rilis bergulir `index-latest`. Aplikasi
-memeriksa `manifest.json`, mengunduh shard, memverifikasi sha256, lalu menukar atomik.
+`.github/workflows/index.yml` berjalan mingguan: memulihkan korpus yang sudah terkumpul →
+memanen OAI-PMH → `build-index` → mengunggah shard `*.db.zst` + `manifest.json` ke rilis
+bergulir `index-latest` → memverifikasi aset yang baru terbit.
+
+Rilis `index-latest` **sudah terisi** (20.601 catatan dalam 19 shard per provinsi, Desember
+2026). Aplikasi mengambil `manifest.json` lewat lapisan HTTP-nya sendiri (UA, cache, batas
+laju), mengunduh tiap shard di luar cache API, memverifikasi sha256, lalu menukar berkas
+secara atomik. `tools/index/verify_release.py` mengulang seluruh urutan itu terhadap aset
+yang benar-benar terbit, sehingga manifest yang menunjuk shard hilang/rusak ketahuan di CI.
+
+Korpus bersifat **akumulatif**: hasil panen disimpan sebagai aset rilis `index-corpus`, jadi
+satu repositori yang sedang mati tidak pernah mengecilkan indeks yang sudah bisa dicari.
+
+Endpoint yang benar-benar menjawab dari runner GitHub diukur oleh
+`tools/harvest/probe.py`: `doaj` dan `neliti`. Repositori kampus (uinsu, unimal, unsyiah)
+404/sertifikat kedaluwarsa/NXDOMAIN dari CI dan hanya dicatat di
+`data/oai_repositories.json`.
 
 ## Integrasi berkelanjutan
 
