@@ -21,6 +21,10 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
+# Politeness plus the reason the harvest works at all: repositories that answer a
+# browser-like client reject urllib's default `Python-urllib/3.x` with 403.
+UA = "Cendekia-harvest/1.0 (+https://github.com/akunaiku2-ux/Cendekia_SikikAAAA)"
+
 NS = {
     "oai": "http://www.openarchives.org/OAI/2.0/",
     "dc": "http://purl.org/dc/elements/1.1/",
@@ -94,7 +98,8 @@ def harvest_endpoint(name: str, endpoint: str, limit: int, delay: float):
             params = {"verb": "ListRecords", "resumptionToken": token}
         url = endpoint + ("&" if "?" in endpoint else "?") + urllib.parse.urlencode(params)
         try:
-            with urllib.request.urlopen(url, timeout=30) as resp:
+            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=30) as resp:
                 body = resp.read()
         except Exception as exc:  # noqa: BLE001 - network best effort
             print(f"[{name}] fetch failed: {exc}", file=sys.stderr)
@@ -162,7 +167,8 @@ def load_doaj_endpoints(limit: int = 40) -> list[tuple[str, str]]:
     """
     url = "https://doaj.org/api/search/journals/country%3AIndonesia?pageSize=100&page=1"
     try:
-        with urllib.request.urlopen(url, timeout=45) as resp:
+        req = urllib.request.Request(url, headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=45) as resp:
             text = resp.read().decode("utf-8", "replace")
     except Exception as exc:  # noqa: BLE001 - discovery is best effort
         print(f"[doaj] discovery failed: {exc}", file=sys.stderr)
