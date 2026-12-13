@@ -68,7 +68,12 @@ def main() -> int:
     count = 0
     collected: list[str] = []
     pending: tuple[str, str] | None = None
-    for raw in lines:
+    snippet_until = -1
+    for idx, raw in enumerate(lines):
+        if idx == snippet_until and raw.strip().startswith(("|", "=", "note:", "expected", "found", "help:")) and len(collected) < MAX_ANNOTATIONS:
+            collected[-1] += " | " + raw.strip()[:160]
+            snippet_until = idx + 1
+            continue
         m = kt.match(raw)
         if m and count < MAX_ANNOTATIONS:
             emit("error", m.group("msg"), m.group("file"), int(m.group("line")), "kotlin")
@@ -96,6 +101,7 @@ def main() -> int:
             emit("error" if sev == "error" else "warning", msg, m.group("file"), int(m.group("line")), "rust")
             if sev == "error":
                 collected.append(f"{m.group('file')}:{m.group('line')} {msg}")
+            snippet_until = idx + 1
             count += 1
             pending = None
             continue
