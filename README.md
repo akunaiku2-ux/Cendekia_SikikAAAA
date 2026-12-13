@@ -50,8 +50,8 @@ memeriksa `manifest.json`, mengunduh shard, memverifikasi sha256, lalu menukar a
 `.github/workflows/ci.yml` menjalankan tiga pekerjaan pada setiap dorongan ke `arena/**`:
 
 1. **Rust core** — `cargo build --workspace --all-targets`, `cargo fmt --check`
-   (otomatis memformat dan mengomit bila perlu), `clippy` dengan `-D clippy::correctness
-   -D clippy::suspicious`, lalu seluruh tes.
+   (otomatis memformat dan mengomit bila perlu), `clippy -D warnings` (nol peringatan,
+   gaya sekalipun), lalu seluruh tes.
 2. **PDFium (arm64)** — mengunduh `libpdfium.so` pra-bangun dari `pdfium-binaries`.
 3. **Android** — cdylib arm64 via NDK → `lintRelease` → `assembleRelease` (APK
    diunggah sebagai artefak).

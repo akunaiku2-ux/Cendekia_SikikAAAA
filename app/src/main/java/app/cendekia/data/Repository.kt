@@ -658,6 +658,9 @@ object Repository {
 
     suspend fun indexInfo(): Result<JSONObject> = call("index_info") { it }
 
+    /** Published manifest, fetched through the native HTTP layer (UA, cache, limits). */
+    suspend fun indexManifest(url: String = ""): Result<JSONObject> = call("index_manifest", JSONObject().put("url", url)) { it }
+
     suspend fun indexDownload(manifest: String): Result<JSONObject> = call("index_download", JSONObject().put("manifest", manifest)) { it }
 
     suspend fun indexRemove(): Result<Unit> = call("index_remove") { }

@@ -477,16 +477,14 @@ private fun IndexTab(nav: NavController) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedButton(onClick = {
                 scope.launch {
-                    // The manifest is published with the index-latest release.
-                    val manifest = "https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/download/index-latest/manifest.json"
-                    val text = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                        runCatching { java.net.URL(manifest).readText() }.getOrNull()
-                    }
-                    if (text == null) {
-                        error = "manifest"
-                        return@launch
-                    }
-                    Repository.indexDownload(text).onSuccess { info = it }.onFailure { error = it.message }
+                    // The manifest ships with the index-latest release; fetch it through
+                    // the native stack so the app's UA, cache and rate limits apply.
+                    Repository.indexManifest().onFailure { error = it.message }
+                        .onSuccess { m ->
+                            Repository.indexDownload(m.optString("manifest"))
+                                .onSuccess { info = it }
+                                .onFailure { error = it.message }
+                        }
                 }
             }) { Text(stringResource(R.string.index_download)) }
             OutlinedButton(onClick = {

@@ -11,6 +11,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -74,6 +75,13 @@ def all_dc(record, name: str) -> list[str]:
     return [el.text.strip() for el in record.findall(f"oai_dc:dc/dc:{name}", NS) if el.text and el.text.strip()]
 
 
+def record_digest(identifier: str, title: str) -> str:
+    """Stable 12-digit id. Python's hash() is salted per process, which would give a
+    harvested thesis a new id on every run and churn the shards needlessly."""
+    digest = hashlib.sha1((identifier + "\x00" + title).encode("utf-8")).hexdigest()
+    return str(int(digest[:15], 16) % (10 ** 12))
+
+
 def harvest_endpoint(name: str, endpoint: str, limit: int, delay: float):
     token = None
     yielded = 0
@@ -87,6 +95,7 @@ def harvest_endpoint(name: str, endpoint: str, limit: int, delay: float):
                 body = resp.read()
         except Exception as exc:  # noqa: BLE001 - network best effort
             print(f"[{name}] fetch failed: {exc}", file=sys.stderr)
+            # A dead or empty repository must not stop the remaining endpoints.
             return
         try:
             root = ET.fromstring(body)
@@ -120,7 +129,7 @@ def harvest_endpoint(name: str, endpoint: str, limit: int, delay: float):
                     doi = m2.group(0).rstrip(".")
                     break
             yield {
-                "record_id": f"{name}:{abs(hash(identifier + title)) % (10 ** 12)}",
+                "record_id": f"{name}:{record_digest(identifier, title)}",
                 "title": re.sub(r"\s+", " ", title),
                 "authors": creators,
                 "abstract_": re.sub(r"\s+", " ", first_dc(record, "description"))[:2000],
