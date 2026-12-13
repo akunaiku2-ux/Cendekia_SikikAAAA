@@ -220,7 +220,15 @@ def harvest_endpoint(name: str, endpoint: str, limit: int, delay: float):
             m = re.search(r"(19|20)\d{2}", date)
             if m:
                 year = m.group(0)
-            kind = "thesis" if re.search(r"skripsi|thesis|tesis|disertasi", (title + subjects).lower()) else "article"
+            # Being honest about what a row *is* matters: DOAJ's OAI layer serves journal
+            # records, and calling those "article" would overstate the index.
+            haystack = (title + " " + subjects).lower()
+            if re.search(r"skripsi|thesis|tesis|disertasi|disertasi|tugas akhir", haystack):
+                kind = "thesis"
+            elif re.search(r"\bjournal\b|\bjurnal\b", haystack) or first_dc(record, "type").lower() == "journal":
+                kind = "journal"
+            else:
+                kind = "article"
             url = ""
             for ident in all_dc(record, "identifier"):
                 if ident.startswith("http"):
