@@ -43,7 +43,7 @@ jobs:
           export CC_aarch64_linux_android="${NDK_HOME}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang"
           export AR_aarch64_linux_android="${NDK_HOME}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar"
           cargo build -p cendekia-ffi --release --target aarch64-linux-android
-          cp target/aarch64-linux-android/release/libcendekia_ffi.so app/src/main/jniLibs/arm64-v8a/libcendekia.so
+          cp target/aarch64-linux-android/release/libcendekia.so app/src/main/jniLibs/arm64-v8a/libcendekia.so
       - name: Sign + assemble
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
