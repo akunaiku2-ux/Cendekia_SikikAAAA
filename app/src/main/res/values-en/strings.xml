@@ -196,7 +196,7 @@
     <string name="tool_novelty_hint">Enter your planned thesis/article title.</string>
     <string name="tool_diversity">Citation diversity audit</string>
     <string name="tool_journal">Journal check</string>
-    <string name="tool_journal_hint">Enter ISSN or journal name.</string>
+    <string name="tool_journal_hint">Check journal suitability: ISSN, DOAJ and quality indicators.</string>
     <string name="tool_sinta_missing">SINTA data unavailable (no public API)</string>
     <string name="tool_proxy">Campus proxy</string>
     <string name="tool_proxy_hint">Paste your library proxy URL, use {url} as placeholder.</string>
@@ -531,8 +531,6 @@
     <string name="opps_search">Search scholarships, conferences…</string>
 
     <!-- Quality tools -->
-    <string name="tool_journal">Journal</string>
-    <string name="tool_journal_hint">Check journal suitability: ISSN, DOAJ and quality indicators.</string>
     <string name="tool_stats_summary">%1$d reported · %2$d inconsistent · %3$d decision errors</string>
     <string name="tool_no_findings">No reportable p-values found.</string>
     <string name="tool_grim_summary">%1$d values impossible under GRIM</string>
@@ -540,7 +538,6 @@
 
     <!-- Saved searches -->
     <string name="search_save_new">Save this search</string>
-    <string name="search_save_name">Search name</string>
     <string name="search_alert_hours">Alert every (hours)</string>
     <!-- Notification plurals -->
     <plurals name="alert_new_count">
