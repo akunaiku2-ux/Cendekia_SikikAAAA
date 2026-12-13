@@ -78,8 +78,7 @@ pub fn email_template(
 
 /// Characters escaped inside a `{url}` slot. Every URL delimiter is encoded so the
 /// proxied target cannot break out of the query parameter; only `.` stays readable.
-const PROXY_ENCODE: &percent_encoding::AsciiSet =
-    &percent_encoding::NON_ALPHANUMERIC.remove(b'.');
+const PROXY_ENCODE: &percent_encoding::AsciiSet = &percent_encoding::NON_ALPHANUMERIC.remove(b'.');
 
 /// Apply an institutional EZproxy-style prefix (F10b).
 ///
