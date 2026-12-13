@@ -1,0 +1,46 @@
+name: Index (weekly)
+
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Harvest OAI-PMH metadata (incremental)
+        run: |
+          set -euo pipefail
+          mkdir -p data
+          python3 tools/harvest/harvest.py --out data/theses.jsonl --limit 20000
+          wc -l data/theses.jsonl
+
+      - name: Build shards
+        run: |
+          set -euo pipefail
+          cargo run --release -p cendekia-index-tool --bin build-index -- \
+            --input data/theses.jsonl --out build/index --shard-provinces --tag index-latest
+          ls -la build/index | head -30
+
+      - name: Publish to index-latest release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release view index-latest >/dev/null 2>&1 || \
+            gh release create index-latest --title "Static thesis index" \
+              --notes "Weekly OAI-PMH harvest (F56). Shards are zstd-compressed SQLite FTS5 databases; the app verifies sha256 from manifest.json."
+          # publish manifest last so clients never see a manifest referencing missing shards
+          find build/index -name '*.db.zst' -print0 | xargs -0 gh release upload index-latest --clobber
+          gh release upload index-latest build/index/manifest.json --clobber
+          gh release create "index-$(date -u +%Y%m%d)" --title "Index snapshot $(date -u +%F)" --notes "Dated archive of the weekly index." 2>/dev/null || true
+          find build/index -name '*.db.zst' -print0 | xargs -0 gh release upload "index-$(date -u +%Y%m%d)" --clobber
+          gh release upload "index-$(date -u +%Y%m%d)" build/index/manifest.json --clobber

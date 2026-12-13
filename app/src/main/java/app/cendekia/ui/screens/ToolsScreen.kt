@@ -1,0 +1,482 @@
+@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
+@file:Suppress("Deprecation", "UnusedImport")
+
+package app.cendekia.ui.screens
+
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.Preview
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import androidx.navigation.NavController
+import app.cendekia.AppViewModel
+import app.cendekia.R
+import app.cendekia.data.Repository
+import app.cendekia.ui.Routes
+import app.cendekia.ui.components.CendekiaTopBar
+import app.cendekia.ui.components.EmptyState
+import app.cendekia.ui.components.ErrorText
+import app.cendekia.ui.components.SectionTitle
+import app.cendekia.ui.components.snackbar
+import com.google.mlkit.vision.barcode.BarcodeScanning
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import java.util.concurrent.Executors
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+
+private val toolTabs = listOf(
+    R.string.tool_scan,
+    R.string.tool_quality,
+    R.string.tool_alerts,
+    R.string.tool_opps,
+    R.string.tool_storage,
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ToolsScreen(nav: NavController, vm: AppViewModel) {
+    var tab by remember { mutableStateOf(0) }
+    Scaffold(
+        topBar = {
+            CendekiaTopBar(
+                stringResource(R.string.tools_title),
+                vm.settings.value,
+                onSettings = { nav.navigate(Routes.SETTINGS) },
+            )
+        },
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            androidx.compose.material3.ScrollableTabRow(selectedTabIndex = tab) {
+                toolTabs.forEachIndexed { index, res ->
+                    androidx.compose.material3.Tab(selected = tab == index, onClick = { tab = index }, text = { Text(stringResource(res), maxLines = 1) })
+                }
+            }
+            when (tab) {
+                0 -> ScanTab()
+                1 -> QualityTab()
+                2 -> AlertsTab()
+                3 -> OpportunitiesScreen(nav, embedded = true)
+                else -> StorageTab()
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScanTab() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var mode by remember { mutableStateOf("text") }
+    var hasPermission by remember {
+        mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        hasPermission = granted
+    }
+    var result by remember { mutableStateOf("") }
+    var scanKind by remember { mutableStateOf("") }
+    var translation by remember { mutableStateOf("") }
+    var translateOn by remember { mutableStateOf(false) }
+    val recognizer = remember { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
+    val barcodeScanner = remember { BarcodeScanning.getClient() }
+    val executor = remember { Executors.newSingleThreadExecutor() }
+    var provider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            provider?.unbindAll()
+            executor.shutdown()
+        }
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilterChip(selected = mode == "text", onClick = { mode = "text" }, label = { Text(stringResource(R.string.tool_scan_text)) })
+            FilterChip(selected = mode == "qr", onClick = { mode = "qr" }, label = { Text(stringResource(R.string.tool_scan_qr)) })
+            FilterChip(selected = translateOn, onClick = { translateOn = !translateOn }, label = { Text(stringResource(R.string.tool_scan_translate)) })
+        }
+        if (!hasPermission) {
+            Button(onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }) {
+                Text(stringResource(R.string.tool_scan_permission))
+            }
+        } else {
+            Box(Modifier.fillMaxWidth().height(320.dp).padding(vertical = 8.dp)) {
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { ctx ->
+                        val previewView = PreviewView(ctx)
+                        val cameraProviderFuture = ProcessCameraProvider.getInstance(ctx)
+                        cameraProviderFuture.addListener({
+                            val cameraProvider = cameraProviderFuture.get()
+                            provider = cameraProvider
+                            val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
+                            val analysis = ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
+                            analysis.setAnalyzer(executor) { imageProxy ->
+                                val mediaImage = imageProxy.image
+                                if (mediaImage == null) {
+                                    imageProxy.close()
+                                    return@setAnalyzer
+                                }
+                                val image = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
+                                if (mode == "qr") {
+                                    barcodeScanner.process(image)
+                                        .addOnSuccessListener { barcodes ->
+                                            barcodes.firstOrNull()?.rawValue?.let { value ->
+                                                result = value
+                                                scanKind = "qr"
+                                                scope.launch {
+                                                    // QR may be a DOI/URL: resolve through lookup when possible.
+                                                    Repository.lookup(value).onSuccess { rec ->
+                                                        if (rec != null) {
+                                                            Repository.libraryAdd(rec.id)
+                                                            snackbar(scope, snackbarHostState, rec.title)
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        .addOnCompleteListener { imageProxy.close() }
+                                } else {
+                                    recognizer.process(image)
+                                        .addOnSuccessListener { text ->
+                                            val content = text.text.trim()
+                                            if (content.length > 20) {
+                                                result = content
+                                                scanKind = "text"
+                                            }
+                                        }
+                                        .addOnCompleteListener { imageProxy.close() }
+                                }
+                            }
+                            runCatching {
+                                cameraProvider.unbindAll()
+                                cameraProvider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
+                            }
+                        }, ContextCompat.getMainExecutor(ctx))
+                        previewView
+                    },
+                )
+            }
+        }
+        if (result.isNotBlank()) {
+            Text(stringResource(R.string.tool_scan_result), style = MaterialTheme.typography.titleMedium)
+            OutlinedTextField(result, { result = it }, modifier = Modifier.fillMaxWidth(), minLines = 4)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Button(onClick = {
+                    scope.launch {
+                        Repository.createNote("scan", result).onSuccess {
+                            snackbar(scope, snackbarHostState, "note")
+                        }
+                    }
+                }) { Text(stringResource(R.string.tool_scan_to_note)) }
+                OutlinedButton(onClick = {
+                    scope.launch {
+                        Repository.statcheck(result).onSuccess { check ->
+                            result = result + "\n\n---\n" + check.toString(2)
+                        }
+                    }
+                }) { Text(stringResource(R.string.tool_quality_statcheck)) }
+            }
+            if (translateOn) {
+                OutlinedButton(onClick = {
+                    scope.launch { translation = translateText(context, result) }
+                }) { Text(stringResource(R.string.tool_scan_translate)) }
+                if (translation.isNotBlank()) Text(translation, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+private suspend fun translateText(context: android.content.Context, text: String): String {
+    val recognizer = com.google.mlkit.nl.languageid.LanguageIdentification.getClient()
+    val identifier = kotlinx.coroutines.suspendCancellableCoroutine<String?> { cont ->
+        recognizer.identifyLanguage(text)
+            .addOnSuccessListener { cont.resumeWith(Result.success(it)) }
+            .addOnFailureListener { cont.resumeWith(Result.success(null)) }
+    }
+    val source = identifier ?: "en"
+    val target = if (source == "id") "en" else "id"
+    val options = com.google.mlkit.nl.translate.TranslatorOptions.Builder()
+        .setSourceLanguage(source)
+        .setTargetLanguage(target)
+        .build()
+    val translator = com.google.mlkit.nl.translate.Translation.getClient(options)
+    translator.downloadModelIfNeeded()
+    val translated = kotlinx.coroutines.suspendCancellableCoroutine<String?> { cont ->
+        translator.translate(text)
+            .addOnSuccessListener { cont.resumeWith(Result.success(it)) }
+            .addOnFailureListener { cont.resumeWith(Result.success(null)) }
+    }
+    translator.close()
+    return translated ?: text
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun QualityTab() {
+    val scope = rememberCoroutineScope()
+    var text by remember { mutableStateOf("") }
+    var paraphrase by remember { mutableStateOf("") }
+    var title by remember { mutableStateOf("") }
+    var statResult by remember { mutableStateOf<JSONObject?>(null) }
+    var grimResult by remember { mutableStateOf<JSONObject?>(null) }
+    var overlap by remember { mutableStateOf<app.cendekia.data.OverlapResult?>(null) }
+    var novelty by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
+    var journalQuery by remember { mutableStateOf("") }
+    var isIssn by remember { mutableStateOf(false) }
+    var journal by remember { mutableStateOf<JSONObject?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+        OutlinedTextField(text, { text = it }, label = { Text(stringResource(R.string.tool_quality_text)) }, modifier = Modifier.fillMaxWidth(), minLines = 4)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Button(onClick = {
+                scope.launch { Repository.statcheck(text).onSuccess { statResult = it }.onFailure { error = it.message } }
+            }) { Text(stringResource(R.string.tool_quality_statcheck)) }
+            OutlinedButton(onClick = {
+                scope.launch { Repository.grim(text).onSuccess { grimResult = it }.onFailure { error = it.message } }
+            }) { Text(stringResource(R.string.tool_quality_grim)) }
+        }
+        statResult?.let { r ->
+            SectionTitle(stringResource(R.string.tool_quality_statcheck))
+            Text(
+                stringResource(R.string.tool_stats_summary, r.optInt("checked"), r.optInt("inconsistencies"), r.optInt("decision_errors")),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            objsOf(r, "findings").take(8).forEach { f ->
+                Text(
+                    "• ${f.optString("reported_p")} → ${"%.4f".format(f.optDouble("computed_p"))}" + (if (f.optBoolean("decision_error")) " ⚠" else ""),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            if (r.optInt("checked") == 0) {
+                Text(stringResource(R.string.tool_no_findings), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+            }
+        }
+        grimResult?.let { r ->
+            SectionTitle(stringResource(R.string.tool_quality_grim))
+            Text(stringResource(R.string.tool_grim_summary, r.optInt("inconsistent")), style = MaterialTheme.typography.bodyMedium)
+            objsOf(r, "items").take(8).forEach { i ->
+                Text(
+                    "• mean ${i.optDouble("mean")}, n ${i.optInt("n")} · " + (if (i.optBoolean("possible")) "OK" else "GRIM-inconsistent"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (i.optBoolean("possible")) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+
+        SectionTitle(stringResource(R.string.tool_quality_overlap))
+        OutlinedTextField(paraphrase, { paraphrase = it }, label = { Text(stringResource(R.string.tool_quality_paraphrase)) }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+        OutlinedButton(onClick = {
+            scope.launch { Repository.overlap(text, paraphrase).onSuccess { overlap = it }.onFailure { error = it.message } }
+        }) { Text(stringResource(R.string.tool_quality_overlap)) }
+        overlap?.let { o ->
+            Text(
+                stringResource(R.string.tool_overlap_values, o.containment * 100, o.jaccard * 100),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            if (o.longestShared.isNotBlank()) {
+                Text("“" + o.longestShared.take(200) + "”", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+            }
+        }
+
+        SectionTitle(stringResource(R.string.tool_quality_novelty))
+        OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.tool_quality_title)) }, modifier = Modifier.fillMaxWidth())
+        OutlinedButton(onClick = {
+            scope.launch { Repository.novelty(title).onSuccess { novelty = it }.onFailure { error = it.message } }
+        }) { Text(stringResource(R.string.tool_quality_novelty)) }
+        novelty.take(8).forEach { c ->
+            Text(
+                "• ${"%.0f".format(c.optDouble("similarity", 0.0) * 100)}% · ${c.optString("title")}",
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 2,
+            )
+        }
+
+        SectionTitle(stringResource(R.string.tool_journal))
+        Text(stringResource(R.string.tool_journal_hint), style = MaterialTheme.typography.bodySmall)
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            OutlinedTextField(journalQuery, { journalQuery = it }, label = { Text(stringResource(R.string.tool_journal_query)) }, modifier = Modifier.weight(1f), singleLine = true)
+            TextButton(onClick = { isIssn = !isIssn }) { Text(if (isIssn) "ISSN" else stringResource(R.string.tool_journal_name)) }
+        }
+        OutlinedButton(onClick = {
+            scope.launch { Repository.journal(journalQuery, isIssn).onSuccess { journal = it }.onFailure { error = it.message } }
+        }) { Text(stringResource(R.string.tool_journal_query)) }
+        journal?.let { r ->
+            Text(r.optString("query").ifBlank { journalQuery }, style = MaterialTheme.typography.titleMedium)
+            val indicators = objsOf(r, "indicators")
+            if (indicators.isEmpty()) Text(stringResource(R.string.common_none), style = MaterialTheme.typography.bodySmall)
+            indicators.forEach { ind ->
+                val status = ind.optString("status")
+                val color = when (status) {
+                    "positive" -> MaterialTheme.colorScheme.secondary
+                    "negative" -> MaterialTheme.colorScheme.error
+                    else -> MaterialTheme.colorScheme.outline
+                }
+                Text(
+                    "• ${ind.optString("id")}: ${ind.optString("detail")}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = color,
+                )
+            }
+            if (r.optString("checklist_url").isNotBlank()) {
+                Text(r.optString("checklist_url"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+            }
+        }
+        error?.let { ErrorText(it) }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+private fun objsOf(o: JSONObject, key: String): List<JSONObject> {
+    val arr = o.optJSONArray(key) ?: return emptyList()
+    return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+}
+
+@Composable
+private fun AlertsTab() {
+    val scope = rememberCoroutineScope()
+    var alerts by remember { mutableStateOf<List<app.cendekia.data.Alert>>(emptyList()) }
+    var error by remember { mutableStateOf<String?>(null) }
+    fun refresh() {
+        scope.launch { Repository.alerts().onSuccess { alerts = it } }
+    }
+    LaunchedEffect(Unit) { refresh() }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Button(onClick = {
+                scope.launch {
+                    Repository.checkAlerts().onSuccess { refresh() }.onFailure { error = it.message }
+                }
+            }) { Text(stringResource(R.string.tool_alerts_check)) }
+            OutlinedButton(onClick = { refresh() }) { Text(stringResource(R.string.common_refresh)) }
+        }
+        error?.let { ErrorText(it) }
+        if (alerts.isEmpty()) EmptyState(stringResource(R.string.tool_alerts_empty))
+        alerts.forEach { alert ->
+            androidx.compose.material3.Surface(
+                tonalElevation = 1.dp,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                onClick = { scope.launch { Repository.alertRead(alert.id) } },
+            ) {
+                Column(Modifier.padding(12.dp)) {
+                    Text(alert.title, style = MaterialTheme.typography.titleMedium)
+                    Text(alert.body, style = MaterialTheme.typography.bodySmall, maxLines = 3)
+                    Text(alert.kind, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                }
+            }
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun StorageTab() {
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    var cache by remember { mutableStateOf<Pair<Long, Long>?>(null) }
+    var night by remember { mutableStateOf<JSONObject?>(null) }
+    var start by remember { mutableStateOf("23:00") }
+    var end by remember { mutableStateOf("06:00") }
+    var queue by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
+    LaunchedEffect(Unit) {
+        Repository.cacheStats().onSuccess { cache = it }
+        Repository.nightWindow().onSuccess {
+            night = it
+            start = it.optString("start", "23:00")
+            end = it.optString("end", "06:00")
+        }
+        Repository.queueItems().onSuccess { queue = it }
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+        SectionTitle(stringResource(R.string.tool_storage_cache))
+        cache?.let { (bytes, entries) ->
+            Text(stringResource(R.string.tool_cache_bytes, bytes / 1024) + " · $entries", style = MaterialTheme.typography.bodyMedium)
+        }
+        OutlinedButton(onClick = {
+            scope.launch { Repository.clearCache().onSuccess { Repository.cacheStats().onSuccess { cache = it } } }
+        }) { Text(stringResource(R.string.tool_storage_clear)) }
+
+        SectionTitle(stringResource(R.string.tool_night))
+        Text(stringResource(R.string.tool_night_hint), style = MaterialTheme.typography.bodySmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedTextField(start, { start = it }, label = { Text(stringResource(R.string.tool_night_start)) }, modifier = Modifier.weight(1f), singleLine = true)
+            OutlinedTextField(end, { end = it }, label = { Text(stringResource(R.string.tool_night_end)) }, modifier = Modifier.weight(1f), singleLine = true)
+        }
+        Button(onClick = {
+            scope.launch {
+                Repository.setNightWindow(start, end, wifi = true, charging = false).onSuccess {
+                    snackbar(scope, snackbarHostState, start)
+                }
+            }
+        }) { Text(stringResource(R.string.common_save)) }
+
+        SectionTitle(stringResource(R.string.tool_queue))
+        queue.take(20).forEach { item ->
+            Text("${item.optString("status")} · ${item.optString("url").take(60)}", style = MaterialTheme.typography.bodySmall)
+        }
+        if (queue.isEmpty()) EmptyState(stringResource(R.string.tool_queue_empty))
+        Button(onClick = {
+            scope.launch {
+                Repository.runQueue().onSuccess { result ->
+                    snackbar(scope, snackbarHostState, result.toString())
+                    Repository.queueItems().onSuccess { queue = it }
+                }
+            }
+        }) { Text(stringResource(R.string.tool_queue_run)) }
+        Spacer(Modifier.height(24.dp))
+    }
+}

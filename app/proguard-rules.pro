@@ -1,0 +1,5 @@
+-keep class app.cendekia.native.Core { *; }
+-keepclasseswithmembernames class * { native <methods>; }
+-keep class com.sun.jna.** { *; }
+-keepclassmembers class * { @com.google.gson.annotations.SerializedName <fields>; }
+-dontwarn org.slf4j.**

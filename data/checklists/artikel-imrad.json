@@ -1,0 +1,15 @@
+{
+  "slug": "artikel-imrad",
+  "title": "Artikel jurnal (IMRaD)",
+  "note": "Umum; sesuaikan dengan pedoman kampus/jurnal Anda.",
+  "items": [
+    "Abstrak terstruktur",
+    "Pendahuluan: celah dan tujuan",
+    "Metode: cukup detail untuk replikasi",
+    "Hasil tanpa interpretasi berlebih",
+    "Pembahasan: bukti, perbandingan, keterbatasan",
+    "Kesimpulan dan kontribusi",
+    "Pernyataan pendanaan, konflik kepentingan, ketersediaan data",
+    "Referensi sesuai gaya jurnal"
+  ]
+}
