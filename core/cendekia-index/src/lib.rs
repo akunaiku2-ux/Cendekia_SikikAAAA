@@ -147,7 +147,7 @@ fn search_like(
     limit: usize,
     province: Option<&str>,
 ) -> Vec<ThesisHit> {
-    let pattern = format!("%{}%", needle.replace('%', "").replace('_', ""));
+    let pattern = format!("%{}%", needle.replace(['%', '_'], ""));
     let mut out = Vec::new();
     for shard in shards {
         let Ok(conn) = open_shard(shard) else {
@@ -210,7 +210,7 @@ fn search_shards(
         let mut sql = String::from(
             "SELECT record_id, title, authors, year, repository, province, kind, url, doi, bm25(thesis_fts) FROM thesis_fts WHERE thesis_fts MATCH ?1",
         );
-        let mut args: Vec<Box<dyn rusqlite::ToSql>> = vec![Box::new(fts_query.clone())];
+        let mut args: Vec<Box<dyn rusqlite::ToSql>> = vec![Box::new(fts_query.to_string())];
         if let Some(p) = province {
             sql.push_str(&format!(" AND province = ?{}", args.len() + 1));
             args.push(Box::new(p.to_string()));
