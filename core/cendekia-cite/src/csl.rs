@@ -4,7 +4,7 @@
 //! the closest supported style — documented in KNOWN_LIMITS. Field mapping is explicit;
 //! missing data renders the standard placeholder rather than an invented value.
 
-use cendekia_sources::model::{Kind, Record};
+use cendekia_sources::model::Record;
 
 pub const BUILTIN_STYLES: &[(&str, &str)] = &[
     ("apa", "APA 7th edition"),

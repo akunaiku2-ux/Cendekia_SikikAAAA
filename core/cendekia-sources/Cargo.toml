@@ -3,6 +3,7 @@ name = "cendekia-sources"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+rust-version.workspace = true
 description = "Provider trait, HTTP client with cache/rate-limit/circuit-breaker, and every federated source of Cendekia."
 
 [dependencies]
@@ -11,18 +12,13 @@ serde.workspace = true
 serde_json.workspace = true
 quick-xml.workspace = true
 async-trait.workspace = true
-thiserror.workspace = true
 url.workspace = true
-time.workspace = true
 sha2.workspace = true
 unicode-normalization.workspace = true
 whatlang.workspace = true
-tracing.workspace = true
 rusqlite.workspace = true
 reqwest.workspace = true
 tokio.workspace = true
-rand.workspace = true
-flate2.workspace = true
 percent-encoding.workspace = true
 futures.workspace = true
 

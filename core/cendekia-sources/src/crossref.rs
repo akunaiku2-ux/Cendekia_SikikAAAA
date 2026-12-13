@@ -4,7 +4,7 @@
 use async_trait::async_trait;
 use serde_json::Value;
 
-use crate::ctx::{fetch_json, json_get, json_str, qs, Ctx};
+use crate::ctx::{fetch_json, json_get, qs, Ctx};
 use crate::error::{Error, Result};
 use crate::model::{Author, Kind, OaLocation, OaStatus, Record};
 use crate::provider::{Cap, Caps, Ident, Provider, Query, ASSORTED};

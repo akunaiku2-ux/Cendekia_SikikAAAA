@@ -5,7 +5,7 @@
 use cendekia_sources::model::Record;
 use serde::{Deserialize, Serialize};
 
-use crate::docx::{paragraphs, DocParagraph};
+use crate::docx::DocParagraph;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct CitationReport {

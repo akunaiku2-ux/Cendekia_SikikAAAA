@@ -3,14 +3,13 @@ name = "cendekia-data"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+rust-version.workspace = true
 description = "Unified data search (BPS/World Bank/CKAN), CSV analysis, statistics, sample-size and power, choropleth map data."
 
 [dependencies]
-cendekia-sources.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 csv.workspace = true
 statrs.workspace = true
-zip.workspace = true
 quick-xml.workspace = true
 thiserror.workspace = true

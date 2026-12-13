@@ -101,7 +101,7 @@ pub struct ResolveInput<'a> {
 
 pub fn resolve(input: ResolveInput<'_>) -> AccessOutcome {
     let mut out = AccessOutcome::default();
-    let mut add = |url: String, version: String, license: Option<String>, via: &str, out: &mut AccessOutcome| {
+    let add = |url: String, version: String, license: Option<String>, via: &str, out: &mut AccessOutcome| {
         if url.is_empty() {
             return;
         }

@@ -3,6 +3,7 @@ name = "cendekia-lib"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+rust-version.workspace = true
 description = "Personal library, collections, notes (Zettelkasten), highlights, flashcards (SM-2), matrix, thesis tracker, checklists."
 
 [dependencies]
@@ -10,10 +11,12 @@ rusqlite.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 cendekia-sources.workspace = true
-cendekia-store.workspace = true
 cendekia-cite.workspace = true
 zstd.workspace = true
 thiserror.workspace = true
 zip.workspace = true
 sha2.workspace = true
 strsim.workspace = true
+
+[dev-dependencies]
+cendekia-store.workspace = true

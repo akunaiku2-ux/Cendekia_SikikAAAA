@@ -3,6 +3,7 @@ name = "cendekia-ffi"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+rust-version.workspace = true
 description = "JNI bridge: one dispatcher, JSON in / JSON out. The only crate the app links."
 
 [lib]

@@ -3,6 +3,7 @@ name = "cendekia-access"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+rust-version.workspace = true
 description = "Legal access resolver (F10), link saver (F11), license mapping (F12)."
 
 [dependencies]

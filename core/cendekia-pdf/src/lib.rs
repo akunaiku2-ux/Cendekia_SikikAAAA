@@ -110,7 +110,7 @@ impl PdfEngine {
         let mut chunks = Vec::new();
         for ch in text.chars().iter() {
             let s = ch.unicode_string().unwrap_or_default();
-            let bounds = ch.bounds();
+            let bounds = ch.loose_bounds();
             let (l, b, r, t) = match bounds {
                 Ok(rect) => (rect.left().value, rect.bottom().value, rect.right().value, rect.top().value),
                 Err(_) => (0.0, 0.0, 0.0, 0.0),
@@ -161,7 +161,7 @@ fn collect_outline(node: &PdfBookmark, out: &mut Vec<OutlineNode>, depth: u8) {
     if depth > 6 {
         return;
     }
-    for child in node.children().iter() {
+    for child in node.iter_direct_children() {
         let title = child.title().unwrap_or_default();
         let page = child.destination().and_then(|d| d.page_index().ok()).map(|p| p.clamp(0, u16::MAX as i32) as u16);
         out.push(OutlineNode { title, page, depth });

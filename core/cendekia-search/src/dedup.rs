@@ -132,7 +132,7 @@ pub fn deduplicate(records: Vec<Record>) -> DedupResult {
     let mut groups: Vec<Vec<Record>> = Vec::new();
     let mut weak_pending: Vec<usize> = Vec::new();
 
-    for mut r in records {
+    for r in records {
         let keys = strong_keys(&r);
         let mut placed = None;
         for k in &keys {

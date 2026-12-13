@@ -87,7 +87,7 @@ pub fn paragraphs(xml: &str) -> Vec<DocParagraph> {
             }
             Ok(quick_xml::events::Event::Eof) => break,
             Ok(_) => {}
-            Err(e) => {
+            Err(_) => {
                 return Vec::new();
             }
         }
