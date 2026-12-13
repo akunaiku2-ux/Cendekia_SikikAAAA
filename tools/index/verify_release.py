@@ -115,6 +115,14 @@ def main() -> int:
                 failures += 1
             else:
                 print(f"ok   {name}: {total} rows, sha256 ok, searchable")
+                # Sample real rows so a shard full of empty titles is visible in the
+                # build report, not discovered by a user.
+                sample = conn.execute(
+                    "SELECT title, province, year FROM thesis_fts "
+                    "WHERE length(title) > 20 ORDER BY record_id LIMIT 2"
+                ).fetchall()
+                for title, province, year in sample:
+                    print(f"     sample: {title[:70]} [{province or '-'} {year or '-'}]")
         except sqlite3.Error as exc:
             print(f"FAIL {name}: sqlite: {exc}")
             failures += 1
