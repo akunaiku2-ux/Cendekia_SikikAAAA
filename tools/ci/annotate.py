@@ -16,7 +16,7 @@ import subprocess
 import sys
 
 MAX_ANNOTATIONS = 60
-MAX_MSG = 900
+MAX_MSG = 6000
 
 
 ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
@@ -66,35 +66,48 @@ def main() -> int:
     gj = re.compile(r"^(?P<file>[^\s:]+\.kt):(?P<line>\d+):(?P<col>\d+) error: (?P<msg>.*)$")
 
     count = 0
+    collected: list[str] = []
     pending: tuple[str, str] | None = None
     for raw in lines:
         m = kt.match(raw)
         if m and count < MAX_ANNOTATIONS:
             emit("error", m.group("msg"), m.group("file"), int(m.group("line")), "kotlin")
+            collected.append(f"{m.group('file')}:{m.group('line')} {m.group('msg')}")
             count += 1
             continue
         m = gj.match(raw)
         if m and count < MAX_ANNOTATIONS:
             emit("error", m.group("msg"), m.group("file"), int(m.group("line")), "kotlin")
+            collected.append(f"{m.group('file')}:{m.group('line')} {m.group('msg')}")
             count += 1
             continue
         m = diag.match(raw)
         if m:
             pending = (m.group("sev"), m.group("msg"))
             continue
+        if raw.startswith("error:") and count < MAX_ANNOTATIONS:
+            msg = raw[len("error:"):].strip()
+            collected.append(f"(no location) {msg}")
+            count += 1
+            continue
         m = loc.match(raw)
         if m and pending and count < MAX_ANNOTATIONS:
             sev, msg = pending
             emit("error" if sev == "error" else "warning", msg, m.group("file"), int(m.group("line")), "rust")
+            if sev == "error":
+                collected.append(f"{m.group('file')}:{m.group('line')} {msg}")
             count += 1
             pending = None
             continue
 
     if count == 0:
-        tail = "\n".join(lines[-40:])
+        tail = "\n".join(lines[-30:])
         emit("error", f"`{' '.join(argv)}` failed (exit {proc.returncode}); no parseable diagnostics. Tail:\n{tail}", title="command failed")
     else:
-        emit("error", f"`{' '.join(argv)}` failed with {count} annotated diagnostic(s).", title="summary")
+        # GitHub drops many annotations silently; also post one compact digest so
+        # every diagnostic reaches the developer even in this blocked-log sandbox.
+        digest = "\n".join(collected[:40])
+        emit("error", f"`{' '.join(argv)}` failed (exit {proc.returncode}); {count} diagnostic(s):\n{digest}", title="diagnostics digest")
     return proc.returncode
 
 

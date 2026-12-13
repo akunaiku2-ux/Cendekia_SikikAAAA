@@ -271,7 +271,7 @@ mod tests {
     fn numeric_citations_parse() {
         let paras = vec![p("Hasil [1,3] dan [2-4] konsisten.", "")];
         let (_, nums, numeric_style, _) = extract_citations(&paras);
-        assert!(numeric_style);
+        assert!(numeric_style, "numeric style detected");
         assert!(nums.contains(&"3".to_string()));
         assert!(nums.contains(&"4".to_string()));
     }
