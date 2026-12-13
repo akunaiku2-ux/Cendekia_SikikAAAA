@@ -38,8 +38,8 @@ pub fn parse_feed(xml: &[u8]) -> Result<Feed> {
         match reader.read_event_into(&mut buf) {
             Ok(quick_xml::events::Event::Start(e)) => {
                 let name = e.name().as_ref().to_vec();
-                scope.push(name.clone());
                 let local = local_name(&name);
+                scope.push(name.clone());
                 match local.as_str() {
                     "item" | "entry" => {
                         in_item = true;

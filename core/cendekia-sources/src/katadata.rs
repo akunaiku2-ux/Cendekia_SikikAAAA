@@ -31,7 +31,7 @@ impl Provider for Katadata {
         for portal in PORTALS {
             let url = format!(
                 "{portal}/api/3/action/package_search?q={}&rows={}",
-                percent_encoding::utf8_encode_str(&q.full_text()),
+                percent_encoding::utf8_percent_encode(&q.full_text(), percent_encoding::NON_ALPHANUMERIC),
                 10
             );
             if let Ok(v) = crate::ctx::fetch_json(ctx, &url, crate::cache::TTL_STATS).await {

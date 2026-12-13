@@ -322,7 +322,8 @@ pub async fn identify(ctx: &Ctx, base: &str) -> Result<(String, Vec<String>)> {
     let xml = String::from_utf8_lossy(&bytes);
     let repo_name = between(&xml, "<repositoryName>", "</repositoryName>").unwrap_or_default();
     let mut prefixes = Vec::new();
-    let mut rest = xml.as_str();
+    let mut rest: &str = &xml;
+
     while let Some(i) = rest.find("<metadataPrefix>") {
         rest = &rest[i + 16..];
         if let Some(j) = rest.find("</metadataPrefix>") {
@@ -378,7 +379,7 @@ pub async fn harvest_search(ctx: &Ctx, provider: &str, base: &str, text: &str, l
                     score += 1;
                 }
             }
-            if score >= terms.len().max(1) {
+            if score >= terms.len().max(1) as i32 {
                 r.provenance[0].provider = provider.to_string();
                 Some((score, r))
             } else {

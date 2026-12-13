@@ -1,7 +1,6 @@
 //! World Bank Indicators API v2. Free, no key. Used by F08/F21/F49.
 
 use async_trait::async_trait;
-use serde_json::Value;
 
 use crate::ctx::{fetch_json, Ctx};
 use crate::error::Result;

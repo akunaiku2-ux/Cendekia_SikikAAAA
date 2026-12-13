@@ -1,7 +1,6 @@
 //! Context handed to every provider: shared client, cache, limiter, user keys,
 //! polite-pool email, and quota-saving policy.
 
-use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use crate::cache::HttpCache;

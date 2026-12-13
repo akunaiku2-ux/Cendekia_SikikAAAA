@@ -18,7 +18,7 @@ pub struct Jdih;
 pub fn search_link(text: &str) -> String {
     format!(
         "{NATIONAL}/pencarian?q={}",
-        percent_encoding::utf8_encode_str(text)
+        percent_encoding::utf8_percent_encode(text, percent_encoding::NON_ALPHANUMERIC)
     )
 }
 

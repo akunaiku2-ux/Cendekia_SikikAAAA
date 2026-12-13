@@ -60,9 +60,9 @@ pub fn email_template(record: &Record, user_name: Option<&str>, indonesian: bool
 /// Apply an institutional EZproxy-style prefix (F10b).
 pub fn proxy_url(template: &str, target: &str) -> String {
     if template.contains("{url}") {
-        template.replace("{url}", &percent_encoding::utf8_encode_str(target))
+        template.replace("{url}", &percent_encoding::utf8_percent_encode(target, percent_encoding::NON_ALPHANUMERIC).to_string())
     } else {
-        format!("{template}{}", percent_encoding::utf8_encode_str(target))
+        format!("{template}{}", percent_encoding::utf8_percent_encode(target, percent_encoding::NON_ALPHANUMERIC).to_string())
     }
 }
 

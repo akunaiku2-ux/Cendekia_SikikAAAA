@@ -10,7 +10,7 @@ crate-type = ["cdylib"]
 name = "cendekia"
 
 [dependencies]
-jni = "0.21"
+jni.workspace = true
 cendekia-sources.workspace = true
 cendekia-search.workspace = true
 cendekia-access.workspace = true
