@@ -328,7 +328,10 @@ fn dispatch(method: &str, args: &Value) -> Res<Value> {
         "init" => op_init(args),
         "app_info" => op_app_info(),
         // settings ----------------------------------------------------------
-        "settings" => with_inner(|i| Ok(serde_json::to_value(read_settings(&i.conn.lock().map_err(|_| AppError::other("lock"))?)).unwrap_or_default())),
+        "settings" => with_inner(|i| {
+            let guard = i.conn.lock().map_err(|_| AppError::other("lock"))?;
+            Ok(serde_json::to_value(read_settings(&guard)).unwrap_or_default())
+        }),
         "update_settings" => op_update_settings(args),
         "set_key" => op_set_key(args),
         "has_key" => op_has_key(args),
@@ -414,7 +417,10 @@ fn dispatch(method: &str, args: &Value) -> Res<Value> {
         "thesis_meetings" => op_thesis_meetings(args),
         "chapter_impact" => op_chapter_impact(args),
         "checklist_instantiate" => op_checklist_instantiate(args),
-        "checklist_templates" => Ok(json!(cendekia_lib::checklists::TEMPLATES.iter().map(|t| json!({"key": t.key, "name": t.name, "description": t.description, "items": t.items.len()})).collect::<Vec<_>>())),
+        "checklist_templates" => Ok(json!(cendekia_lib::checklists::TEMPLATES
+            .iter()
+            .map(|(key, name, items)| json!({"key": key, "name": name, "description": "", "items": items.len()}))
+            .collect::<Vec<_>>())),
         "checklists" => op_checklists(),
         "checklist_items" => op_checklist_items(args),
         "checklist_done" => op_checklist_done(args),
@@ -571,8 +577,8 @@ fn op_init(args: &Value) -> Res<Value> {
     let night = read_night(&conn);
     let inner = Inner {
         db_path: db,
-        cache_dir,
-        download_dir,
+        cache_dir: PathBuf::from(cache_dir),
+        download_dir: PathBuf::from(download_dir),
         conn: Mutex::new(conn),
         ctx: Mutex::new(ctx),
         providers: cendekia_sources::registry(),
@@ -2090,7 +2096,7 @@ fn op_import_bib(args: &Value) -> Res<Value> {
 fn op_check_docx(args: &Value) -> Res<Value> {
     let path = arg_str(args, "path");
     let bytes = std::fs::read(&path).map_err(AppError::other)?;
-    let xml = cendekia_cite::docx::read_document_xml(&bytes).map_err(|e| AppError::new("parse", e))?;
+    let xml = cendekia_cite::docx::read_document_xml(&bytes).map_err(|e| AppError::new("parse", e.to_string()))?;
     let paras = cendekia_cite::docx::paragraphs(&xml);
     let report = cendekia_cite::checker::check(&paras, &[], &[]);
     Ok(json!({
@@ -2108,7 +2114,7 @@ fn op_check_docx(args: &Value) -> Res<Value> {
 fn op_fitness(args: &Value) -> Res<Value> {
     let path = arg_str(args, "path");
     let bytes = std::fs::read(&path).map_err(AppError::other)?;
-    let xml = cendekia_cite::docx::read_document_xml(&bytes).map_err(|e| AppError::new("parse", e))?;
+    let xml = cendekia_cite::docx::read_document_xml(&bytes).map_err(|e| AppError::new("parse", e.to_string()))?;
     let paras = cendekia_cite::docx::paragraphs(&xml);
     let (_, bib) = cendekia_cite::checker::split_body_and_bibliography(&paras);
     let year_now = 2026;
@@ -2586,7 +2592,7 @@ fn op_map_render(args: &Value) -> Res<Value> {
         );
         let mut px = vec![248u8, 249u8, 251u8, 255u8].repeat(width * height);
         for (idx, shape) in shapes.iter().enumerate() {
-            let color = match by_class.get(idx).and_then(|c| *c) {
+            let color = match by_class.get(idx).copied().flatten() {
                 0 => [253u8, 231, 37],
                 1 => [109, 205, 89],
                 2 => [52, 173, 137],
@@ -2699,8 +2705,9 @@ fn encode_png(rgba: &[u8], width: usize, height: usize) -> Vec<u8> {
         raw.extend_from_slice(row);
     }
     let mut compressed = Vec::new();
-    if let Ok(mut enc) = flate2::write::ZlibEncoder::new(&mut compressed, flate2::Compression::fast()) {
+    {
         use std::io::Write;
+        let mut enc = flate2::write::ZlibEncoder::new(&mut compressed, flate2::Compression::fast());
         let _ = enc.write_all(&raw);
         let _ = enc.finish();
     }
@@ -2774,7 +2781,7 @@ fn op_index_download(args: &Value) -> Res<Value> {
     with_inner(|i| {
         let manifest: cendekia_index::Manifest = serde_json::from_str(&manifest_json)
             .or_else(|_| serde_json::from_value(args.get("manifest_value").cloned().unwrap_or(Value::Null)))
-            .map_err(|e| AppError::new("parse", e))?;
+            .map_err(|e| AppError::new("parse", e.to_string()))?;
         let ctx = i.ctx.lock().map_err(|_| AppError::other("lock"))?.clone();
         let dir = index_dir(i);
         let staging = dir.join("staging");

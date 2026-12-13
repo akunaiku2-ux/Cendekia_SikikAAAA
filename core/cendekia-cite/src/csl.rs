@@ -228,7 +228,7 @@ pub fn bibliography_markdown(records: &[Record], style: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cendekia_sources::model::Author;
+    use cendekia_sources::model::{Author, Kind};
 
     fn sample() -> Record {
         let mut r = Record::new("x", Kind::Article, "Analisis Kemiskinan di Aceh");
