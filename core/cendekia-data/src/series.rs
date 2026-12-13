@@ -144,7 +144,11 @@ pub fn parse_query(text: &str) -> ParsedDataQuery {
         }
         out
     };
-    let years: Vec<i32> = digits.iter().filter_map(|d| d.parse().ok()).filter(|y| (1900..=2100).contains(y)).collect();
+    let years: Vec<i32> = digits
+        .iter()
+        .filter_map(|d| d.parse().ok())
+        .filter(|y| (1900..=2100).contains(y))
+        .collect();
     if years.len() >= 2 {
         q.year_from = Some(*years.iter().min().unwrap());
         q.year_to = Some(*years.iter().max().unwrap());
@@ -161,11 +165,20 @@ pub fn parse_query(text: &str) -> ParsedDataQuery {
 }
 
 /// Pick the year range from a series.
-pub fn slice_years(points: &[(i32, Option<f64>)], from: Option<i32>, to: Option<i32>) -> Vec<SeriesPoint> {
+pub fn slice_years(
+    points: &[(i32, Option<f64>)],
+    from: Option<i32>,
+    to: Option<i32>,
+) -> Vec<SeriesPoint> {
     points
         .iter()
-        .filter(|(y, _)| from.map(|f| *y >= f).unwrap_or(true) && to.map(|t| *y <= t).unwrap_or(true))
-        .map(|(y, v)| SeriesPoint { year: *y, value: *v })
+        .filter(|(y, _)| {
+            from.map(|f| *y >= f).unwrap_or(true) && to.map(|t| *y <= t).unwrap_or(true)
+        })
+        .map(|(y, v)| SeriesPoint {
+            year: *y,
+            value: *v,
+        })
         .collect()
 }
 
@@ -210,8 +223,10 @@ pub fn unit_hint(indicator: &str) -> Option<String> {
     }
 }
 
-pub const WB_ATTRIBUTION: &str = "Sumber: World Bank Indicators API v2 (CC BY 4.0), diambil dari api.worldbank.org";
-pub const BPS_ATTRIBUTION: &str = "Sumber: WebAPI BPS (Badan Pusat Statistik), diambil dari webapi.bps.go.id";
+pub const WB_ATTRIBUTION: &str =
+    "Sumber: World Bank Indicators API v2 (CC BY 4.0), diambil dari api.worldbank.org";
+pub const BPS_ATTRIBUTION: &str =
+    "Sumber: WebAPI BPS (Badan Pusat Statistik), diambil dari webapi.bps.go.id";
 
 #[cfg(test)]
 mod tests {
@@ -241,7 +256,10 @@ mod tests {
             unit: Some("%".into()),
             region: "11".into(),
             region_name: "Aceh".into(),
-            points: vec![SeriesPoint { year: 2020, value: Some(15.2) }],
+            points: vec![SeriesPoint {
+                year: 2020,
+                value: Some(15.2),
+            }],
             attribution: BPS_ATTRIBUTION.into(),
             fetched_at: 1,
         };
@@ -253,7 +271,12 @@ mod tests {
 
     #[test]
     fn slices_year_window() {
-        let pts = vec![(2014, Some(1.0)), (2015, Some(2.0)), (2024, Some(3.0)), (2025, Some(4.0))];
+        let pts = vec![
+            (2014, Some(1.0)),
+            (2015, Some(2.0)),
+            (2024, Some(3.0)),
+            (2025, Some(4.0)),
+        ];
         let out = slice_years(&pts, Some(2015), Some(2024));
         assert_eq!(out.len(), 2);
     }
@@ -279,7 +302,9 @@ pub fn parse_claim(text: &str) -> ParsedClaim {
     while i < bytes.len() {
         if bytes[i].is_ascii_digit() {
             let start = i;
-            while i < bytes.len() && (bytes[i].is_ascii_digit() || bytes[i] == '.' || bytes[i] == ',') {
+            while i < bytes.len()
+                && (bytes[i].is_ascii_digit() || bytes[i] == '.' || bytes[i] == ',')
+            {
                 i += 1;
             }
             let raw: String = bytes[start..i].iter().collect();
@@ -289,7 +314,10 @@ pub fn parse_claim(text: &str) -> ParsedClaim {
                 raw.replace(',', "")
             };
             if let Ok(v) = numeric.parse::<f64>() {
-                let after: String = bytes[i..(i + 12).min(bytes.len())].iter().collect::<String>().to_lowercase();
+                let after: String = bytes[i..(i + 12).min(bytes.len())]
+                    .iter()
+                    .collect::<String>()
+                    .to_lowercase();
                 let unit = if after.contains('%') || after.contains("persen") {
                     Some("percent".to_string())
                 } else if after.contains("juta") || after.contains("million") {

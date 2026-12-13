@@ -32,7 +32,10 @@ impl fmt::Display for Error {
                 Some(s) => write!(f, "rate limited, retry after {s}s"),
                 None => write!(f, "rate limited"),
             },
-            Error::Http { status, body_excerpt } => write!(f, "http {status}: {body_excerpt}"),
+            Error::Http {
+                status,
+                body_excerpt,
+            } => write!(f, "http {status}: {body_excerpt}"),
             Error::Parse(m) => write!(f, "parse error: {m}"),
             Error::NotFound => write!(f, "not found"),
             Error::KeyMissing { service } => write!(f, "API key required for {service}"),

@@ -18,7 +18,7 @@ pub struct Jdih;
 pub fn search_link(text: &str) -> String {
     format!(
         "{NATIONAL}/pencarian?q={}",
-        percent_encoding::utf8_encode_str(text)
+        percent_encoding::utf8_percent_encode(text, percent_encoding::NON_ALPHANUMERIC)
     )
 }
 
@@ -36,7 +36,9 @@ impl Provider for Jdih {
     async fn search(&self, q: &Query, ctx: &Ctx) -> Result<Vec<Record>> {
         let mut out = Vec::new();
         for (name, base) in REGIONAL_OAI {
-            if let Ok(mut recs) = crate::oai::harvest_search(ctx, "jdih", base, &q.full_text(), 10, "oai_dc").await {
+            if let Ok(mut recs) =
+                crate::oai::harvest_search(ctx, "jdih", base, &q.full_text(), 10, "oai_dc").await
+            {
                 for r in &mut recs {
                     r.kind = Kind::Gov;
                     r.venue = Some(name.to_string());

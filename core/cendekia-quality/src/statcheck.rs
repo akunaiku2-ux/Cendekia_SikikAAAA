@@ -3,7 +3,6 @@
 //! for decision errors. Output is an indication for manual review, not a verdict.
 
 use serde::{Deserialize, Serialize};
-use statrs::distribution::{ContinuousCDF, StudentsT};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum StatKind {
@@ -37,9 +36,10 @@ pub struct StatcheckReport {
 }
 
 fn t_p(t: f64, df: f64) -> f64 {
-    let dist = StudentsT::new(0.0, 1.0, df.max(1.0)).unwrap_or_else(|_| StudentsT::new(0.0, 1.0, 1.0).unwrap());
-    let tail = 1.0 - dist.cdf(t.abs());
-    (2.0 * tail).clamp(0.0, 1.0)
+    // Two-tailed p for Student's t: I_{df/(df+t^2)}(df/2, 1/2).
+    let df = df.max(1.0);
+    let t2 = t * t;
+    betainc_regularized(df / 2.0, 0.5, df / (df + t2)).clamp(0.0, 1.0)
 }
 
 fn f_p(f: f64, df1: f64, df2: f64) -> f64 {
@@ -128,7 +128,9 @@ pub fn ln_gamma(x: f64) -> f64 {
         1.505_632_735_149_311_6e-7,
     ];
     if x < 0.5 {
-        return std::f64::consts::PI.ln() - (std::f64::consts::PI * x).sin().ln() - ln_gamma(1.0 - x);
+        return std::f64::consts::PI.ln()
+            - (std::f64::consts::PI * x).sin().ln()
+            - ln_gamma(1.0 - x);
     }
     let x = x - 1.0;
     let mut a = G[0];
@@ -208,6 +210,12 @@ fn parse_p(s: &str) -> (Option<f64>, char) {
     (num.parse().ok(), relation)
 }
 
+/// True when the character before `i` is a letter (so "Result t(20)…" still matches,
+/// but a stray "p(" inside prose is not mistaken for a statistic).
+fn is_word_prefix(chars: &[char], i: usize) -> bool {
+    i > 0 && chars[i - 1].is_alphabetic()
+}
+
 fn number(s: &str) -> Option<f64> {
     let cleaned: String = s.trim().trim_end_matches(['.', ',']).to_string();
     cleaned.parse().ok()
@@ -223,9 +231,13 @@ pub fn check(text: &str) -> StatcheckReport {
         let start = i;
         let c = chars[i];
         let kind_opt = match c {
-            't' if i + 1 < chars.len() && chars[i + 1] == '(' => Some("t"),
+            't' if i + 1 < chars.len() && chars[i + 1] == '(' && !is_word_prefix(&chars, i) => {
+                Some("t")
+            }
             'F' if i + 1 < chars.len() && chars[i + 1] == '(' => Some("F"),
-            'r' if i + 1 < chars.len() && chars[i + 1] == '(' => Some("r"),
+            'r' if i + 1 < chars.len() && chars[i + 1] == '(' && !is_word_prefix(&chars, i) => {
+                Some("r")
+            }
             'χ' | 'x' | 'X' => Some("chi2"),
             'z' => Some("z"),
             _ => None,
@@ -234,9 +246,22 @@ pub fn check(text: &str) -> StatcheckReport {
             i += 1;
             continue;
         };
-        // Collect a window ending at the next sentence boundary (max 40 chars).
+        // Collect a window ending at the next sentence boundary (max 48 chars).
+        // Only a non-numeric '.' ends the window.
         let mut window_end = i;
-        while window_end < chars.len() && window_end - i < 48 && !matches!(chars[window_end], '.' | '\n') {
+        while window_end < chars.len() && window_end - i < 48 {
+            let c = chars[window_end];
+            // Numeric dots: "2.30" (digit before, digit after) and ".029" (leading dot,
+            // as APA writes p values). Any other '.' ends the sentence.
+            let numeric_dot = c == '.'
+                && window_end + 1 < chars.len()
+                && chars[window_end + 1].is_ascii_digit()
+                && window_end > 0
+                && (chars[window_end - 1].is_ascii_digit()
+                    || matches!(chars[window_end - 1], ' ' | '='));
+            if (c == '.' && !numeric_dot) || c == '\n' {
+                break;
+            }
             window_end += 1;
         }
         // Include the trailing period so p values like "= .03." parse.
@@ -269,18 +294,24 @@ fn parse_one(kind: &str, raw: &str) -> Option<Finding> {
     let open = raw.find('(')?;
     let close_rel = raw[open..].find(')')?;
     let args_str = &raw[open + 1..open + close_rel];
-    let args: Vec<f64> = args_str
-        .split(',')
-        .filter_map(|a| number(a))
-        .collect();
+    let args: Vec<f64> = args_str.split(',').filter_map(|a| number(a)).collect();
     // statistic value after "= "
     let after = &raw[open + close_rel + 1..];
     let eq = after.find('=')?;
-    let stat_part = after[eq + 1..].split_whitespace().next()?;
+    // Keep a sign, drop trailing punctuation, and stop before any following "p".
+    let stat_part = after[eq + 1..]
+        .trim()
+        .trim_start_matches(['=', ' '])
+        .split_whitespace()
+        .next()?
+        .trim_end_matches([',', ';']);
     let stat = number(stat_part)?;
     // p segment
     let p_idx = raw.rfind('p')?;
-    let p_raw = raw[p_idx + 1..].trim().trim_matches(['.', ',', ' ', ')']).to_string();
+    let p_raw = raw[p_idx + 1..]
+        .trim()
+        .trim_matches(['.', ',', ' ', ')'])
+        .to_string();
     let (p_val, relation) = parse_p(&p_raw);
     let p_val = p_val?;
     let (computed, df_out, one_tailed) = match kind {
@@ -341,7 +372,11 @@ mod tests {
         // t(28) = 2.30 -> p ≈ .029
         let r = check("The effect was significant, t(28) = 2.30, p = .029.");
         assert_eq!(r.checked, 1);
-        assert!(r.findings[0].consistent, "computed {}", r.findings[0].computed_p);
+        assert!(
+            r.findings[0].consistent,
+            "computed {}",
+            r.findings[0].computed_p
+        );
     }
 
     #[test]

@@ -4,7 +4,7 @@
 //! the closest supported style — documented in KNOWN_LIMITS. Field mapping is explicit;
 //! missing data renders the standard placeholder rather than an invented value.
 
-use cendekia_sources::model::{Kind, Record};
+use cendekia_sources::model::Record;
 
 pub const BUILTIN_STYLES: &[(&str, &str)] = &[
     ("apa", "APA 7th edition"),
@@ -118,12 +118,27 @@ fn venue_or_none(s: Option<&str>) -> &str {
 
 /// One formatted bibliography entry.
 pub fn format_entry(r: &Record, style: &str, index: usize) -> String {
-    let year = r.year.map(|y| y.to_string()).unwrap_or_else(|| "t.t.".into());
+    let year = r
+        .year
+        .map(|y| y.to_string())
+        .unwrap_or_else(|| "t.t.".into());
     let title = &r.title;
     let venue = venue_or_none(r.venue.as_deref());
-    let doi = r.doi.as_ref().map(|d| format!(" https://doi.org/{d}")).unwrap_or_default();
-    let url = if r.doi.is_none() { r.urls.first().cloned().unwrap_or_default() } else { String::new() };
-    let url_suffix = if url.is_empty() { String::new() } else { format!(" {url}") };
+    let doi = r
+        .doi
+        .as_ref()
+        .map(|d| format!(" https://doi.org/{d}"))
+        .unwrap_or_default();
+    let url = if r.doi.is_none() {
+        r.urls.first().cloned().unwrap_or_default()
+    } else {
+        String::new()
+    };
+    let url_suffix = if url.is_empty() {
+        String::new()
+    } else {
+        format!(" {url}")
+    };
     match style {
         "apa" => format!(
             "{authors} ({year}). {title}. {venue}.{doi}{url_suffix}",
@@ -161,7 +176,10 @@ pub fn format_entry(r: &Record, style: &str, index: usize) -> String {
             "{authors} ({year}). {title}. {venue}.{doi}",
             authors = authors_apa(r),
         ),
-        _ => format!("{authors} ({year}). {title}. {venue}.{doi}", authors = authors_apa(r)),
+        _ => format!(
+            "{authors} ({year}). {title}. {venue}.{doi}",
+            authors = authors_apa(r)
+        ),
     }
 }
 
@@ -169,8 +187,22 @@ pub fn format_entry(r: &Record, style: &str, index: usize) -> String {
 pub fn bibliography(records: &[Record], style: &str) -> Vec<String> {
     let mut ordered: Vec<&Record> = records.iter().collect();
     ordered.sort_by(|a, b| {
-        let ka = (a.authors.first().map(|x| x.name.to_lowercase()).unwrap_or_default(), a.year.unwrap_or(0), a.title.clone());
-        let kb = (b.authors.first().map(|x| x.name.to_lowercase()).unwrap_or_default(), b.year.unwrap_or(0), b.title.clone());
+        let ka = (
+            a.authors
+                .first()
+                .map(|x| x.name.to_lowercase())
+                .unwrap_or_default(),
+            a.year.unwrap_or(0),
+            a.title.clone(),
+        );
+        let kb = (
+            b.authors
+                .first()
+                .map(|x| x.name.to_lowercase())
+                .unwrap_or_default(),
+            b.year.unwrap_or(0),
+            b.title.clone(),
+        );
         ka.cmp(&kb)
     });
     ordered
@@ -190,8 +222,15 @@ pub fn in_text(records: &[Record], style: &str) -> String {
         let parts: Vec<String> = records
             .iter()
             .filter_map(|r| {
-                let a = r.authors.first().map(|a| surname(&a.name)).unwrap_or_else(|| "Anonim".into());
-                let y = r.year.map(|y| y.to_string()).unwrap_or_else(|| "n.d.".into());
+                let a = r
+                    .authors
+                    .first()
+                    .map(|a| surname(&a.name))
+                    .unwrap_or_else(|| "Anonim".into());
+                let y = r
+                    .year
+                    .map(|y| y.to_string())
+                    .unwrap_or_else(|| "n.d.".into());
                 let extra = if r.authors.len() > 2 { " et al." } else { "" };
                 Some(format!("{a}{extra}, {y}"))
             })
@@ -207,7 +246,10 @@ pub fn quick_author_year(record: &Record, page: Option<u32>) -> String {
         .first()
         .map(|a| surname(&a.name))
         .unwrap_or_else(|| "Anonim".into());
-    let year = record.year.map(|y| y.to_string()).unwrap_or_else(|| "t.t.".into());
+    let year = record
+        .year
+        .map(|y| y.to_string())
+        .unwrap_or_else(|| "t.t.".into());
     match page {
         Some(p) => format!("({author}, {year}, hlm. {p})"),
         None => format!("({author}, {year})"),
@@ -228,11 +270,14 @@ pub fn bibliography_markdown(records: &[Record], style: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cendekia_sources::model::Author;
+    use cendekia_sources::model::{Author, Kind};
 
     fn sample() -> Record {
         let mut r = Record::new("x", Kind::Article, "Analisis Kemiskinan di Aceh");
-        r.authors = vec![Author { name: "Budi Santoso".into(), ..Default::default() }];
+        r.authors = vec![Author {
+            name: "Budi Santoso".into(),
+            ..Default::default()
+        }];
         r.year = Some(2020);
         r.venue = Some("Jurnal Ilmu Ekonomi".into());
         r.doi = Some("10.1/abc".into());
@@ -262,7 +307,10 @@ mod tests {
 
     #[test]
     fn quick_citation_with_page() {
-        assert_eq!(quick_author_year(&sample(), Some(12)), "(Santoso, 2020, hlm. 12)");
+        assert_eq!(
+            quick_author_year(&sample(), Some(12)),
+            "(Santoso, 2020, hlm. 12)"
+        );
     }
 
     #[test]

@@ -35,6 +35,7 @@ compose-material-icons = { module = "androidx.compose.material:material-icons-ex
 navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigation" }
 work-runtime = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
 datastore-prefs = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
+androidx-annotation = { module = "androidx.annotation:annotation", version = "1.9.1" }
 camera-core = { module = "androidx.camera:camera-core", version.ref = "camerax" }
 camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
 camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }

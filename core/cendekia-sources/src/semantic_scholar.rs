@@ -4,7 +4,7 @@
 use async_trait::async_trait;
 use serde_json::Value;
 
-use crate::ctx::{fetch, fetch_json, json_str, Ctx};
+use crate::ctx::{fetch, json_str, Ctx};
 use crate::error::{Error, Result};
 use crate::model::{Author, Kind, OaLocation, OaStatus, Record};
 use crate::provider::{Cap, Caps, Ident, Provider, Query, ARTICLE};
@@ -27,7 +27,8 @@ fn map_paper(p: &Value) -> Record {
     r.provenance[0].external_id = pid.clone();
     if !pid.is_empty() {
         r.source_ids.push(("semantic_scholar".into(), pid.clone()));
-        r.urls.push(format!("https://www.semanticscholar.org/paper/{pid}"));
+        r.urls
+            .push(format!("https://www.semanticscholar.org/paper/{pid}"));
     }
     if let Some(doi) = json_str(p, &["externalIds", "DOI"]) {
         r.doi = crate::normalize::norm_doi(doi);
@@ -37,12 +38,17 @@ fn map_paper(p: &Value) -> Record {
     }
     r.year = p.get("year").and_then(|y| y.as_i64()).map(|y| y as i32);
     r.citation_count = p.get("citationCount").and_then(|x| x.as_i64());
-    r.venue = json_str(p, &["venue"]).filter(|s| !s.is_empty()).map(|s| s.to_string());
+    r.venue = json_str(p, &["venue"])
+        .filter(|s| !s.is_empty())
+        .map(|s| s.to_string());
     r.abstract_ = json_str(p, &["abstract"]).map(|s| s.to_string());
     if let Some(auths) = p.get("authors").and_then(|x| x.as_array()) {
         for a in auths {
             if let Some(name) = json_str(a, &["name"]) {
-                r.authors.push(Author { name: name.to_string(), ..Default::default() });
+                r.authors.push(Author {
+                    name: name.to_string(),
+                    ..Default::default()
+                });
             }
         }
     }
@@ -61,7 +67,11 @@ fn map_paper(p: &Value) -> Record {
     if let Some(fields) = p.get("s2FieldsOfStudy").and_then(|x| x.as_array()) {
         r.subjects = fields
             .iter()
-            .filter_map(|f| f.get("category").and_then(|s| s.as_str()).map(|s| s.to_string()))
+            .filter_map(|f| {
+                f.get("category")
+                    .and_then(|s| s.as_str())
+                    .map(|s| s.to_string())
+            })
             .collect();
     }
     r
@@ -69,7 +79,12 @@ fn map_paper(p: &Value) -> Record {
 
 const FIELDS: &str = "paperId,title,abstract,year,venue,citationCount,authors,externalIds,openAccessPdf,s2FieldsOfStudy,publicationTypes";
 
-pub async fn search(ctx: &Ctx, text: &str, limit: u32, year: Option<String>) -> Result<Vec<Record>> {
+pub async fn search(
+    ctx: &Ctx,
+    text: &str,
+    limit: u32,
+    year: Option<String>,
+) -> Result<Vec<Record>> {
     if text.trim().is_empty() {
         return Ok(vec![]);
     }
@@ -103,7 +118,11 @@ pub struct CitationContext {
     pub is_influential: bool,
 }
 
-pub async fn citation_contexts(ctx: &Ctx, paper_id: &str, limit: u32) -> Result<Vec<CitationContext>> {
+pub async fn citation_contexts(
+    ctx: &Ctx,
+    paper_id: &str,
+    limit: u32,
+) -> Result<Vec<CitationContext>> {
     let url = format!(
         "{BASE}/paper/{paper_id}/citations?fields=contexts,intents,isInfluential,title,year&limit={}",
         limit.clamp(1, 100)
@@ -117,9 +136,28 @@ pub async fn citation_contexts(ctx: &Ctx, paper_id: &str, limit: u32) -> Result<
             out.push(CitationContext {
                 citing_title: json_str(&cp, &["title"]).unwrap_or("").to_string(),
                 citing_year: cp.get("year").and_then(|y| y.as_i64()).map(|y| y as i32),
-                contexts: c.get("contexts").and_then(|x| x.as_array()).map(|a| a.iter().filter_map(|s| s.as_str().map(|s| s.to_string())).collect()).unwrap_or_default(),
-                intents: c.get("intents").and_then(|x| x.as_array()).map(|a| a.iter().filter_map(|s| s.as_str().map(|s| s.to_string())).collect()).unwrap_or_default(),
-                is_influential: c.get("isInfluential").and_then(|x| x.as_bool()).unwrap_or(false),
+                contexts: c
+                    .get("contexts")
+                    .and_then(|x| x.as_array())
+                    .map(|a| {
+                        a.iter()
+                            .filter_map(|s| s.as_str().map(|s| s.to_string()))
+                            .collect()
+                    })
+                    .unwrap_or_default(),
+                intents: c
+                    .get("intents")
+                    .and_then(|x| x.as_array())
+                    .map(|a| {
+                        a.iter()
+                            .filter_map(|s| s.as_str().map(|s| s.to_string()))
+                            .collect()
+                    })
+                    .unwrap_or_default(),
+                is_influential: c
+                    .get("isInfluential")
+                    .and_then(|x| x.as_bool())
+                    .unwrap_or(false),
             });
         }
     }
@@ -147,7 +185,12 @@ impl Provider for SemanticScholar {
         ARTICLE
     }
     fn capabilities(&self) -> Caps {
-        &[Cap::Search, Cap::LookupById, Cap::CitationContexts, Cap::OaLocations]
+        &[
+            Cap::Search,
+            Cap::LookupById,
+            Cap::CitationContexts,
+            Cap::OaLocations,
+        ]
     }
     async fn search(&self, q: &Query, ctx: &Ctx) -> Result<Vec<Record>> {
         let year = match (q.year_from, q.year_to) {
@@ -173,11 +216,14 @@ mod tests {
 
     #[test]
     fn maps_s2_paper() {
-        let v: Value = serde_json::from_str(r#"{
+        let v: Value = serde_json::from_str(
+            r#"{
           "paperId":"abc123","title":"Graph API Test","year":2021,"citationCount":3,
           "authors":[{"name":"Andi"}],"externalIds":{"DOI":"10.1/x"},
           "openAccessPdf":{"url":"https://x.org/p.pdf"},"venue":"J"}
-        "#).unwrap();
+        "#,
+        )
+        .unwrap();
         let r = map_paper(&v);
         assert_eq!(r.title, "Graph API Test");
         assert!(r.has_oa());

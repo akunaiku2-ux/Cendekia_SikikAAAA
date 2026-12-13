@@ -64,19 +64,19 @@ fun LineChart(points: List<Pair<Int, Double?>>, modifier: Modifier = Modifier) {
             "%.2f".format(maxV),
             pad,
             pad - 8f,
-            android.graphics.Paint().apply { textSize = 24f; color = android.graphics.Color.GRAY },
+            android.graphics.Paint().apply { textSize = 24f; this.color = android.graphics.Color.GRAY },
         )
         drawContext.canvas.nativeCanvas.drawText(
             "%.2f".format(minV),
             pad,
             size.height - 6f,
-            android.graphics.Paint().apply { textSize = 24f; color = android.graphics.Color.GRAY },
+            android.graphics.Paint().apply { textSize = 24f; this.color = android.graphics.Color.GRAY },
         )
         drawContext.canvas.nativeCanvas.drawText(
             minX.toString(),
             pad,
             size.height - 6f,
-            android.graphics.Paint().apply { textSize = 22f; color = android.graphics.Color.GRAY },
+            android.graphics.Paint().apply { textSize = 22f; this.color = android.graphics.Color.GRAY },
         )
     }
 }

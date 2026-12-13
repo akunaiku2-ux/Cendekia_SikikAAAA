@@ -40,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -83,6 +84,7 @@ private val kindFilters = listOf(
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SearchScreen(nav: NavController, vm: AppViewModel) {
+    val settingsFlow by vm.settings.collectAsState()
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     var query by remember { mutableStateOf("") }
@@ -133,7 +135,7 @@ fun SearchScreen(nav: NavController, vm: AppViewModel) {
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = { CendekiaTopBar(stringResource(R.string.app_name), vm.settings.value, onSettings = { nav.navigate(Routes.SETTINGS) }) },
+        topBar = { CendekiaTopBar(stringResource(R.string.app_name), settingsFlow, onSettings = { nav.navigate(Routes.SETTINGS) }) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             Column(Modifier.padding(horizontal = 16.dp)) {

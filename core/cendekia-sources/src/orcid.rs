@@ -1,7 +1,7 @@
 //! ORCID Public API: only data its owner has made public. Used by F32/F35.
 
-use async_trait::async_trait;
 use crate::util::str_at;
+use async_trait::async_trait;
 use serde_json::Value;
 
 use crate::ctx::{fetch, Ctx};
@@ -26,12 +26,22 @@ pub struct OrcidPerson {
 
 pub async fn person(ctx: &Ctx, orcid: &str) -> Result<Option<OrcidPerson>> {
     let url = format!("{BASE}/{orcid}/person");
-    let bytes = match fetch(ctx, &url, crate::cache::TTL_STATS, &[("Accept", "application/json")]).await {
+    let bytes = match fetch(
+        ctx,
+        &url,
+        crate::cache::TTL_STATS,
+        &[("Accept", "application/json")],
+    )
+    .await
+    {
         Ok(b) => b,
         Err(_) => return Ok(None),
     };
     let v: Value = serde_json::from_slice(&bytes)?;
-    let mut p = OrcidPerson { orcid: orcid.to_string(), ..Default::default() };
+    let mut p = OrcidPerson {
+        orcid: orcid.to_string(),
+        ..Default::default()
+    };
     p.given = str_at(&v, &["name", "given-names", "value"]).map(|s| s.to_string());
     p.family = str_at(&v, &["name", "family-name", "value"]).map(|s| s.to_string());
     p.biography = str_at(&v, &["biography", "content"]).map(|s| s.to_string());
@@ -42,16 +52,30 @@ pub async fn person(ctx: &Ctx, orcid: &str) -> Result<Option<OrcidPerson>> {
         .and_then(|a| a.first())
         .and_then(|m| str_at(m, &["email"]))
         .map(|s| s.to_string());
-    p.country = str_at(&v, &["addresses", "address", "0", "country", "value"]).map(|s| s.to_string());
+    p.country =
+        str_at(&v, &["addresses", "address", "0", "country", "value"]).map(|s| s.to_string());
     let works_url = format!("{BASE}/{orcid}/works");
-    if let Ok(wb) = fetch(ctx, &works_url, crate::cache::TTL_STATS, &[("Accept", "application/json")]).await {
+    if let Ok(wb) = fetch(
+        ctx,
+        &works_url,
+        crate::cache::TTL_STATS,
+        &[("Accept", "application/json")],
+    )
+    .await
+    {
         if let Ok(wv) = serde_json::from_slice::<Value>(&wb) {
             if let Some(groups) = wv.get("group").and_then(|x| x.as_array()) {
                 for g in groups.iter().take(20) {
-                    let summary = g.get("work-summary").and_then(|x| x.as_array()).and_then(|a| a.first());
+                    let summary = g
+                        .get("work-summary")
+                        .and_then(|x| x.as_array())
+                        .and_then(|a| a.first());
                     if let Some(s) = summary {
-                        let title = str_at(s, &["title", "title", "value"]).unwrap_or("").to_string();
-                        let year = str_at(s, &["publication-date", "year", "value"]).map(|y| y.to_string());
+                        let title = str_at(s, &["title", "title", "value"])
+                            .unwrap_or("")
+                            .to_string();
+                        let year = str_at(s, &["publication-date", "year", "value"])
+                            .map(|y| y.to_string());
                         if !title.is_empty() {
                             p.works.push((title, year));
                         }

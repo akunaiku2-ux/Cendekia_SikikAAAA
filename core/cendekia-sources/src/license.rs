@@ -6,6 +6,9 @@ pub fn license_id_from_url(url: &str) -> String {
     let s = url.to_ascii_lowercase();
     let no_ver = s.split("/legalcode").next().unwrap_or(&s).to_string();
     let no_ver = no_ver.trim_end_matches('/').to_string();
+    if no_ver.contains("/publicdomain/zero") {
+        return "cc0-1.0".to_string();
+    }
     let id = no_ver.rsplit('/').next().unwrap_or(&no_ver).to_string();
     match id.as_str() {
         "by" | "by-4.0" => "cc-by-4.0".into(),
@@ -20,7 +23,11 @@ pub fn license_id_from_url(url: &str) -> String {
             if s.contains("creativecommons.org/licenses") {
                 let segs: Vec<&str> = s.split('/').collect();
                 if let Some(idx) = segs.iter().position(|x| *x == "licenses") {
-                    return format!("cc-{}-{}", segs.get(idx + 1).unwrap_or(&""), segs.get(idx + 2).unwrap_or(&""));
+                    return format!(
+                        "cc-{}-{}",
+                        segs.get(idx + 1).unwrap_or(&""),
+                        segs.get(idx + 2).unwrap_or(&"")
+                    );
                 }
             }
             if s.is_empty() {
@@ -59,18 +66,79 @@ pub fn describe(run_id: &str, english: bool) -> LicenseInfo {
     let id = license_id_from_url(run_id);
     let (short_id, class, can_share, needs_attribution, note_id) = match id.as_str() {
         "cc-by-4.0" => ("CC BY 4.0", LicenseClass::Open, true, true, "license_cc_by"),
-        "cc-by-sa-4.0" => ("CC BY-SA 4.0", LicenseClass::Open, true, true, "license_cc_by_sa"),
-        "cc-by-nc-4.0" => ("CC BY-NC 4.0", LicenseClass::OpenNoCommercial, true, true, "license_cc_by_nc"),
-        "cc-by-nd-4.0" => ("CC BY-ND 4.0", LicenseClass::NoDerivatives, false, true, "license_cc_by_nd"),
-        "cc-by-nc-sa-4.0" => ("CC BY-NC-SA 4.0", LicenseClass::OpenNoCommercial, true, true, "license_cc_by_nc_sa"),
-        "cc-by-nc-nd-4.0" => ("CC BY-NC-ND 4.0", LicenseClass::NoDerivatives, false, true, "license_cc_by_nc_nd"),
-        "cc0-1.0" => ("CC0 1.0", LicenseClass::PublicDomain, true, false, "license_cc0"),
-        "public-domain" => ("Public domain", LicenseClass::PublicDomain, true, false, "license_pd"),
-        "publisher" => ("Publisher license", LicenseClass::Publisher, false, true, "license_publisher"),
-        _ => ("Unknown", LicenseClass::Unknown, false, false, "license_unknown"),
+        "cc-by-sa-4.0" => (
+            "CC BY-SA 4.0",
+            LicenseClass::Open,
+            true,
+            true,
+            "license_cc_by_sa",
+        ),
+        "cc-by-nc-4.0" => (
+            "CC BY-NC 4.0",
+            LicenseClass::OpenNoCommercial,
+            true,
+            true,
+            "license_cc_by_nc",
+        ),
+        "cc-by-nd-4.0" => (
+            "CC BY-ND 4.0",
+            LicenseClass::NoDerivatives,
+            false,
+            true,
+            "license_cc_by_nd",
+        ),
+        "cc-by-nc-sa-4.0" => (
+            "CC BY-NC-SA 4.0",
+            LicenseClass::OpenNoCommercial,
+            true,
+            true,
+            "license_cc_by_nc_sa",
+        ),
+        "cc-by-nc-nd-4.0" => (
+            "CC BY-NC-ND 4.0",
+            LicenseClass::NoDerivatives,
+            false,
+            true,
+            "license_cc_by_nc_nd",
+        ),
+        "cc0-1.0" => (
+            "CC0 1.0",
+            LicenseClass::PublicDomain,
+            true,
+            false,
+            "license_cc0",
+        ),
+        "public-domain" => (
+            "Public domain",
+            LicenseClass::PublicDomain,
+            true,
+            false,
+            "license_pd",
+        ),
+        "publisher" => (
+            "Publisher license",
+            LicenseClass::Publisher,
+            false,
+            true,
+            "license_publisher",
+        ),
+        _ => (
+            "Unknown",
+            LicenseClass::Unknown,
+            false,
+            false,
+            "license_unknown",
+        ),
     };
     let _ = english;
-    LicenseInfo { id, short_id, class, can_share, needs_attribution, note_id }
+    LicenseInfo {
+        id,
+        short_id,
+        class,
+        can_share,
+        needs_attribution,
+        note_id,
+    }
 }
 
 /// Flip "Family, Given" creator strings to "Given Family" when a single comma is present.
@@ -78,7 +146,9 @@ pub fn normalize_creator(name: &str) -> String {
     match name.matches(',').count() {
         1 => {
             let (fam, given) = name.split_once(',').unwrap_or((name, ""));
-            format!("{} {}", given.trim(), fam.trim()).trim().to_string()
+            format!("{} {}", given.trim(), fam.trim())
+                .trim()
+                .to_string()
         }
         _ => name.trim().to_string(),
     }
@@ -107,9 +177,18 @@ mod tests {
 
     #[test]
     fn maps_cc_urls() {
-        assert_eq!(license_id_from_url("https://creativecommons.org/licenses/by/4.0/"), "cc-by-4.0");
-        assert_eq!(license_id_from_url("https://creativecommons.org/publicdomain/zero/1.0/"), "cc0-1.0");
-        assert_eq!(license_id_from_url("https://example.org/license"), "license");
+        assert_eq!(
+            license_id_from_url("https://creativecommons.org/licenses/by/4.0/"),
+            "cc-by-4.0"
+        );
+        assert_eq!(
+            license_id_from_url("https://creativecommons.org/publicdomain/zero/1.0/"),
+            "cc0-1.0"
+        );
+        assert_eq!(
+            license_id_from_url("https://example.org/license"),
+            "license"
+        );
     }
 
     #[test]

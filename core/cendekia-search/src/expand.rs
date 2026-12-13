@@ -163,7 +163,11 @@ fn detect_arxiv(s: &str) -> Option<String> {
     let (id_part, _) = candidate.split_once('v').unwrap_or((candidate, ""));
     let base = candidate.split('v').next().unwrap_or(candidate);
     let parts: Vec<&str> = base.split('.').collect();
-    if parts.len() == 2 && parts[0].chars().all(|c| c.is_ascii_digit()) && parts[1].len() >= 4 && parts[1].chars().all(|c| c.is_ascii_digit()) {
+    if parts.len() == 2
+        && parts[0].chars().all(|c| c.is_ascii_digit())
+        && parts[1].len() >= 4
+        && parts[1].chars().all(|c| c.is_ascii_digit())
+    {
         let _ = id_part;
         return Some(base.to_string());
     }
@@ -174,7 +178,10 @@ fn detect_pmid(s: &str) -> Option<String> {
     let s = s.trim();
     for prefix in ["pmid:", "pmid ", "pubmed:"] {
         if let Some(rest) = s.to_ascii_lowercase().strip_prefix(prefix) {
-            let digits: String = s[s.len() - rest.len()..].chars().filter(|c| c.is_ascii_digit()).collect();
+            let digits: String = s[s.len() - rest.len()..]
+                .chars()
+                .filter(|c| c.is_ascii_digit())
+                .collect();
             if !digits.is_empty() {
                 return Some(digits);
             }
@@ -201,27 +208,48 @@ pub fn analyze(raw: &str, glossary: &[(&str, String)]) -> QueryAnalysis {
     if trimmed.starts_with("http://") || trimmed.starts_with("https://") {
         a.url = Some(trimmed.to_string());
     }
-    a.lang = detect_lang(if rest.is_empty() { &phrases.join(" ") } else { &rest });
+    let lang_sample: String = if rest.is_empty() {
+        phrases.join(" ")
+    } else {
+        rest.to_string()
+    };
+    a.lang = detect_lang(&lang_sample);
     let lower = rest.to_ascii_lowercase();
     for (id_term, en_term) in DEFAULT_GLOSSARY {
         if lower.contains(id_term) {
-            let target = if a.lang.as_deref() == Some("en") { *id_term } else { *en_term };
-            let source = if a.lang.as_deref() == Some("en") { *en_term } else { *id_term };
-            a.expansions.push(Expansion { from: source.to_string(), to: target.to_string(), origin: ExpansionOrigin::Glossary, enabled: true });
+            let target = if a.lang.as_deref() == Some("en") {
+                *id_term
+            } else {
+                *en_term
+            };
+            let source = if a.lang.as_deref() == Some("en") {
+                *en_term
+            } else {
+                *id_term
+            };
+            a.expansions.push(Expansion {
+                from: source.to_string(),
+                to: target.to_string(),
+                origin: ExpansionOrigin::Glossary,
+                enabled: true,
+            });
         }
     }
     for (id_term, en_term) in glossary {
         let lower_id = id_term.to_ascii_lowercase();
         let lower_en = en_term.to_ascii_lowercase();
         let src = if lower.contains(&lower_id) {
-            Some((id_term.as_str(), en_term.as_str()))
+            Some((*id_term, en_term.as_str()))
         } else if lower.contains(&lower_en) {
-            Some((en_term.as_str(), id_term.as_str()))
+            Some((en_term.as_str(), *id_term))
         } else {
             None
         };
         if let Some((from, to)) = src {
-            if a.expansions.iter().any(|e| e.from.eq_ignore_ascii_case(from) && e.to.eq_ignore_ascii_case(to)) {
+            if a.expansions
+                .iter()
+                .any(|e| e.from.eq_ignore_ascii_case(from) && e.to.eq_ignore_ascii_case(to))
+            {
                 continue;
             }
             a.expansions.push(Expansion {
@@ -241,7 +269,11 @@ pub fn analyze(raw: &str, glossary: &[(&str, String)]) -> QueryAnalysis {
 /// Apply enabled expansions, producing the per-language query text actually sent.
 pub fn expanded_query(a: &QueryAnalysis) -> String {
     let mut out = a.terms.clone();
-    for e in a.expansions.iter().filter(|e| e.enabled && e.origin != ExpansionOrigin::OnDeviceTranslation) {
+    for e in a
+        .expansions
+        .iter()
+        .filter(|e| e.enabled && e.origin != ExpansionOrigin::OnDeviceTranslation)
+    {
         out.push(' ');
         out.push_str(&e.to);
     }
@@ -296,7 +328,13 @@ mod tests {
 
     #[test]
     fn detects_arxiv_and_pmid() {
-        assert_eq!(analyze("2301.00001", &[]).arxiv.as_deref(), Some("2301.00001"));
-        assert_eq!(analyze("PMID: 12345678", &[]).pmid.as_deref(), Some("12345678"));
+        assert_eq!(
+            analyze("2301.00001", &[]).arxiv.as_deref(),
+            Some("2301.00001")
+        );
+        assert_eq!(
+            analyze("PMID: 12345678", &[]).pmid.as_deref(),
+            Some("12345678")
+        );
     }
 }

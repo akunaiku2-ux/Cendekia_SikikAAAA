@@ -1,7 +1,7 @@
 //! Distribution helpers shared by the analysis, power and statcheck modules.
 //! Central implementations; every other module calls these instead of re-deriving.
 
-use statrs::distribution::{ContinuousCDF, FisherSnedecor, StudentsT, ChiSquared, Normal};
+use statrs::distribution::{ChiSquared, ContinuousCDF, FisherSnedecor, Normal, StudentsT};
 
 pub fn t_two_sided_p(t: f64, df: f64) -> Option<f64> {
     let d = StudentsT::new(0.0, 1.0, df.max(1e-6)).ok()?;
@@ -28,7 +28,9 @@ pub fn normal_cdf(z: f64) -> f64 {
 }
 
 pub fn normal_quantile(p: f64) -> f64 {
-    Normal::new(0.0, 1.0).map(|d| d.inverse_cdf(p)).unwrap_or(0.0)
+    Normal::new(0.0, 1.0)
+        .map(|d| d.inverse_cdf(p))
+        .unwrap_or(0.0)
 }
 
 /// Cohen's d from two independent samples.

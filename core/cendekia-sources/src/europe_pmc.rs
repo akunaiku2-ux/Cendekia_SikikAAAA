@@ -13,7 +13,10 @@ pub const BASE: &str = "https://www.ebi.ac.uk/europepmc/webservices/rest";
 pub struct EuropePmc;
 
 fn map_result(v: &Value) -> Record {
-    let title = json_str(v, &["title"]).unwrap_or("Untitled").trim().to_string();
+    let title = json_str(v, &["title"])
+        .unwrap_or("Untitled")
+        .trim()
+        .to_string();
     let mut r = Record::new("europe_pmc", Kind::Article, title);
     let id = json_str(v, &["id"]).unwrap_or_default().to_string();
     r.provenance[0].external_id = id.clone();
@@ -32,11 +35,18 @@ fn map_result(v: &Value) -> Record {
             r.urls.push(format!("https://doi.org/{d}"));
         }
     }
-    r.year = v.get("pubYear").and_then(|y| y.as_str()).and_then(|s| s.parse().ok());
+    r.year = v
+        .get("pubYear")
+        .and_then(|y| y.as_str())
+        .and_then(|s| s.parse().ok());
     r.abstract_ = json_str(v, &["abstractText"]).map(|s| crate::rss::strip_html(s));
     r.venue = json_str(v, &["journalTitle"]).map(|s| s.to_string());
     r.citation_count = v.get("citedByCount").and_then(|x| x.as_i64());
-    if let Some(auths) = v.get("authorList").and_then(|a| a.get("author")).and_then(|x| x.as_array()) {
+    if let Some(auths) = v
+        .get("authorList")
+        .and_then(|a| a.get("author"))
+        .and_then(|x| x.as_array())
+    {
         for a in auths {
             let name = json_str(a, &["fullName"])
                 .or_else(|| json_str(a, &["collectiveName"]))
@@ -47,7 +57,9 @@ fn map_result(v: &Value) -> Record {
             }
             r.authors.push(Author {
                 name,
-                orcid: json_str(a, &["authorId", "value"]).filter(|_| json_str(a, &["authorId", "type"]) == Some("ORCID")).map(|s| s.to_string()),
+                orcid: json_str(a, &["authorId", "value"])
+                    .filter(|_| json_str(a, &["authorId", "type"]) == Some("ORCID"))
+                    .map(|s| s.to_string()),
                 affiliation: json_str(a, &["affiliation"]).map(|s| s.to_string()),
                 country: None,
                 email: None,
@@ -56,9 +68,16 @@ fn map_result(v: &Value) -> Record {
     }
     if json_str(v, &["isOpenAccess"]) == Some("Y") {
         r.oa_status = OaStatus::Green;
-        if let Some(pmcid) = r.source_ids.iter().find(|(k, _)| k == "pmcid").map(|(_, v)| v.clone()) {
+        if let Some(pmcid) = r
+            .source_ids
+            .iter()
+            .find(|(k, _)| k == "pmcid")
+            .map(|(_, v)| v.clone())
+        {
             r.oa_locations.push(OaLocation {
-                url: format!("https://www.ebi.ac.uk/europepmc/webservices/rest/{pmcid}/fullTextXML"),
+                url: format!(
+                    "https://www.ebi.ac.uk/europepmc/webservices/rest/{pmcid}/fullTextXML"
+                ),
                 version: Some("published".into()),
                 license: json_str(v, &["license"]).map(|s| s.to_string()),
                 host: Some("europe_pmc".into()),
@@ -67,7 +86,11 @@ fn map_result(v: &Value) -> Record {
         }
     }
     r.license = json_str(v, &["license"]).map(|s| s.to_string());
-    if let Some(mesh) = v.get("meshHeadingList").and_then(|m| m.get("meshHeading")).and_then(|x| x.as_array()) {
+    if let Some(mesh) = v
+        .get("meshHeadingList")
+        .and_then(|m| m.get("meshHeading"))
+        .and_then(|x| x.as_array())
+    {
         r.subjects = mesh
             .iter()
             .filter_map(|m| json_str(m, &["descriptorName"]).map(|s| s.to_string()))
@@ -77,20 +100,38 @@ fn map_result(v: &Value) -> Record {
     r
 }
 
-pub async fn search(ctx: &Ctx, q: &str, page: u32, page_size: u32, only_oa: bool) -> Result<Vec<Record>> {
+pub async fn search(
+    ctx: &Ctx,
+    q: &str,
+    page: u32,
+    page_size: u32,
+    only_oa: bool,
+) -> Result<Vec<Record>> {
     if q.trim().is_empty() {
         return Ok(vec![]);
     }
-    let query = if only_oa { format!("({q}) AND OPEN_ACCESS:Y") } else { format!("({q})") };
+    let query = if only_oa {
+        format!("({q}) AND OPEN_ACCESS:Y")
+    } else {
+        format!("({q})")
+    };
     let url = format!(
         "{BASE}/search?query={}&format=json&pageSize={}&resultType=core&cursorMark={}",
         percent_encoding::utf8_percent_encode(&query, percent_encoding::NON_ALPHANUMERIC),
         page_size.clamp(1, 50),
-        if page <= 1 { "*".to_string() } else { format!("page{page}") }
+        if page <= 1 {
+            "*".to_string()
+        } else {
+            format!("page{page}")
+        }
     );
     let v = fetch_json(ctx, &url, crate::cache::TTL_METADATA).await?;
     let mut out = Vec::new();
-    if let Some(arr) = v.get("resultList").and_then(|r| r.get("result")).and_then(|x| x.as_array()) {
+    if let Some(arr) = v
+        .get("resultList")
+        .and_then(|r| r.get("result"))
+        .and_then(|x| x.as_array())
+    {
         for r0 in arr {
             out.push(map_result(r0));
         }
@@ -116,7 +157,9 @@ pub struct FrontMatter {
 
 pub fn parse_front_matter(xml: &str) -> FrontMatter {
     let mut fm = FrontMatter::default();
-    let Ok(doc) = MiniDoc::parse(xml) else { return fm };
+    let Ok(doc) = MiniDoc::parse(xml) else {
+        return fm;
+    };
     for sec in doc.descendants().filter(|n| n.has_tag_name("sec")) {
         let title = sec
             .subtree(&doc)
@@ -132,15 +175,21 @@ pub fn parse_front_matter(xml: &str) -> FrontMatter {
             .map(|n| n.text.clone())
             .collect::<Vec<_>>()
             .join(" ");
-        if title.contains("conflict") || title.contains("competing") || title.contains("kepentingan") {
+        if title.contains("conflict")
+            || title.contains("competing")
+            || title.contains("kepentingan")
+        {
             fm.coi = Some(body.trim().chars().take(1500).collect());
-        } else if title.contains("funding") || title.contains("acknowledg") || title.contains("pendanaan") {
+        } else if title.contains("funding")
+            || title.contains("acknowledg")
+            || title.contains("pendanaan")
+        {
             fm.funding = Some(body.trim().chars().take(1500).collect());
         }
     }
     for corresp in doc.descendants().filter(|n| n.has_tag_name("corresp")) {
         if let Some(email) = corresp.subtree(&doc).find(|n| n.has_tag_name("email")) {
-            fm.corresp_email = email.text.clone();
+            fm.corresp_email = email.text().map(|s| s.to_string());
             break;
         }
     }
@@ -180,11 +229,24 @@ impl MiniDoc {
                     let attrs = e
                         .attributes()
                         .flatten()
-                        .map(|a| (String::from_utf8_lossy(a.key.as_ref()).to_string(), a.unescape_value().map(|v| v.to_string()).unwrap_or_default()))
+                        .map(|a| {
+                            (
+                                String::from_utf8_lossy(a.key.as_ref()).to_string(),
+                                a.unescape_value()
+                                    .map(|v| v.to_string())
+                                    .unwrap_or_default(),
+                            )
+                        })
                         .collect();
                     let parent = stack.last().copied();
                     let depth = stack.len();
-                    nodes.push(MiniNode { name, text: String::new(), attrs, parent, depth });
+                    nodes.push(MiniNode {
+                        name,
+                        text: String::new(),
+                        attrs,
+                        parent,
+                        depth,
+                    });
                     stack.push(nodes.len() - 1);
                 }
                 Ok(Event::Empty(e)) => {
@@ -192,11 +254,24 @@ impl MiniDoc {
                     let attrs = e
                         .attributes()
                         .flatten()
-                        .map(|a| (String::from_utf8_lossy(a.key.as_ref()).to_string(), a.unescape_value().map(|v| v.to_string()).unwrap_or_default()))
+                        .map(|a| {
+                            (
+                                String::from_utf8_lossy(a.key.as_ref()).to_string(),
+                                a.unescape_value()
+                                    .map(|v| v.to_string())
+                                    .unwrap_or_default(),
+                            )
+                        })
                         .collect();
                     let parent = stack.last().copied();
                     let depth = stack.len();
-                    nodes.push(MiniNode { name, text: String::new(), attrs, parent, depth });
+                    nodes.push(MiniNode {
+                        name,
+                        text: String::new(),
+                        attrs,
+                        parent,
+                        depth,
+                    });
                 }
                 Ok(Event::Text(t)) => {
                     if let Some(&top) = stack.last() {
@@ -240,10 +315,17 @@ impl MiniNode {
         }
     }
     fn attribute(&self, k: &str) -> Option<&str> {
-        self.attrs.iter().find(|(a, _)| a == k).map(|(_, v)| v.as_str())
+        self.attrs
+            .iter()
+            .find(|(a, _)| a == k)
+            .map(|(_, v)| v.as_str())
     }
     fn subtree<'a>(&'a self, doc: &'a MiniDoc) -> impl Iterator<Item = &'a MiniNode> {
-        let start = doc.nodes.iter().position(|n| std::ptr::eq(n, self)).unwrap_or(0);
+        let start = doc
+            .nodes
+            .iter()
+            .position(|n| std::ptr::eq(n, self))
+            .unwrap_or(0);
         let depth = self.depth;
         doc.nodes[start..]
             .iter()
@@ -261,10 +343,22 @@ impl Provider for EuropePmc {
         ARTICLE
     }
     fn capabilities(&self) -> Caps {
-        &[Cap::Search, Cap::LookupById, Cap::OaLocations, Cap::FullText]
+        &[
+            Cap::Search,
+            Cap::LookupById,
+            Cap::OaLocations,
+            Cap::FullText,
+        ]
     }
     async fn search(&self, q: &Query, ctx: &Ctx) -> Result<Vec<Record>> {
-        search(ctx, &q.full_text(), q.page, q.page_size.clamp(1, 50), q.only_oa).await
+        search(
+            ctx,
+            &q.full_text(),
+            q.page,
+            q.page_size.clamp(1, 50),
+            q.only_oa,
+        )
+        .await
     }
     async fn lookup(&self, id: &Ident, ctx: &Ctx) -> Result<Option<Record>> {
         let query = match id {

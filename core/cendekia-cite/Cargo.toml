@@ -3,6 +3,7 @@ name = "cendekia-cite"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+rust-version.workspace = true
 description = "Citation engine (CSL/hayagriva), BibTeX/RIS/CSL-JSON, DOCX parser and citation checker."
 
 [dependencies]
@@ -12,6 +13,4 @@ serde_json.workspace = true
 zip.workspace = true
 quick-xml.workspace = true
 sha2.workspace = true
-regex-lite = "0.1"
-thiserror.workspace = true
 strsim.workspace = true

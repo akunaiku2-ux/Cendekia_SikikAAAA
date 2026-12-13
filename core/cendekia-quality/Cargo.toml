@@ -3,12 +3,11 @@ name = "cendekia-quality"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+rust-version.workspace = true
 description = "Retraction flags, credibility badges, journal check, statcheck/GRIM, plagiarism guard, citation audit."
 
 [dependencies]
 cendekia-sources.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-statrs.workspace = true
 strsim.workspace = true
-thiserror.workspace = true

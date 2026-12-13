@@ -15,7 +15,9 @@ pub const BASE: &str = "https://webapi.bps.go.id/v1/api";
 pub struct Bps;
 
 fn key(ctx: &Ctx) -> Result<&str> {
-    ctx.keys.get("bps").ok_or(Error::KeyMissing { service: "BPS WebAPI" })
+    ctx.keys.get("bps").ok_or(Error::KeyMissing {
+        service: "BPS WebAPI",
+    })
 }
 
 fn with_key(ctx: &Ctx, path: &str, extra: &[(&str, String)]) -> Result<String> {
@@ -48,7 +50,10 @@ fn parse_domain_list(v: &Value) -> Vec<(String, String)> {
         .or_else(|| data.as_array());
     if let Some(arr) = arr {
         for d in arr {
-            if let (Some(id), Some(name)) = (json_str(d, &["domain_id"]).or_else(|| json_str(d, &["domainid"])), json_str(d, &["domain_name"]).or_else(|| json_str(d, &["domainname"]))) {
+            if let (Some(id), Some(name)) = (
+                json_str(d, &["domain_id"]).or_else(|| json_str(d, &["domainid"])),
+                json_str(d, &["domain_name"]).or_else(|| json_str(d, &["domainname"])),
+            ) {
                 out.push((id.to_string(), name.to_string()));
             }
         }
@@ -61,9 +66,16 @@ pub async fn subjects(ctx: &Ctx, domain: &str) -> Result<Vec<(String, String)>> 
     let url = with_key(ctx, &format!("domain/{domain}/subject"), &[])?;
     let v = fetch_json(ctx, &url, crate::cache::TTL_STATS).await?;
     let mut out = Vec::new();
-    if let Some(arr) = v.get("data").and_then(|d| d.get(1)).and_then(|x| x.as_array()) {
+    if let Some(arr) = v
+        .get("data")
+        .and_then(|d| d.get(1))
+        .and_then(|x| x.as_array())
+    {
         for s in arr {
-            if let (Some(id), Some(name)) = (s.get("sub_id").and_then(|x| x.as_str()), s.get("title").and_then(|x| x.as_str())) {
+            if let (Some(id), Some(name)) = (
+                s.get("sub_id").and_then(|x| x.as_str()),
+                s.get("title").and_then(|x| x.as_str()),
+            ) {
                 out.push((id.to_string(), name.to_string()));
             }
         }
@@ -76,13 +88,26 @@ pub async fn variables(ctx: &Ctx, domain: &str, subject: &str) -> Result<Vec<(St
     let url = with_key(ctx, &format!("domain/{domain}/subject/{subject}"), &[])?;
     let v = fetch_json(ctx, &url, crate::cache::TTL_STATS).await?;
     let mut out = Vec::new();
-    if let Some(arr) = v.get("data").and_then(|d| d.get(1)).and_then(|x| x.as_array()) {
+    if let Some(arr) = v
+        .get("data")
+        .and_then(|d| d.get(1))
+        .and_then(|x| x.as_array())
+    {
         for s in arr {
             if let (Some(id), Some(name)) = (
-                s.get("var_id").and_then(|x| x.as_str()).or_else(|| s.get("var_id").and_then(|x| x.as_i64()).map(|_| "")),
+                s.get("var_id")
+                    .and_then(|x| x.as_str())
+                    .or_else(|| s.get("var_id").and_then(|x| x.as_i64()).map(|_| "")),
                 s.get("title").and_then(|x| x.as_str()),
             ) {
-                let id = if id.is_empty() { s.get("var_id").and_then(|x| x.as_i64()).map(|v| v.to_string()).unwrap_or_default() } else { id.to_string() };
+                let id = if id.is_empty() {
+                    s.get("var_id")
+                        .and_then(|x| x.as_i64())
+                        .map(|v| v.to_string())
+                        .unwrap_or_default()
+                } else {
+                    id.to_string()
+                };
                 if !id.is_empty() {
                     out.push((id, name.to_string()));
                 }
@@ -94,17 +119,44 @@ pub async fn variables(ctx: &Ctx, domain: &str, subject: &str) -> Result<Vec<(St
 
 /// Dynamic table data (the main data fetch for F08).
 pub async fn dynamic_data(ctx: &Ctx, domain: &str, var: &str) -> Result<Vec<BpsRow>> {
-    let url = with_key(ctx, &format!("data/domain/{domain}/var/{var}"), &[("lang", "ind".to_string())])?;
+    let url = with_key(
+        ctx,
+        &format!("data/domain/{domain}/var/{var}"),
+        &[("lang", "ind".to_string())],
+    )?;
     let v = fetch_json(ctx, &url, crate::cache::TTL_STATS).await?;
     let mut out = Vec::new();
-    if let Some(arr) = v.get("data").and_then(|d| d.get(1)).and_then(|x| x.as_array()) {
+    if let Some(arr) = v
+        .get("data")
+        .and_then(|d| d.get(1))
+        .and_then(|x| x.as_array())
+    {
         for r in arr {
             out.push(BpsRow {
-                var: r.get("var_id").map(|x| x.to_string().trim_matches('"').to_string()).unwrap_or_default(),
-                label: r.get("label").and_then(|x| x.as_str()).unwrap_or("").to_string(),
-                unit: r.get("unit").and_then(|x| x.as_str()).unwrap_or("").to_string(),
-                period: r.get("th").and_then(|x| x.as_str()).unwrap_or("").to_string(),
-                value: r.get("value").and_then(|x| x.as_f64()).or_else(|| r.get("value").and_then(|x| x.as_str()).and_then(|s| s.replace(',', ".").parse().ok())),
+                var: r
+                    .get("var_id")
+                    .map(|x| x.to_string().trim_matches('"').to_string())
+                    .unwrap_or_default(),
+                label: r
+                    .get("label")
+                    .and_then(|x| x.as_str())
+                    .unwrap_or("")
+                    .to_string(),
+                unit: r
+                    .get("unit")
+                    .and_then(|x| x.as_str())
+                    .unwrap_or("")
+                    .to_string(),
+                period: r
+                    .get("th")
+                    .and_then(|x| x.as_str())
+                    .unwrap_or("")
+                    .to_string(),
+                value: r.get("value").and_then(|x| x.as_f64()).or_else(|| {
+                    r.get("value")
+                        .and_then(|x| x.as_str())
+                        .and_then(|s| s.replace(',', ".").parse().ok())
+                }),
             });
         }
     }
@@ -122,22 +174,47 @@ pub struct BpsRow {
 
 /// Publications list (metadata objects for search results F08/F09).
 pub async fn publications(ctx: &Ctx, domain: &str, page: u32) -> Result<Vec<Record>> {
-    let url = with_key(ctx, &format!("domain/{domain}/publication"), &[("page", page.max(1).to_string())])?;
+    let url = with_key(
+        ctx,
+        &format!("domain/{domain}/publication"),
+        &[("page", page.max(1).to_string())],
+    )?;
     let v = fetch_json(ctx, &url, crate::cache::TTL_STATS).await?;
     let mut out = Vec::new();
-    if let Some(arr) = v.get("data").and_then(|d| d.get(1)).and_then(|x| x.as_array()) {
+    if let Some(arr) = v
+        .get("data")
+        .and_then(|d| d.get(1))
+        .and_then(|x| x.as_array())
+    {
         for p in arr {
-            let title = p.get("title").and_then(|x| x.as_str()).unwrap_or("Publikasi BPS").to_string();
+            let title = p
+                .get("title")
+                .and_then(|x| x.as_str())
+                .unwrap_or("Publikasi BPS")
+                .to_string();
             let mut r = Record::new("bps", Kind::Gov, title);
             if let Some(id) = p.get("pub_id") {
-                r.source_ids.push(("bps".into(), id.to_string().trim_matches('"').to_string()));
+                r.source_ids
+                    .push(("bps".into(), id.to_string().trim_matches('"').to_string()));
             }
-            r.abstract_ = p.get("abstract").and_then(|x| x.as_str()).map(|s| crate::rss::strip_html(s).chars().take(600).collect());
-            r.date = p.get("rl_date").and_then(|x| x.as_str()).map(|s| s.to_string());
+            r.abstract_ = p
+                .get("abstract")
+                .and_then(|x| x.as_str())
+                .map(|s| crate::rss::strip_html(s).chars().take(600).collect());
+            r.date = p
+                .get("rl_date")
+                .and_then(|x| x.as_str())
+                .map(|s| s.to_string());
             r.year = crate::util::safe_year(r.date.as_deref());
             if let Some(url) = p.get("pdf").and_then(|x| x.as_str()) {
                 r.urls.push(url.to_string());
-                r.oa_locations.push(crate::model::OaLocation { url: url.to_string(), version: Some("published".into()), license: None, host: Some("bps".into()), is_pdf: true });
+                r.oa_locations.push(crate::model::OaLocation {
+                    url: url.to_string(),
+                    version: Some("published".into()),
+                    license: None,
+                    host: Some("bps".into()),
+                    is_pdf: true,
+                });
                 r.oa_status = OaStatus::Diamond;
             }
             r.venue = Some("Badan Pusat Statistik".into());
@@ -152,15 +229,26 @@ pub async fn static_tables(ctx: &Ctx, domain: &str) -> Result<Vec<Record>> {
     let url = with_key(ctx, &format!("domain/{domain}/statictable"), &[])?;
     let v = fetch_json(ctx, &url, crate::cache::TTL_STATS).await?;
     let mut out = Vec::new();
-    if let Some(arr) = v.get("data").and_then(|d| d.get(1)).and_then(|x| x.as_array()) {
+    if let Some(arr) = v
+        .get("data")
+        .and_then(|d| d.get(1))
+        .and_then(|x| x.as_array())
+    {
         for t in arr {
-            let title = t.get("title").and_then(|x| x.as_str()).unwrap_or("Tabel BPS").to_string();
+            let title = t
+                .get("title")
+                .and_then(|x| x.as_str())
+                .unwrap_or("Tabel BPS")
+                .to_string();
             let mut r = Record::new("bps", Kind::Dataset, title);
             if let Some(url) = t.get("excel").and_then(|x| x.as_str()) {
                 r.urls.push(url.to_string());
             }
             r.venue = Some("Badan Pusat Statistik".into());
-            r.date = t.get("updt_date").and_then(|x| x.as_str()).map(|s| s.to_string());
+            r.date = t
+                .get("updt_date")
+                .and_then(|x| x.as_str())
+                .map(|s| s.to_string());
             out.push(r);
         }
     }

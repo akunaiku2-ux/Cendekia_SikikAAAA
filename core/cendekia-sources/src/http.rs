@@ -69,7 +69,9 @@ pub fn build_client(policy: &NetPolicy) -> Result<reqwest::Client> {
     );
     headers.insert(
         reqwest::header::ACCEPT,
-        reqwest::header::HeaderValue::from_static("application/json, application/xml, text/xml, */*"),
+        reqwest::header::HeaderValue::from_static(
+            "application/json, application/xml, text/xml, */*",
+        ),
     );
     let client = reqwest::Client::builder()
         .default_headers(headers)
@@ -80,7 +82,7 @@ pub fn build_client(policy: &NetPolicy) -> Result<reqwest::Client> {
         .brotli(true)
         .https_only(policy.https_only)
         .build()
-        .map_err(|e| Error::Network(e));
+        .map_err(|e| Error::Network(e.to_string()))?;
     Ok(client)
 }
 

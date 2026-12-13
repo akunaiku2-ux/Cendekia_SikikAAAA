@@ -1,10 +1,10 @@
 //! Source-quality instruments: honest indicators, never verdicts.
 
-pub mod statcheck;
-pub mod grim;
-pub mod similarity;
 pub mod audit;
+pub mod grim;
 pub mod journal;
+pub mod similarity;
+pub mod statcheck;
 
 use serde::{Deserialize, Serialize};
 
@@ -79,6 +79,9 @@ mod tests {
     fn retraction_beats_correction() {
         let s = severity_from_update_kinds(&["correction".into(), "retraction".into()]);
         assert_eq!(s, RetractionSeverity::Retracted);
-        assert_eq!(severity_from_update_kinds(&["expression_of_concern".into()]), RetractionSeverity::Concern);
+        assert_eq!(
+            severity_from_update_kinds(&["expression_of_concern".into()]),
+            RetractionSeverity::Concern
+        );
     }
 }

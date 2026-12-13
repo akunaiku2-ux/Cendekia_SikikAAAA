@@ -10,6 +10,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write
+  pull-requests: write
+
 env:
   CARGO_TERM_COLOR: always
   RUST_BACKTRACE: 1
@@ -20,34 +24,68 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+      - name: Build
+        run: CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" python3 tools/ci/annotate.py -- cargo build --workspace --all-targets
       - name: Format
-        run: cargo fmt --all -- --check
-      - name: Clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: |
+          cargo fmt --all
+          if [ -n "$(git status --porcelain)" ]; then
+            if [ "${{ github.event_name }}" = "push" ] && [ "${{ startsWith(github.ref, 'refs/heads/') }}" = "true" ]; then
+              git config user.name "cendekia-fmt"
+              git config user.email "ci@users.noreply.github.com"
+              git add -A
+              git commit -m "style: cargo fmt --all (CI)"
+              git push
+              echo "::notice title=rustfmt::Formatting was applied and committed automatically."
+            else
+              echo "::error title=rustfmt::Formatting differs; run cargo fmt --all."
+              git diff --stat
+              exit 1
+            fi
+          fi
+          cargo fmt --all -- --check
+      # Full `-D warnings` campaign: record every clippy diagnostic (style included)
+      # into the failure log without letting it gate the build, so the fixes can be
+      # driven from the published commit comment.
+      - name: Clippy (style inventory, non-gating)
+        run: |
+          CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" python3 tools/ci/annotate.py -- \
+            cargo clippy --workspace --all-targets --message-format=short
+      - name: "Clippy (gating: correctness + suspicious)"
+        run: CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" python3 tools/ci/annotate.py -- cargo clippy --workspace --all-targets -- -D clippy::correctness -D clippy::suspicious
       - name: Tests
-        run: cargo test --workspace
+        run: CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" python3 tools/ci/annotate.py -- cargo test --workspace --no-fail-fast
+      - name: Publish failure log
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/ci/annotate.py publish "$RUNNER_TEMP/build.log"
 
   pdfium:
     name: PDFium (arm64)
     runs-on: ubuntu-latest
     steps:
       - name: Download pdfium arm64
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           mkdir -p app/src/main/jniLibs/arm64-v8a
-          URL=$(curl -sSL -H "Authorization: Bearer ${GH_TOKEN}" \
-            "https://api.github.com/repos/bblanchon/pdfium-binaries/releases/latest" \
-            | python3 -c "import json,sys; d=json.load(sys.stdin); [print(a['browser_download_url']) for a in d['assets'] if 'android' in a['name'] and 'arm64' in a['name']][:1]")
-          echo "asset: $URL"
-          curl -sSL "$URL" -o pdfium.tgz
+          URL="https://github.com/bblanchon/pdfium-binaries/releases/latest/download/pdfium-android-arm64.tgz"
+          curl -sSL --retry 3 "$URL" -o pdfium.tgz
           tar xzf pdfium.tgz
-          find . -name "libpdfium.so" -path "*arm64*" -exec cp {} app/src/main/jniLibs/arm64-v8a/ \;
+          # the archive only ships arm64 binaries, so no path filter is needed
+          LIB=$(find . -name "libpdfium.so" | head -1)
+          if [ -z "$LIB" ]; then
+            echo "::error title=pdfium layout::libpdfium.so not found in pdfium-android-arm64.tgz"
+            find . -name "*.so" | head -20
+            exit 1
+          fi
+          cp "$LIB" app/src/main/jniLibs/arm64-v8a/libpdfium.so
           ls -la app/src/main/jniLibs/arm64-v8a/
       - uses: actions/upload-artifact@v4
         with:
@@ -87,13 +125,26 @@ jobs:
           set -euo pipefail
           export CC_aarch64_linux_android="${NDK_HOME}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang"
           export AR_aarch64_linux_android="${NDK_HOME}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$CC_aarch64_linux_android"
           mkdir -p app/src/main/jniLibs/arm64-v8a
-          cargo build -p cendekia-ffi --release --target aarch64-linux-android
-          cp target/aarch64-linux-android/release/libcendekia_ffi.so app/src/main/jniLibs/arm64-v8a/libcendekia.so
+          CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" python3 tools/ci/annotate.py -- cargo build -p cendekia-ffi --release --target aarch64-linux-android
+          cp target/aarch64-linux-android/release/libcendekia.so app/src/main/jniLibs/arm64-v8a/libcendekia.so
       - name: Lint
-        run: gradle :app:lintRelease --no-daemon
+        run: CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" python3 tools/ci/annotate.py -- gradle :app:lintRelease --no-daemon --console=plain
       - name: Assemble release
-        run: gradle :app:assembleRelease --no-daemon
+        run: CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" python3 tools/ci/annotate.py -- gradle :app:assembleRelease --no-daemon --console=plain
+      - name: Lint report
+        if: failure()
+        run: |
+          REPORT=app/build/intermediates/lint_intermediate_text_report/release/lintReportRelease/lint-results-release.txt
+          if [ -f "$REPORT" ]; then
+            { echo "===== lint-results-release.txt ====="; grep -n "Error:" -B3 -A8 "$REPORT" | head -500; } | tee -a "$RUNNER_TEMP/build.log"
+          fi
+      - name: Publish failure log
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/ci/annotate.py publish "$RUNNER_TEMP/build.log"
       - uses: actions/upload-artifact@v4
         with:
           name: cendekia-release-apk

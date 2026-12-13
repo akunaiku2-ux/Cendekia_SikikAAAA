@@ -14,7 +14,10 @@ pub const BUILTIN_COLUMNS: &[(usize, &str)] = &[
 ];
 
 pub fn create_project(conn: &Connection, name: &str) -> rusqlite::Result<i64> {
-    conn.execute("INSERT INTO matrix_projects(name, created_at) VALUES(?1, ?2)", params![name, cendekia_sources::model::cendekia_time_now()])?;
+    conn.execute(
+        "INSERT INTO matrix_projects(name, created_at) VALUES(?1, ?2)",
+        params![name, cendekia_sources::model::cendekia_time_now()],
+    )?;
     let pid = conn.last_insert_rowid();
     for (pos, name) in BUILTIN_COLUMNS {
         conn.execute(
@@ -26,14 +29,25 @@ pub fn create_project(conn: &Connection, name: &str) -> rusqlite::Result<i64> {
 }
 
 pub fn add_column(conn: &Connection, project_id: i64, name: &str) -> rusqlite::Result<i64> {
-    let pos: i64 = conn.query_row("SELECT COALESCE(MAX(position), -1) + 1 FROM matrix_columns WHERE project_id = ?1", params![project_id], |r| r.get(0))?;
-    conn.execute("INSERT INTO matrix_columns(project_id, name, position, is_builtin) VALUES(?1, ?2, ?3, 0)", params![project_id, name, pos])?;
+    let pos: i64 = conn.query_row(
+        "SELECT COALESCE(MAX(position), -1) + 1 FROM matrix_columns WHERE project_id = ?1",
+        params![project_id],
+        |r| r.get(0),
+    )?;
+    conn.execute(
+        "INSERT INTO matrix_columns(project_id, name, position, is_builtin) VALUES(?1, ?2, ?3, 0)",
+        params![project_id, name, pos],
+    )?;
     Ok(conn.last_insert_rowid())
 }
 
 pub fn columns(conn: &Connection, project_id: i64) -> Vec<(i64, String)> {
     conn.prepare("SELECT id, name FROM matrix_columns WHERE project_id = ?1 ORDER BY position")
-        .map(|mut s| s.query_map(params![project_id], |r| Ok((r.get(0)?, r.get(1)?))).map(|rows| rows.flatten().collect()).unwrap_or_default())
+        .map(|mut s| {
+            s.query_map(params![project_id], |r| Ok((r.get(0)?, r.get(1)?)))
+                .map(|rows| rows.flatten().collect())
+                .unwrap_or_default()
+        })
         .unwrap_or_default()
 }
 
@@ -48,7 +62,14 @@ pub fn add_row(conn: &Connection, project_id: i64, item_id: i64) -> rusqlite::Re
     Ok(())
 }
 
-pub fn set_cell(conn: &Connection, project_id: i64, item_id: i64, column_id: i64, content: &str, ai_generated: bool) -> rusqlite::Result<()> {
+pub fn set_cell(
+    conn: &Connection,
+    project_id: i64,
+    item_id: i64,
+    column_id: i64,
+    content: &str,
+    ai_generated: bool,
+) -> rusqlite::Result<()> {
     conn.execute(
         "INSERT INTO matrix_cells(project_id, item_id, column_id, content, ai_generated, updated_at) VALUES(?1,?2,?3,?4,?5,?6)
          ON CONFLICT(project_id, item_id, column_id) DO UPDATE SET content = excluded.content, ai_generated = excluded.ai_generated, updated_at = excluded.updated_at",
@@ -76,7 +97,11 @@ pub fn table(conn: &Connection, project_id: i64) -> MatrixTable {
     let mut rows = Vec::new();
     let item_ids: Vec<i64> = conn
         .prepare("SELECT DISTINCT item_id FROM matrix_cells WHERE project_id = ?1")
-        .map(|mut s| s.query_map(params![project_id], |r| r.get(0)).map(|rows| rows.flatten().collect()).unwrap_or_default())
+        .map(|mut s| {
+            s.query_map(params![project_id], |r| r.get(0))
+                .map(|rows| rows.flatten().collect())
+                .unwrap_or_default()
+        })
         .unwrap_or_default();
     for item_id in item_ids {
         let title: String = conn
@@ -95,9 +120,17 @@ pub fn table(conn: &Connection, project_id: i64) -> MatrixTable {
             cells.push(content);
             ai_flags.push(ai != 0);
         }
-        rows.push(MatrixRow { item_id, title, cells, ai_flags });
+        rows.push(MatrixRow {
+            item_id,
+            title,
+            cells,
+            ai_flags,
+        });
     }
-    MatrixTable { columns: cols, rows }
+    MatrixTable {
+        columns: cols,
+        rows,
+    }
 }
 
 pub fn export_csv(conn: &Connection, project_id: i64) -> String {

@@ -227,7 +227,9 @@ mod tests {
     #[test]
     fn migrates_to_latest_and_is_idempotent() {
         let mut conn = open_memory().unwrap();
-        let v: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
+        let v: i64 = conn
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
         assert_eq!(v, MIGRATIONS.len() as i64);
         let v2 = migrate(&mut conn).unwrap();
         assert_eq!(v2, v);
@@ -238,7 +240,11 @@ mod tests {
         let conn = open_memory().unwrap();
         conn.execute("INSERT INTO library_fts(item_id, title, abstract, notes, highlights) VALUES(1,'Kemiskinan Aceh','analisis','catatan','kutipan')", []).unwrap();
         let n: i64 = conn
-            .query_row("SELECT count(*) FROM library_fts WHERE library_fts MATCH 'kemiskinan'", [], |r| r.get(0))
+            .query_row(
+                "SELECT count(*) FROM library_fts WHERE library_fts MATCH 'kemiskinan'",
+                [],
+                |r| r.get(0),
+            )
             .unwrap();
         assert_eq!(n, 1);
     }
@@ -247,13 +253,32 @@ mod tests {
     fn all_core_tables_exist() {
         let conn = open_memory().unwrap();
         for t in [
-            "records", "records_fts", "library_items", "collections", "highlights", "notes", "flashcards",
-            "matrix_projects", "saved_searches", "opportunities", "download_queue", "thesis_projects",
-            "checklists", "retraction_checks", "link_checks", "settings_kv", "sources_status", "traffic_counters",
+            "records",
+            "records_fts",
+            "library_items",
+            "collections",
+            "highlights",
+            "notes",
+            "flashcards",
+            "matrix_projects",
+            "saved_searches",
+            "opportunities",
+            "download_queue",
+            "thesis_projects",
+            "checklists",
+            "retraction_checks",
+            "link_checks",
+            "settings_kv",
+            "sources_status",
+            "traffic_counters",
             "zotero_state",
         ] {
             let n: i64 = conn
-                .query_row("SELECT count(*) FROM sqlite_master WHERE name = ?1", [t], |r| r.get(0))
+                .query_row(
+                    "SELECT count(*) FROM sqlite_master WHERE name = ?1",
+                    [t],
+                    |r| r.get(0),
+                )
                 .unwrap();
             assert_eq!(n, 1, "missing table {t}");
         }

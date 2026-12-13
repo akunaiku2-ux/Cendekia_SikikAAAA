@@ -44,7 +44,10 @@ pub struct Query {
 
 impl Query {
     pub fn filter(&self, key: &str) -> Option<&str> {
-        self.filters.iter().find(|(k, _)| k == key).map(|(_, v)| v.as_str())
+        self.filters
+            .iter()
+            .find(|(k, _)| k == key)
+            .map(|(_, v)| v.as_str())
     }
     pub fn full_text(&self) -> String {
         let mut s = self.terms.clone();
@@ -125,4 +128,11 @@ pub const BOOK: &[Kind] = &[Kind::Book];
 pub const DATASET: &[Kind] = &[Kind::Dataset];
 pub const THESIS: &[Kind] = &[Kind::Thesis];
 pub const GOV: &[Kind] = &[Kind::Gov];
-pub const ASSORTED: &[Kind] = &[Kind::Article, Kind::Book, Kind::Dataset, Kind::Thesis, Kind::ConferencePaper, Kind::Preprint];
+pub const ASSORTED: &[Kind] = &[
+    Kind::Article,
+    Kind::Book,
+    Kind::Dataset,
+    Kind::Thesis,
+    Kind::ConferencePaper,
+    Kind::Preprint,
+];

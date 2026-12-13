@@ -3,6 +3,7 @@ name = "cendekia-index"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+rust-version.workspace = true
 description = "Static harvest index (F56): FTS5 shards, manifest verification, atomic swap, novelty and gap queries."
 
 [dependencies]
@@ -12,6 +13,4 @@ serde_json.workspace = true
 sha2.workspace = true
 zstd.workspace = true
 thiserror.workspace = true
-strsim.workspace = true
-cendekia-sources.workspace = true
 cendekia-quality.workspace = true

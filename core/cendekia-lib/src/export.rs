@@ -31,11 +31,16 @@ pub struct ExportBundle {
 }
 
 pub fn xml_escape(s: &str) -> String {
-    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
 }
 
 fn dump_table(conn: &Connection, table: &str) -> Vec<serde_json::Value> {
-    let Ok(mut stmt) = conn.prepare(&format!("SELECT * FROM {table}")) else { return vec![] };
+    let Ok(mut stmt) = conn.prepare(&format!("SELECT * FROM {table}")) else {
+        return vec![];
+    };
     let cols: Vec<String> = stmt.column_names().iter().map(|c| c.to_string()).collect();
     let n = cols.len();
     let mapping = stmt.query_map([], |r| {
@@ -47,18 +52,25 @@ fn dump_table(conn: &Connection, table: &str) -> Vec<serde_json::Value> {
                 rusqlite::types::Value::Integer(i) => serde_json::Value::from(i),
                 rusqlite::types::Value::Real(f) => serde_json::Value::from(f),
                 rusqlite::types::Value::Text(t) => serde_json::Value::from(t),
-                rusqlite::types::Value::Blob(b) => serde_json::Value::from(format!("base64:{}", sha_hex(&b))),
+                rusqlite::types::Value::Blob(b) => {
+                    serde_json::Value::from(format!("base64:{}", sha_hex(&b)))
+                }
             };
             obj.insert(cols[i].clone(), json);
         }
         Ok(serde_json::Value::Object(obj))
     });
-    mapping.map(|rows| rows.flatten().collect()).unwrap_or_default()
+    mapping
+        .map(|rows| rows.flatten().collect())
+        .unwrap_or_default()
 }
 
 fn sha_hex(bytes: &[u8]) -> String {
     use sha2::{Digest, Sha256};
-    Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
+    Sha256::digest(bytes)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
 }
 
 pub fn build_export(conn: &Connection) -> ExportBundle {
@@ -89,7 +101,8 @@ pub fn export_zip(conn: &Connection, files: Vec<(String, Vec<u8>)>) -> Vec<u8> {
     {
         let cursor = Cursor::new(&mut out);
         let mut zip = zip::ZipWriter::new(cursor);
-        let opts = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+        let opts =
+            SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
         if zip.start_file("data.json", opts).is_ok() {
             let json = serde_json::to_vec_pretty(&bundle).unwrap_or_default();
             let _ = zip.write_all(&json);
@@ -112,7 +125,8 @@ pub fn share_bundle(value: &serde_json::Value) -> Vec<u8> {
 }
 
 pub fn read_share_bundle(bytes: &[u8]) -> Result<serde_json::Value, String> {
-    let json = zstd::stream::decode_all(Cursor::new(bytes)).map_err(|e| format!("bundel tidak valid: {e}"))?;
+    let json = zstd::stream::decode_all(Cursor::new(bytes))
+        .map_err(|e| format!("bundel tidak valid: {e}"))?;
     serde_json::from_slice(&json).map_err(|e| format!("bundel JSON tidak valid: {e}"))
 }
 
@@ -137,8 +151,16 @@ pub fn preview_import(conn: &Connection, value: &serde_json::Value) -> ImportPre
             }
         }
     }
-    p.notes = value.get("notes").and_then(|n| n.as_array()).map(|a| a.len()).unwrap_or(0);
-    p.flashcards = value.get("flashcards").and_then(|n| n.as_array()).map(|a| a.len()).unwrap_or(0);
+    p.notes = value
+        .get("notes")
+        .and_then(|n| n.as_array())
+        .map(|a| a.len())
+        .unwrap_or(0);
+    p.flashcards = value
+        .get("flashcards")
+        .and_then(|n| n.as_array())
+        .map(|a| a.len())
+        .unwrap_or(0);
     p
 }
 
@@ -146,21 +168,47 @@ pub fn import_records(conn: &Connection, value: &serde_json::Value) -> rusqlite:
     let mut imported = 0;
     if let Some(records) = value.get("records").and_then(|r| r.as_array()) {
         for r in records {
-            let id = r.get("id_internal").and_then(|i| i.as_str()).unwrap_or_default();
+            let id = r
+                .get("id_internal")
+                .and_then(|i| i.as_str())
+                .unwrap_or_default();
             if id.is_empty() || crate::records::get(conn, id).is_some() {
                 continue;
             }
             let rec = cendekia_sources::model::Record {
                 id_internal: id.to_string(),
-                kind: crate::records::kind_from(r.get("kind").and_then(|k| k.as_str()).unwrap_or("other")),
-                title: r.get("title").and_then(|t| t.as_str()).unwrap_or("Tanpa judul").to_string(),
+                kind: crate::records::kind_from(
+                    r.get("kind").and_then(|k| k.as_str()).unwrap_or("other"),
+                ),
+                title: r
+                    .get("title")
+                    .and_then(|t| t.as_str())
+                    .unwrap_or("Tanpa judul")
+                    .to_string(),
                 doi: r.get("doi").and_then(|d| d.as_str()).map(|s| s.to_string()),
                 year: r.get("year").and_then(|y| y.as_i64()).map(|y| y as i32),
-                venue: r.get("venue").and_then(|v| v.as_str()).map(|s| s.to_string()),
-                abstract_: r.get("abstract").and_then(|a| a.as_str()).map(|s| s.to_string()),
-                urls: r.get("urls_json").and_then(|u| u.as_str()).and_then(|s| serde_json::from_str::<Vec<String>>(s).ok()).unwrap_or_default(),
-                authors: r.get("authors_json").and_then(|u| u.as_str()).and_then(|s| serde_json::from_str(s).ok()).unwrap_or_default(),
-                fetched_at: r.get("fetched_at").and_then(|f| f.as_i64()).unwrap_or_else(cendekia_sources::model::cendekia_time_now),
+                venue: r
+                    .get("venue")
+                    .and_then(|v| v.as_str())
+                    .map(|s| s.to_string()),
+                abstract_: r
+                    .get("abstract")
+                    .and_then(|a| a.as_str())
+                    .map(|s| s.to_string()),
+                urls: r
+                    .get("urls_json")
+                    .and_then(|u| u.as_str())
+                    .and_then(|s| serde_json::from_str::<Vec<String>>(s).ok())
+                    .unwrap_or_default(),
+                authors: r
+                    .get("authors_json")
+                    .and_then(|u| u.as_str())
+                    .and_then(|s| serde_json::from_str(s).ok())
+                    .unwrap_or_default(),
+                fetched_at: r
+                    .get("fetched_at")
+                    .and_then(|f| f.as_i64())
+                    .unwrap_or_else(cendekia_sources::model::cendekia_time_now),
                 ..Default::default()
             };
             crate::records::upsert(conn, &rec)?;
@@ -173,12 +221,42 @@ pub fn import_records(conn: &Connection, value: &serde_json::Value) -> rusqlite:
 /// F53: wipe every user table (settings optionally kept), with VACUUM afterwards.
 pub fn wipe_all(conn: &Connection, keep_settings: bool) -> rusqlite::Result<()> {
     const TABLES: &[&str] = &[
-        "library_items", "collections", "item_collections", "tags", "item_tags", "files", "highlights", "notes",
-        "note_links", "flashcards", "card_reviews", "matrix_projects", "matrix_columns", "matrix_cells",
-        "saved_searches", "search_history", "seen_results", "alerts", "opportunity_feeds", "opportunities",
-        "download_queue", "thesis_projects", "thesis_chapters", "thesis_meetings", "thesis_links", "checklists",
-        "checklist_items", "retraction_checks", "link_checks", "http_cache", "record_sources", "records",
-        "traffic_counters", "sources_status", "zotero_state", "file_cache",
+        "library_items",
+        "collections",
+        "item_collections",
+        "tags",
+        "item_tags",
+        "files",
+        "highlights",
+        "notes",
+        "note_links",
+        "flashcards",
+        "card_reviews",
+        "matrix_projects",
+        "matrix_columns",
+        "matrix_cells",
+        "saved_searches",
+        "search_history",
+        "seen_results",
+        "alerts",
+        "opportunity_feeds",
+        "opportunities",
+        "download_queue",
+        "thesis_projects",
+        "thesis_chapters",
+        "thesis_meetings",
+        "thesis_links",
+        "checklists",
+        "checklist_items",
+        "retraction_checks",
+        "link_checks",
+        "http_cache",
+        "record_sources",
+        "records",
+        "traffic_counters",
+        "sources_status",
+        "zotero_state",
+        "file_cache",
     ];
     for t in TABLES {
         conn.execute(&format!("DELETE FROM {t}"), [])?;
@@ -212,7 +290,12 @@ pub fn qr_chunks(payload: &str, max_chars: usize) -> Vec<QrPart> {
     for (i, chunk) in chars.chunks(max).enumerate() {
         let s: String = chunk.iter().collect();
         let checksum = format!("{:08x}", crc32(s.as_bytes()));
-        out.push(QrPart { index: i as u32, total, checksum, payload: s });
+        out.push(QrPart {
+            index: i as u32,
+            total,
+            checksum,
+            payload: s,
+        });
     }
     out
 }
@@ -221,7 +304,11 @@ pub fn qr_chunks(payload: &str, max_chars: usize) -> Vec<QrPart> {
 pub fn qr_join(parts: &[QrPart]) -> Result<String, String> {
     let total = parts.first().map(|p| p.total).unwrap_or(0);
     if parts.len() != total as usize || total == 0 {
-        return Err(format!("Bagian QR belum lengkap: {} dari {}", parts.len(), total));
+        return Err(format!(
+            "Bagian QR belum lengkap: {} dari {}",
+            parts.len(),
+            total
+        ));
     }
     let mut sorted = parts.to_vec();
     sorted.sort_by_key(|p| p.index);

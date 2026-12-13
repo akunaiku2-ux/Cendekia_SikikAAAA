@@ -23,3 +23,14 @@
 - **Google Books** works without a key at low rate; set a key for stable throughput.
 - **Android only, arm64-v8a**, minSdk 26. No Play Store listing, no crash reporting.
 - **Scanning** needs camera permission; the library/manual paths work without it.
+- **Verification is CI-only.** There is no local Rust/Android toolchain in the build
+  sandbox, so every change is validated by GitHub Actions: the Rust job runs
+  `cargo build --workspace --all-targets`, `cargo fmt --check`, clippy (denying
+  `clippy::correctness` and `clippy::suspicious`; stylistic lints stay advisory) and the
+  full test suite; the Android job runs `lintRelease` and `assembleRelease`. Clippy
+  style lints (`needless_return`, redundant closures, …) are therefore reported but do
+  not gate the build.
+- **The shipped artefact is signed only if keystore secrets exist.** `release.yml`
+  uses `KEYSTORE_B64`/`KEYSTORE_PASSWORD`/`KEY_ALIAS`/`KEY_PASSWORD`; without them the
+  release APK is the debug-signed build produced by Gradle's default config, which is
+  installable but not suitable for distribution.

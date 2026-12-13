@@ -88,7 +88,11 @@ fn main() {
                 .chunks(40_000)
                 .enumerate()
                 .map(|(i, chunk)| {
-                    let key = if i == 0 { name.clone() } else { format!("{name}-{}", i + 1) };
+                    let key = if i == 0 {
+                        name.clone()
+                    } else {
+                        format!("{name}-{}", i + 1)
+                    };
                     (key, chunk.to_vec())
                 })
                 .collect();
@@ -103,7 +107,10 @@ fn main() {
         }
         let raw = std::fs::read(&db_path).expect("read shard");
         if raw.len() > SHARD_CAP {
-            eprintln!("shard {name}: {} bytes exceeds cap, still publishing", raw.len());
+            eprintln!(
+                "shard {name}: {} bytes exceeds cap, still publishing",
+                raw.len()
+            );
         }
         let packed = zstd::stream::encode_all(raw.as_slice(), 19).expect("zstd");
         let file = out.join(format!("{name}.db.zst"));
@@ -122,7 +129,11 @@ fn main() {
         });
     }
     let manifest_path = out.join("manifest.json");
-    std::fs::write(&manifest_path, serde_json::to_string_pretty(&manifest).unwrap()).expect("manifest");
+    std::fs::write(
+        &manifest_path,
+        serde_json::to_string_pretty(&manifest).unwrap(),
+    )
+    .expect("manifest");
     println!(
         "wrote {} shards, {} records -> {}",
         manifest.shards.len(),

@@ -732,7 +732,9 @@ object Repository {
         }
 
     suspend fun alerts(unreadOnly: Boolean = false): Result<List<Alert>> = callArray("alerts", JSONObject().put("unread_only", unreadOnly)) { data ->
-        Json.objs(data, "data").map { Alert(Json.long(it, "id"), Json.str(it, "kind"), Json.str(it, "title"), Json.str(it, "body"), Json.long(it, "created_at")) }
+        (0 until data.length()).mapNotNull { data.optJSONObject(it) }.map {
+            Alert(Json.long(it, "id"), Json.str(it, "kind"), Json.str(it, "title"), Json.str(it, "body"), Json.long(it, "created_at"))
+        }
     }
 
     suspend fun alertRead(id: Long): Result<Unit> = call("alert_read", JSONObject().put("id", id)) { }

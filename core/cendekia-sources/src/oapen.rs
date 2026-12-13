@@ -23,7 +23,15 @@ impl Provider for Oapen {
         &[Cap::Search]
     }
     async fn search(&self, q: &Query, ctx: &Ctx) -> Result<Vec<crate::model::Record>> {
-        crate::oai::harvest_search(ctx, "oapen", OAI_ENDPOINT, &q.full_text(), q.page_size.clamp(1, 25), "oai_dc").await
+        crate::oai::harvest_search(
+            ctx,
+            "oapen",
+            OAI_ENDPOINT,
+            &q.full_text(),
+            q.page_size.clamp(1, 25),
+            "oai_dc",
+        )
+        .await
     }
     async fn lookup(&self, id: &Ident, ctx: &Ctx) -> Result<Option<crate::model::Record>> {
         crate::oai::get_record_by_title(ctx, "oapen", OAI_ENDPOINT, id).await

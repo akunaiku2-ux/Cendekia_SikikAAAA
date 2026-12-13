@@ -393,7 +393,7 @@
 
     <string name="tool_journal">Cek jurnal</string>
 
-    <string name="tool_journal_hint">Masukkan ISSN atau nama jurnal.</string>
+    <string name="tool_journal_hint">Periksa kelayakan jurnal: ISSN, DOAJ, dan indikator kualitas.</string>
 
     <string name="tool_sinta_missing">Data SINTA tidak tersedia (tidak ada API resmi publik)</string>
 
@@ -919,8 +919,6 @@
     <string name="opps_search">Cari beasiswa, konferensi…</string>
 
     <!-- Quality tools -->
-    <string name="tool_journal">Jurnal</string>
-    <string name="tool_journal_hint">Periksa kelayakan jurnal: ISSN, DOAJ, dan indikator kualitas.</string>
     <string name="tool_stats_summary">%1$d dilaporkan · %2$d tidak konsisten · %3$d salah keputusan</string>
     <string name="tool_no_findings">Tidak ada nilai p yang bisa diperiksa.</string>
     <string name="tool_grim_summary">%1$d nilai tidak mungkin menurut GRIM</string>
@@ -928,7 +926,6 @@
 
     <!-- Saved searches -->
     <string name="search_save_new">Simpan pencarian ini</string>
-    <string name="search_save_name">Nama pencarian</string>
     <string name="search_alert_hours">Ingatkan tiap (jam)</string>
     <!-- Notification plurals -->
     <plurals name="alert_new_count">

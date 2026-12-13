@@ -106,8 +106,8 @@ fun OpportunitiesScreen(nav: NavController, embedded: Boolean = false) {
             }
             error?.let { ErrorText(it) }
             if (items.isEmpty()) EmptyState(stringResource(R.string.opps_empty))
-            androidx.compose.foundation.lazy.LazyColumn {
-                androidx.compose.foundation.lazy.items(items) { item ->
+            LazyColumn {
+                items(items, key = { it.id }) { item ->
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         tonalElevation = 1.dp,

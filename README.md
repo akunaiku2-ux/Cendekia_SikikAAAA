@@ -6,6 +6,9 @@ menyusun skripsi, dan memeriksa kualitas sitasi — semua data pengguna tinggal 
 **Tanpa akun. Tanpa backend. Tanpa analitik.** Satu-satunya infrastruktur adalah GitHub
 Actions + GitHub Releases milik repo ini (indeks statis skripsi, F56).
 
+Rilis terbaru: **[v1.0.0](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/v1.0.0)**
+— APK arm64 bertanda tangan (`cendekia-v1.0.0.apk`) + `cendekia-release.sha256`.
+
 ## Isi repo
 
 | Path | Isi |
@@ -41,6 +44,20 @@ Tag `v*` memicu `.github/workflows/release.yml` yang membuat GitHub Release.
 `.github/workflows/index.yml` berjalan mingguan: memanen OAI-PMH → `build-index` →
 mengunggah shard `*.db.zst` + `manifest.json` ke rilis bergulir `index-latest`. Aplikasi
 memeriksa `manifest.json`, mengunduh shard, memverifikasi sha256, lalu menukar atomik.
+
+## Integrasi berkelanjutan
+
+`.github/workflows/ci.yml` menjalankan tiga pekerjaan pada setiap dorongan ke `arena/**`:
+
+1. **Rust core** — `cargo build --workspace --all-targets`, `cargo fmt --check`
+   (otomatis memformat dan mengomit bila perlu), `clippy` dengan `-D clippy::correctness
+   -D clippy::suspicious`, lalu seluruh tes.
+2. **PDFium (arm64)** — mengunduh `libpdfium.so` pra-bangun dari `pdfium-binaries`.
+3. **Android** — cdylib arm64 via NDK → `lintRelease` → `assembleRelease` (APK
+   diunggah sebagai artefak).
+
+Setiap kegagalan menerbitkan ekor log build sebagai komentar commit supaya dapat
+didignosis tanpa membuka UI Actions (`tools/ci/annotate.py`).
 
 ## Dokumen
 

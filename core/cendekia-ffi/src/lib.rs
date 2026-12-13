@@ -29,7 +29,10 @@ struct AppError {
 
 impl AppError {
     fn new(code: &'static str, message: impl Into<String>) -> Self {
-        Self { code, message: message.into() }
+        Self {
+            code,
+            message: message.into(),
+        }
     }
     fn other(e: impl std::fmt::Display) -> Self {
         Self::new("other", e.to_string())
@@ -52,7 +55,10 @@ impl AppError {
             SrcError::Parse(_) => "parse",
             _ => "other",
         };
-        Self { code, message: e.to_string() }
+        Self {
+            code,
+            message: e.to_string(),
+        }
     }
 }
 
@@ -136,7 +142,12 @@ struct NightWindow {
 
 impl Default for NightWindow {
     fn default() -> Self {
-        Self { start: "00:00".into(), end: "05:00".into(), wifi_only: true, charging_only: true }
+        Self {
+            start: "00:00".into(),
+            end: "05:00".into(),
+            wifi_only: true,
+            charging_only: true,
+        }
     }
 }
 
@@ -147,8 +158,12 @@ fn state_lock() -> &'static Mutex<Option<Inner>> {
 }
 
 fn with_inner<T>(f: impl FnOnce(&Inner) -> Res<T>) -> Res<T> {
-    let guard = state_lock().lock().map_err(|_| AppError::other("state lock"))?;
-    let inner = guard.as_ref().ok_or_else(|| AppError::new("config", "init belum dipanggil"))?;
+    let guard = state_lock()
+        .lock()
+        .map_err(|_| AppError::other("state lock"))?;
+    let inner = guard
+        .as_ref()
+        .ok_or_else(|| AppError::new("config", "init belum dipanggil"))?;
     f(inner)
 }
 
@@ -182,9 +197,16 @@ fn read_settings(conn: &Connection) -> Settings {
     let get = |k: &str, d: &str| kv_get(conn, k).unwrap_or_else(|| d.to_string());
     let flag = |k: &str, d: bool| kv_get(conn, k).map(|v| v == "1").unwrap_or(d);
     let (entries, bytes) = conn
-        .query_row("SELECT COUNT(*), COALESCE(SUM(LENGTH(body)),0) FROM http_cache", [], |r| {
-            Ok((r.get::<_, i64>(0).unwrap_or(0), r.get::<_, i64>(1).unwrap_or(0)))
-        })
+        .query_row(
+            "SELECT COUNT(*), COALESCE(SUM(LENGTH(body)),0) FROM http_cache",
+            [],
+            |r| {
+                Ok((
+                    r.get::<_, i64>(0).unwrap_or(0),
+                    r.get::<_, i64>(1).unwrap_or(0),
+                ))
+            },
+        )
         .unwrap_or((0, 0));
     Settings {
         language: get("language", "id"),
@@ -276,24 +298,27 @@ fn record_json(r: &Record) -> Value {
     })
 }
 
-fn record_from_json(v: &Value) -> Option<Record> {
-    serde_json::from_value(v.clone()).ok()
-}
-
 fn persist(conn: &Connection, r: &Record) {
     let _ = cendekia_lib::records::upsert(conn, r);
 }
 
 fn load_record(conn: &Connection, id: &str) -> Res<Record> {
-    cendekia_lib::records::get(conn, id).ok_or_else(|| AppError::new("not_found", format!("record {id}")))
+    cendekia_lib::records::get(conn, id)
+        .ok_or_else(|| AppError::new("not_found", format!("record {id}")))
 }
 
 fn arg_str(args: &Value, key: &str) -> String {
-    args.get(key).and_then(|v| v.as_str()).unwrap_or_default().to_string()
+    args.get(key)
+        .and_then(|v| v.as_str())
+        .unwrap_or_default()
+        .to_string()
 }
 
 fn arg_opt_str(args: &Value, key: &str) -> Option<String> {
-    args.get(key).and_then(|v| v.as_str()).map(|s| s.to_string()).filter(|s| !s.is_empty())
+    args.get(key)
+        .and_then(|v| v.as_str())
+        .map(|s| s.to_string())
+        .filter(|s| !s.is_empty())
 }
 
 fn arg_i64(args: &Value, key: &str) -> i64 {
@@ -315,7 +340,11 @@ fn arg_bool(args: &Value, key: &str) -> bool {
 fn arg_strings(args: &Value, key: &str) -> Vec<String> {
     args.get(key)
         .and_then(|v| v.as_array())
-        .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect())
+        .map(|a| {
+            a.iter()
+                .filter_map(|x| x.as_str().map(|s| s.to_string()))
+                .collect()
+        })
         .unwrap_or_default()
 }
 
@@ -328,7 +357,10 @@ fn dispatch(method: &str, args: &Value) -> Res<Value> {
         "init" => op_init(args),
         "app_info" => op_app_info(),
         // settings ----------------------------------------------------------
-        "settings" => with_inner(|i| Ok(serde_json::to_value(read_settings(&i.conn.lock().map_err(|_| AppError::other("lock"))?)).unwrap_or_default())),
+        "settings" => with_inner(|i| {
+            let guard = i.conn.lock().map_err(|_| AppError::other("lock"))?;
+            Ok(serde_json::to_value(read_settings(&guard)).unwrap_or_default())
+        }),
         "update_settings" => op_update_settings(args),
         "set_key" => op_set_key(args),
         "has_key" => op_has_key(args),
@@ -414,7 +446,10 @@ fn dispatch(method: &str, args: &Value) -> Res<Value> {
         "thesis_meetings" => op_thesis_meetings(args),
         "chapter_impact" => op_chapter_impact(args),
         "checklist_instantiate" => op_checklist_instantiate(args),
-        "checklist_templates" => Ok(json!(cendekia_lib::checklists::TEMPLATES.iter().map(|t| json!({"key": t.key, "name": t.name, "description": t.description, "items": t.items.len()})).collect::<Vec<_>>())),
+        "checklist_templates" => Ok(json!(cendekia_lib::checklists::TEMPLATES
+            .iter()
+            .map(|(key, name, items)| json!({"key": key, "name": name, "description": "", "items": items.len()}))
+            .collect::<Vec<_>>())),
         "checklists" => op_checklists(),
         "checklist_items" => op_checklist_items(args),
         "checklist_done" => op_checklist_done(args),
@@ -506,8 +541,14 @@ pub extern "system" fn Java_app_cendekia_native_Core_nativeCall<'local>(
     method: JString<'local>,
     args_json: JString<'local>,
 ) -> jstring {
-    let method: String = env.get_string(&method).map(|s| s.into()).unwrap_or_default();
-    let args_text: String = env.get_string(&args_json).map(|s| s.into()).unwrap_or_default();
+    let method: String = env
+        .get_string(&method)
+        .map(|s| s.into())
+        .unwrap_or_default();
+    let args_text: String = env
+        .get_string(&args_json)
+        .map(|s| s.into())
+        .unwrap_or_default();
     let args: Value = serde_json::from_str(&args_text).unwrap_or(Value::Null);
     let result = std::panic::catch_unwind(AssertUnwindSafe(|| dispatch(&method, &args)));
     let envelope = match result {
@@ -518,7 +559,10 @@ pub extern "system" fn Java_app_cendekia_native_Core_nativeCall<'local>(
     let text = envelope.to_string();
     match env.new_string(text) {
         Ok(s) => s.into_raw(),
-        Err(_) => env.new_string("{\"ok\":false,\"code\":\"jni\",\"message\":\"encode\"}").map(|s| s.into_raw()).unwrap_or(std::ptr::null_mut()),
+        Err(_) => env
+            .new_string("{\"ok\":false,\"code\":\"jni\",\"message\":\"encode\"}")
+            .map(|s| s.into_raw())
+            .unwrap_or(std::ptr::null_mut()),
     }
 }
 
@@ -566,13 +610,23 @@ fn op_init(args: &Value) -> Res<Value> {
         cache_multiplier: if settings.save_data { 3 } else { 1 },
     });
     let enabled = kv_get(&conn, "enabled_providers")
-        .map(|v| v.split(',').filter(|s| !s.is_empty()).map(|s| s.to_string()).collect())
-        .unwrap_or_else(|| cendekia_sources::ORDER.iter().map(|s| s.to_string()).collect());
+        .map(|v| {
+            v.split(',')
+                .filter(|s| !s.is_empty())
+                .map(|s| s.to_string())
+                .collect()
+        })
+        .unwrap_or_else(|| {
+            cendekia_sources::ORDER
+                .iter()
+                .map(|s| s.to_string())
+                .collect()
+        });
     let night = read_night(&conn);
     let inner = Inner {
         db_path: db,
-        cache_dir,
-        download_dir,
+        cache_dir: PathBuf::from(cache_dir),
+        download_dir: PathBuf::from(download_dir),
         conn: Mutex::new(conn),
         ctx: Mutex::new(ctx),
         providers: cendekia_sources::registry(),
@@ -591,7 +645,9 @@ fn read_night(conn: &Connection) -> NightWindow {
         start: kv_get(conn, "night_start").unwrap_or_else(|| "00:00".into()),
         end: kv_get(conn, "night_end").unwrap_or_else(|| "05:00".into()),
         wifi_only: kv_get(conn, "night_wifi").map(|v| v == "1").unwrap_or(true),
-        charging_only: kv_get(conn, "night_charge").map(|v| v == "1").unwrap_or(true),
+        charging_only: kv_get(conn, "night_charge")
+            .map(|v| v == "1")
+            .unwrap_or(true),
     }
 }
 
@@ -614,17 +670,39 @@ fn op_update_settings(args: &Value) -> Res<Value> {
         set("language", &incoming.language);
         set("theme", &incoming.theme);
         set("save_data", if incoming.save_data { "1" } else { "0" });
-        set("wifi_only_downloads", if incoming.wifi_only_downloads { "1" } else { "0" });
-        set("wifi_only_alerts", if incoming.wifi_only_alerts { "1" } else { "0" });
-        set("timeout_secs", &incoming.per_provider_timeout_secs.to_string());
+        set(
+            "wifi_only_downloads",
+            if incoming.wifi_only_downloads {
+                "1"
+            } else {
+                "0"
+            },
+        );
+        set(
+            "wifi_only_alerts",
+            if incoming.wifi_only_alerts { "1" } else { "0" },
+        );
+        set(
+            "timeout_secs",
+            &incoming.per_provider_timeout_secs.to_string(),
+        );
         set("citation_style", &incoming.citation_style);
-        set("campus_proxy", incoming.campus_proxy.as_deref().unwrap_or(""));
+        set(
+            "campus_proxy",
+            incoming.campus_proxy.as_deref().unwrap_or(""),
+        );
         set("user_name", incoming.user_name.as_deref().unwrap_or(""));
         set("email", incoming.email.as_deref().unwrap_or(""));
         set("download_dir", &incoming.download_dir);
-        set("key_ai_provider", incoming.ai_provider.as_deref().unwrap_or(""));
+        set(
+            "key_ai_provider",
+            incoming.ai_provider.as_deref().unwrap_or(""),
+        );
         set("key_ai_model", incoming.ai_model.as_deref().unwrap_or(""));
-        set("key_ai_base_url", incoming.ai_base_url.as_deref().unwrap_or(""));
+        set(
+            "key_ai_base_url",
+            incoming.ai_base_url.as_deref().unwrap_or(""),
+        );
         if let Ok(mut s) = i.settings.lock() {
             *s = incoming.clone();
         }
@@ -643,10 +721,19 @@ fn op_update_settings(args: &Value) -> Res<Value> {
 
 fn op_set_key(args: &Value) -> Res<Value> {
     let service = arg_str(args, "service");
-    let value = args.get("value").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+    let value = args
+        .get("value")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_string();
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
-        let key = if service == "email" { "email".to_string() } else { format!("key_{service}") };
+        let key = if service == "email" {
+            "email".to_string()
+        } else {
+            format!("key_{service}")
+        };
         kv_set(&conn, &key, &value);
         drop(conn);
         refresh_context(i);
@@ -669,10 +756,14 @@ fn op_test_key(args: &Value) -> Res<Value> {
         let url = match service.as_str() {
             "openalex" => "https://api.openalex.org/works?per-page=1",
             "crossref" => "https://api.crossref.org/works?rows=1",
-            "semantic_scholar" => "https://api.semanticscholar.org/graph/v1/paper/search?query=test&limit=1",
+            "semantic_scholar" => {
+                "https://api.semanticscholar.org/graph/v1/paper/search?query=test&limit=1"
+            }
             "core" => "https://api.core.ac.uk/v3/search/works?q=test&limit=1",
             "bps" => "https://webapi.bps.go.id/v1/api/domain/type/prov",
-            "unpaywall" | "email" => "https://api.unpaywall.org/v2/10.1038/nature12373?email=test@example.com",
+            "unpaywall" | "email" => {
+                "https://api.unpaywall.org/v2/10.1038/nature12373?email=test@example.com"
+            }
             "wayback" => "https://archive.org/wayback/available?url=example.com",
             "zotero" => "https://api.zotero.org/users/0/items?limit=1",
             _ => return Ok(json!({"ok": false, "ms": -1})),
@@ -701,9 +792,15 @@ fn op_set_campus_proxy(args: &Value) -> Res<Value> {
 
 fn op_set_cleartext(args: &Value) -> Res<Value> {
     if let Some(list) = args.get("hosts").and_then(|v| v.as_array()) {
-        let hosts_list: Vec<String> = list.iter().filter_map(|v| v.as_str().map(|s| s.to_string())).collect();
+        let hosts_list: Vec<String> = list
+            .iter()
+            .filter_map(|v| v.as_str().map(|s| s.to_string()))
+            .collect();
         return with_inner(|i| {
-            let mut hosts = i.cleared_hosts.lock().map_err(|_| AppError::other("lock"))?;
+            let mut hosts = i
+                .cleared_hosts
+                .lock()
+                .map_err(|_| AppError::other("lock"))?;
             *hosts = hosts_list;
             Ok(json!(true))
         });
@@ -711,7 +808,10 @@ fn op_set_cleartext(args: &Value) -> Res<Value> {
     let host = arg_str(args, "host");
     let allow = arg_bool(args, "allow");
     with_inner(|i| {
-        let mut hosts = i.cleared_hosts.lock().map_err(|_| AppError::other("lock"))?;
+        let mut hosts = i
+            .cleared_hosts
+            .lock()
+            .map_err(|_| AppError::other("lock"))?;
         if allow {
             if !hosts.contains(&host) {
                 hosts.push(host);
@@ -730,13 +830,15 @@ fn op_providers() -> Res<Value> {
         let list: Vec<Value> = i
             .providers
             .iter()
-            .map(|p| json!({
-                "id": p.id(),
-                "kinds": p.kinds().iter().map(|k| k.as_str()).collect::<Vec<_>>(),
-                "key_service": p.key_service(),
-                "ready": p.ready(&ctx),
-                "enabled": enabled.is_empty() || enabled.iter().any(|e| e == p.id()),
-            }))
+            .map(|p| {
+                json!({
+                    "id": p.id(),
+                    "kinds": p.kinds().iter().map(|k| k.as_str()).collect::<Vec<_>>(),
+                    "key_service": p.key_service(),
+                    "ready": p.ready(&ctx),
+                    "enabled": enabled.is_empty() || enabled.iter().any(|e| e == p.id()),
+                })
+            })
             .collect();
         Ok(json!(list))
     })
@@ -777,7 +879,11 @@ fn op_search(args: &Value) -> Res<Value> {
     with_inner(|i| {
         let ctx = i.ctx.lock().map_err(|_| AppError::other("lock"))?.clone();
         let enabled = i.enabled.lock().map(|e| e.clone()).unwrap_or_default();
-        let timeout_secs = i.settings.lock().map(|s| s.per_provider_timeout_secs.max(4) as u64).unwrap_or(12);
+        let timeout_secs = i
+            .settings
+            .lock()
+            .map(|s| s.per_provider_timeout_secs.max(4) as u64)
+            .unwrap_or(12);
         let selected: Vec<Arc<dyn Provider>> = i
             .providers
             .iter()
@@ -791,7 +897,9 @@ fn op_search(args: &Value) -> Res<Value> {
         if let Some(doi) = analysis.doi.clone() {
             let openalex = selected.iter().any(|p| p.id() == "openalex");
             if openalex {
-                if let Ok(Some(mut rec)) = block_on(cendekia_sources::openalex::get_work(&ctx, &doi)) {
+                if let Ok(Some(mut rec)) =
+                    block_on(cendekia_sources::openalex::get_work(&ctx, &doi))
+                {
                     if rec.doi.is_none() {
                         rec.doi = Some(doi.clone());
                     }
@@ -813,7 +921,8 @@ fn op_search(args: &Value) -> Res<Value> {
         }
         if let Some(isbn) = analysis.isbn.clone() {
             if selected.iter().any(|p| p.id() == "openlibrary") {
-                if let Ok(Some(rec)) = block_on(cendekia_sources::openlibrary::by_isbn(&ctx, &isbn)) {
+                if let Ok(Some(rec)) = block_on(cendekia_sources::openlibrary::by_isbn(&ctx, &isbn))
+                {
                     if let Ok(conn) = i.conn.lock() {
                         persist(&conn, &rec);
                     }
@@ -877,7 +986,12 @@ fn op_search(args: &Value) -> Res<Value> {
             (list, statuses)
         });
         statuses.sort_by(|a, b| {
-            let key = |v: &Value| v.get("provider").and_then(|p| p.as_str()).unwrap_or("").to_string();
+            let key = |v: &Value| {
+                v.get("provider")
+                    .and_then(|p| p.as_str())
+                    .unwrap_or("")
+                    .to_string()
+            };
             key(a).cmp(&key(b))
         });
 
@@ -932,7 +1046,11 @@ fn op_search(args: &Value) -> Res<Value> {
                 rusqlite::params![query, now(), order.len() as i64],
             );
         }
-        let records: Vec<Value> = order.iter().take(100).map(|idx| record_json(&dedup.merged[*idx])).collect();
+        let records: Vec<Value> = order
+            .iter()
+            .take(100)
+            .map(|idx| record_json(&dedup.merged[*idx]))
+            .collect();
         inflight.store(false, std::sync::atomic::Ordering::SeqCst);
         Ok(json!({
             "records": records,
@@ -947,11 +1065,13 @@ fn op_search(args: &Value) -> Res<Value> {
 fn expansions_json(a: &cendekia_search::expand::QueryAnalysis) -> Vec<Value> {
     a.expansions
         .iter()
-        .map(|e| json!({"from": e.from, "to": e.to, "origin": match e.origin {
-            cendekia_search::expand::ExpansionOrigin::Glossary => "glossary",
-            cendekia_search::expand::ExpansionOrigin::Wikidata => "wikidata",
-            cendekia_search::expand::ExpansionOrigin::OnDeviceTranslation => "translation",
-        }}))
+        .map(|e| {
+            json!({"from": e.from, "to": e.to, "origin": match e.origin {
+                cendekia_search::expand::ExpansionOrigin::Glossary => "glossary",
+                cendekia_search::expand::ExpansionOrigin::Wikidata => "wikidata",
+                cendekia_search::expand::ExpansionOrigin::OnDeviceTranslation => "translation",
+            }})
+        })
         .collect()
 }
 
@@ -1027,10 +1147,16 @@ fn op_history() -> Res<Value> {
 fn op_save_search(args: &Value) -> Res<Value> {
     let name = arg_str(args, "name");
     let query = arg_str(args, "query");
-    let filters = args.get("filters").map(|v| v.to_string()).unwrap_or_else(|| "{}".into());
+    let filters = args
+        .get("filters")
+        .map(|v| v.to_string())
+        .unwrap_or_else(|| "{}".into());
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
-        Ok(json!(cendekia_lib::writing::save_search(&conn, &name, &query, &filters).map_err(AppError::db)?))
+        Ok(json!(cendekia_lib::writing::save_search(
+            &conn, &name, &query, &filters
+        )
+        .map_err(AppError::db)?))
     })
 }
 
@@ -1078,7 +1204,14 @@ fn op_retraction_check(args: &Value) -> Res<Value> {
                 }
             }
         }
-        let kinds: Vec<String> = notices.iter().filter_map(|n| n.get("kind").and_then(|k| k.as_str()).map(|s| s.to_string())).collect();
+        let kinds: Vec<String> = notices
+            .iter()
+            .filter_map(|n| {
+                n.get("kind")
+                    .and_then(|k| k.as_str())
+                    .map(|s| s.to_string())
+            })
+            .collect();
         let severity = match cendekia_quality::severity_from_update_kinds(&kinds) {
             cendekia_quality::RetractionSeverity::Retracted => "retracted",
             cendekia_quality::RetractionSeverity::Concern => "concern",
@@ -1087,7 +1220,12 @@ fn op_retraction_check(args: &Value) -> Res<Value> {
         };
         if !record_id.is_empty() {
             if let Ok(conn) = i.conn.lock() {
-                let _ = cendekia_lib::writing::record_retraction_check(&conn, &record_id, severity == "retracted", notices.first().map(|n| n.to_string()).as_deref());
+                let _ = cendekia_lib::writing::record_retraction_check(
+                    &conn,
+                    &record_id,
+                    severity == "retracted",
+                    notices.first().map(|n| n.to_string()).as_deref(),
+                );
             }
         }
         Ok(json!({"notices": notices, "severity": severity}))
@@ -1134,25 +1272,46 @@ fn op_access(args: &Value) -> Res<Value> {
             load_record(&conn, &record_id)?
         };
         let ctx = i.ctx.lock().map_err(|_| AppError::other("lock"))?.clone();
-        let campus = i.settings.lock().map(|s| s.campus_proxy.clone()).ok().flatten();
-        let user = i.settings.lock().map(|s| s.user_name.clone()).ok().flatten();
-        let indonesian = i.settings.lock().map(|s| s.language == "id").unwrap_or(true);
-        let outcome = block_on(cendekia_access::resolve_network(&ctx, &rec, campus, user, indonesian))
-            .map_err(AppError::from_src)?;
+        let campus = i
+            .settings
+            .lock()
+            .map(|s| s.campus_proxy.clone())
+            .ok()
+            .flatten();
+        let user = i
+            .settings
+            .lock()
+            .map(|s| s.user_name.clone())
+            .ok()
+            .flatten();
+        let indonesian = i
+            .settings
+            .lock()
+            .map(|s| s.language == "id")
+            .unwrap_or(true);
+        let outcome = block_on(cendekia_access::resolve_network(
+            &ctx, &rec, campus, user, indonesian,
+        ))
+        .map_err(AppError::from_src)?;
         let free: Vec<Value> = outcome
             .free
             .iter()
             .filter_map(|r| match r {
-                cendekia_access::AccessRoute::Free { url, version, license, via } => {
-                    Some(json!({"url": url, "version": version, "license": license, "via": via}))
-                }
+                cendekia_access::AccessRoute::Free {
+                    url,
+                    version,
+                    license,
+                    via,
+                } => Some(json!({"url": url, "version": version, "license": license, "via": via})),
                 _ => None,
             })
             .collect();
         let email = outcome.email_route.as_ref().and_then(|r| match r {
-            cendekia_access::AccessRoute::EmailAuthor { email, subject, body } => {
-                Some(json!({"email": email, "subject": subject, "body": body}))
-            }
+            cendekia_access::AccessRoute::EmailAuthor {
+                email,
+                subject,
+                body,
+            } => Some(json!({"email": email, "subject": subject, "body": body})),
             _ => None,
         });
         let proxy = outcome.proxy_route.as_ref().and_then(|r| match r {
@@ -1163,9 +1322,14 @@ fn op_access(args: &Value) -> Res<Value> {
         });
         let mut alternatives = vec![];
         if free.is_empty() {
-            let oa_id = rec.source_id("openalex").map(|s| s.to_string()).unwrap_or_default();
+            let oa_id = rec
+                .source_id("openalex")
+                .map(|s| s.to_string())
+                .unwrap_or_default();
             if !oa_id.is_empty() {
-                if let Ok(recs) = block_on(cendekia_sources::openalex::related_open(&ctx, &oa_id, 5)) {
+                if let Ok(recs) =
+                    block_on(cendekia_sources::openalex::related_open(&ctx, &oa_id, 5))
+                {
                     alternatives = recs.iter().map(record_json).collect();
                 }
             }
@@ -1188,11 +1352,15 @@ fn op_related(args: &Value) -> Res<Value> {
             load_record(&conn, &record_id)?
         };
         let ctx = i.ctx.lock().map_err(|_| AppError::other("lock"))?.clone();
-        let oa_id = rec.source_id("openalex").map(|s| s.to_string()).unwrap_or_default();
+        let oa_id = rec
+            .source_id("openalex")
+            .map(|s| s.to_string())
+            .unwrap_or_default();
         if oa_id.is_empty() {
             return Ok(json!([]));
         }
-        let recs = block_on(cendekia_sources::openalex::related_open(&ctx, &oa_id, 10)).map_err(AppError::from_src)?;
+        let recs = block_on(cendekia_sources::openalex::related_open(&ctx, &oa_id, 10))
+            .map_err(AppError::from_src)?;
         Ok(json!(recs.iter().map(record_json).collect::<Vec<_>>()))
     })
 }
@@ -1208,8 +1376,12 @@ fn op_citation_contexts(args: &Value) -> Res<Value> {
             return Ok(json!({"contexts": [], "note": "no_doi"}));
         };
         let ctx = i.ctx.lock().map_err(|_| AppError::other("lock"))?.clone();
-        let contexts = block_on(cendekia_sources::semantic_scholar::citation_contexts(&ctx, &format!("DOI:{doi}"), 20))
-            .map_err(AppError::from_src)?;
+        let contexts = block_on(cendekia_sources::semantic_scholar::citation_contexts(
+            &ctx,
+            &format!("DOI:{doi}"),
+            20,
+        ))
+        .map_err(AppError::from_src)?;
         let list: Vec<Value> = contexts
             .iter()
             .map(|c| json!({"title": c.citing_title, "intents": c.intents, "contexts": c.contexts}))
@@ -1252,7 +1424,11 @@ fn op_funding(args: &Value) -> Res<Value> {
             let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
             load_record(&conn, &record_id)?
         };
-        let mut out: Vec<Value> = rec.funders.iter().map(|f| json!({"type": "funder", "text": f})).collect();
+        let mut out: Vec<Value> = rec
+            .funders
+            .iter()
+            .map(|f| json!({"type": "funder", "text": f}))
+            .collect();
         if let Some(pmcid) = rec.source_id("pmcid").map(|s| s.to_string()) {
             let ctx = i.ctx.lock().map_err(|_| AppError::other("lock"))?.clone();
             if let Ok(xml) = block_on(cendekia_sources::europe_pmc::full_text_xml(&ctx, &pmcid)) {
@@ -1278,12 +1454,25 @@ fn op_graph(args: &Value) -> Res<Value> {
             load_record(&conn, &record_id)?
         };
         let ctx = i.ctx.lock().map_err(|_| AppError::other("lock"))?.clone();
-        let oa_id = rec.source_id("openalex").map(|s| s.to_string()).unwrap_or_default();
+        let oa_id = rec
+            .source_id("openalex")
+            .map(|s| s.to_string())
+            .unwrap_or_default();
         if oa_id.is_empty() {
             return Ok(json!({"nodes": [], "edges": [], "note": "no_openalex_id"}));
         }
-        let refs = block_on(cendekia_sources::openalex::referenced_works(&ctx, &oa_id, limit / 2)).unwrap_or_default();
-        let cites = block_on(cendekia_sources::openalex::cited_by(&ctx, &oa_id, limit / 2)).unwrap_or_default();
+        let refs = block_on(cendekia_sources::openalex::referenced_works(
+            &ctx,
+            &oa_id,
+            limit / 2,
+        ))
+        .unwrap_or_default();
+        let cites = block_on(cendekia_sources::openalex::cited_by(
+            &ctx,
+            &oa_id,
+            limit / 2,
+        ))
+        .unwrap_or_default();
         let mut nodes = vec![json!({"id": "center", "title": rec.title, "year": rec.year})];
         let mut edges = vec![];
         for (idx, r) in refs.iter().enumerate() {
@@ -1307,8 +1496,23 @@ fn op_three_minute(args: &Value) -> Res<Value> {
         if text.is_empty() {
             return Ok(json!({"available": false, "reason": "abstract kosong"}));
         }
-        let sentences: Vec<String> = text.split(". ").map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
-        let cues = ["bertujuan", "penelitian ini", "hasil", "we find", "we found", "this study", "keterbatasan", "limitation", "sampel", "sample"];
+        let sentences: Vec<String> = text
+            .split(". ")
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .collect();
+        let cues = [
+            "bertujuan",
+            "penelitian ini",
+            "hasil",
+            "we find",
+            "we found",
+            "this study",
+            "keterbatasan",
+            "limitation",
+            "sampel",
+            "sample",
+        ];
         let highlights: Vec<Value> = sentences
             .iter()
             .filter(|s| cues.iter().any(|c| s.to_lowercase().contains(c)))
@@ -1351,7 +1555,9 @@ fn op_library_add(args: &Value) -> Res<Value> {
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
         let rec = load_record(&conn, &record_id)?;
-        Ok(json!(cendekia_lib::library::add(&conn, &rec).map_err(AppError::db)?))
+        Ok(json!(
+            cendekia_lib::library::add(&conn, &rec).map_err(AppError::db)?
+        ))
     })
 }
 
@@ -1371,8 +1577,17 @@ fn op_library_list(args: &Value) -> Res<Value> {
     let favorite = arg_bool(args, "favorite_only");
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
-        let items = cendekia_lib::library::list(&conn, collection.as_deref(), tag.as_deref(), status.as_deref(), favorite);
-        Ok(json!(items.iter().map(library_item_json).collect::<Vec<_>>()))
+        let items = cendekia_lib::library::list(
+            &conn,
+            collection.as_deref(),
+            tag.as_deref(),
+            status.as_deref(),
+            favorite,
+        );
+        Ok(json!(items
+            .iter()
+            .map(library_item_json)
+            .collect::<Vec<_>>()))
     })
 }
 
@@ -1390,7 +1605,10 @@ fn op_library_fav(args: &Value) -> Res<Value> {
     let item_id = arg_i64(args, "item_id");
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
-        Ok(json!(cendekia_lib::library::toggle_favorite(&conn, item_id).map_err(AppError::db)?))
+        Ok(json!(cendekia_lib::library::toggle_favorite(
+            &conn, item_id
+        )
+        .map_err(AppError::db)?))
     })
 }
 
@@ -1408,7 +1626,10 @@ fn op_collection_create(args: &Value) -> Res<Value> {
     let name = arg_str(args, "name");
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
-        Ok(json!(cendekia_lib::library::create_collection(&conn, &name).map_err(AppError::db)?))
+        Ok(json!(cendekia_lib::library::create_collection(
+            &conn, &name
+        )
+        .map_err(AppError::db)?))
     })
 }
 
@@ -1427,7 +1648,8 @@ fn op_collection_assign(args: &Value) -> Res<Value> {
     let collection_id = arg_i64(args, "collection_id");
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
-        cendekia_lib::library::assign_collection(&conn, item_id, collection_id).map_err(AppError::db)?;
+        cendekia_lib::library::assign_collection(&conn, item_id, collection_id)
+            .map_err(AppError::db)?;
         Ok(json!(true))
     })
 }
@@ -1513,28 +1735,46 @@ fn op_link_check(args: &Value) -> Res<Value> {
     with_inner(|i| {
         let (record_id, url): (Option<String>, Option<String>) = {
             let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
-            conn.query_row("SELECT record_id FROM library_items WHERE id = ?1", rusqlite::params![item_id], |r| r.get(0))
-                .ok()
-                .map(|rid: String| {
-                    let url = cendekia_lib::records::get(&conn, &rid).and_then(|r| r.urls.first().cloned());
-                    (Some(rid), url)
-                })
-                .unwrap_or((None, None))
+            conn.query_row(
+                "SELECT record_id FROM library_items WHERE id = ?1",
+                rusqlite::params![item_id],
+                |r| r.get(0),
+            )
+            .ok()
+            .map(|rid: String| {
+                let url =
+                    cendekia_lib::records::get(&conn, &rid).and_then(|r| r.urls.first().cloned());
+                (Some(rid), url)
+            })
+            .unwrap_or((None, None))
         };
         let Some(url) = url else {
             return Ok(json!({"checked": false, "reason": "no_url"}));
         };
         let ctx = i.ctx.lock().map_err(|_| AppError::other("lock"))?.clone();
-        let (status, ok) = block_on(cendekia_sources::wayback::probe(&ctx, &url)).unwrap_or((0, false));
+        let (status, ok) =
+            block_on(cendekia_sources::wayback::probe(&ctx, &url)).unwrap_or((0, false));
         let archive = if ok {
             None
         } else {
-            block_on(cendekia_sources::wayback::available(&ctx, &url)).ok().flatten().map(|s| s.url)
+            block_on(cendekia_sources::wayback::available(&ctx, &url))
+                .ok()
+                .flatten()
+                .map(|s| s.url)
         };
         if let Ok(conn) = i.conn.lock() {
-            let _ = cendekia_lib::library::record_link_check(&conn, item_id, &url, status, ok, archive.as_deref());
+            let _ = cendekia_lib::library::record_link_check(
+                &conn,
+                item_id,
+                &url,
+                status,
+                ok,
+                archive.as_deref(),
+            );
         }
-        Ok(json!({"checked": true, "status": status, "ok": ok, "archive": archive, "record": record_id}))
+        Ok(
+            json!({"checked": true, "status": status, "ok": ok, "archive": archive, "record": record_id}),
+        )
     })
 }
 
@@ -1567,7 +1807,10 @@ fn op_note_create(args: &Value) -> Res<Value> {
     let body = arg_str(args, "body");
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
-        Ok(json!(cendekia_lib::notes::create(&conn, &title, &body, None).map_err(AppError::db)?))
+        Ok(json!(cendekia_lib::notes::create(
+            &conn, &title, &body, None
+        )
+        .map_err(AppError::db)?))
     })
 }
 
@@ -1586,7 +1829,9 @@ fn op_note_get(args: &Value) -> Res<Value> {
     let id = arg_i64(args, "id");
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
-        Ok(json!(cendekia_lib::notes::get(&conn, id).map(|n| note_json(&n))))
+        Ok(json!(
+            cendekia_lib::notes::get(&conn, id).map(|n| note_json(&n))
+        ))
     })
 }
 
@@ -1637,7 +1882,9 @@ fn op_note_daily(args: &Value) -> Res<Value> {
     let date = arg_str(args, "date");
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
-        Ok(json!(cendekia_lib::notes::daily(&conn, &date).map_err(AppError::db)?))
+        Ok(json!(
+            cendekia_lib::notes::daily(&conn, &date).map_err(AppError::db)?
+        ))
     })
 }
 
@@ -1651,7 +1898,15 @@ fn op_flashcard_add(args: &Value) -> Res<Value> {
     let highlight_id = arg_opt_i64(args, "highlight_id");
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
-        Ok(json!(cendekia_lib::flashcards::add(&conn, &deck, &front, &back, item_id, highlight_id).map_err(AppError::db)?))
+        Ok(json!(cendekia_lib::flashcards::add(
+            &conn,
+            &deck,
+            &front,
+            &back,
+            item_id,
+            highlight_id
+        )
+        .map_err(AppError::db)?))
     })
 }
 
@@ -1713,12 +1968,22 @@ fn op_flashcard_from_highlight(args: &Value) -> Res<Value> {
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
         let (quote, item): (String, Option<i64>) = conn
-            .query_row("SELECT quote, item_id FROM highlights WHERE id = ?1", rusqlite::params![highlight_id], |r| {
-                Ok((r.get(0)?, r.get(1)?))
-            })
+            .query_row(
+                "SELECT quote, item_id FROM highlights WHERE id = ?1",
+                rusqlite::params![highlight_id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
             .map_err(AppError::db)?;
         let front: String = quote.chars().take(60).collect();
-        Ok(json!(cendekia_lib::flashcards::add(&conn, &deck, &format!("{front}…"), &quote, item, Some(highlight_id)).map_err(AppError::db)?))
+        Ok(json!(cendekia_lib::flashcards::add(
+            &conn,
+            &deck,
+            &format!("{front}…"),
+            &quote,
+            item,
+            Some(highlight_id)
+        )
+        .map_err(AppError::db)?))
     })
 }
 
@@ -1728,14 +1993,18 @@ fn op_matrix_create(args: &Value) -> Res<Value> {
     let name = arg_str(args, "name");
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
-        Ok(json!(cendekia_lib::matrix::create_project(&conn, &name).map_err(AppError::db)?))
+        Ok(json!(
+            cendekia_lib::matrix::create_project(&conn, &name).map_err(AppError::db)?
+        ))
     })
 }
 
 fn op_matrix_projects() -> Res<Value> {
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
-        let mut stmt = conn.prepare("SELECT id, name, created_at FROM matrix_projects ORDER BY id DESC").map_err(AppError::db)?;
+        let mut stmt = conn
+            .prepare("SELECT id, name, created_at FROM matrix_projects ORDER BY id DESC")
+            .map_err(AppError::db)?;
         let rows = stmt
             .query_map([], |r| Ok(json!({"id": r.get::<_, i64>(0)?, "name": r.get::<_, String>(1)?, "created_at": r.get::<_, i64>(2)?})))
             .map_err(AppError::db)?;
@@ -1759,7 +2028,10 @@ fn op_matrix_add_column(args: &Value) -> Res<Value> {
     let name = arg_str(args, "name");
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
-        Ok(json!(cendekia_lib::matrix::add_column(&conn, project_id, &name).map_err(AppError::db)?))
+        Ok(json!(cendekia_lib::matrix::add_column(
+            &conn, project_id, &name
+        )
+        .map_err(AppError::db)?))
     })
 }
 
@@ -1781,7 +2053,15 @@ fn op_matrix_set_cell(args: &Value) -> Res<Value> {
     let ai_generated = arg_bool(args, "ai_generated");
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
-        cendekia_lib::matrix::set_cell(&conn, project_id, item_id, column_id, &content, ai_generated).map_err(AppError::db)?;
+        cendekia_lib::matrix::set_cell(
+            &conn,
+            project_id,
+            item_id,
+            column_id,
+            &content,
+            ai_generated,
+        )
+        .map_err(AppError::db)?;
         Ok(json!(true))
     })
 }
@@ -1790,7 +2070,10 @@ fn op_matrix_table(args: &Value) -> Res<Value> {
     let project_id = arg_i64(args, "project_id");
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
-        Ok(serde_json::to_value(cendekia_lib::matrix::table(&conn, project_id)).unwrap_or_default())
+        Ok(
+            serde_json::to_value(cendekia_lib::matrix::table(&conn, project_id))
+                .unwrap_or_default(),
+        )
     })
 }
 
@@ -1827,14 +2110,21 @@ fn op_thesis_create(args: &Value) -> Res<Value> {
     let deadline = arg_opt_str(args, "deadline");
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
-        Ok(json!(cendekia_lib::writing::create_project(&conn, &title, deadline.as_deref()).map_err(AppError::db)?))
+        Ok(json!(cendekia_lib::writing::create_project(
+            &conn,
+            &title,
+            deadline.as_deref()
+        )
+        .map_err(AppError::db)?))
     })
 }
 
 fn op_thesis_projects() -> Res<Value> {
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
-        let mut stmt = conn.prepare("SELECT id, title, deadline, created_at FROM thesis_projects ORDER BY id DESC").map_err(AppError::db)?;
+        let mut stmt = conn
+            .prepare("SELECT id, title, deadline, created_at FROM thesis_projects ORDER BY id DESC")
+            .map_err(AppError::db)?;
         let rows = stmt
             .query_map([], |r| {
                 Ok(json!({
@@ -1854,7 +2144,14 @@ fn op_thesis_add_chapter(args: &Value) -> Res<Value> {
     let deadline = arg_opt_str(args, "deadline");
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
-        Ok(json!(cendekia_lib::writing::add_chapter(&conn, project_id, &title, target, deadline.as_deref()).map_err(AppError::db)?))
+        Ok(json!(cendekia_lib::writing::add_chapter(
+            &conn,
+            project_id,
+            &title,
+            target,
+            deadline.as_deref()
+        )
+        .map_err(AppError::db)?))
     })
 }
 
@@ -1878,7 +2175,8 @@ fn op_thesis_update_chapter(args: &Value) -> Res<Value> {
     let status = arg_str(args, "status");
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
-        cendekia_lib::writing::update_chapter(&conn, chapter_id, current_words, &status).map_err(AppError::db)?;
+        cendekia_lib::writing::update_chapter(&conn, chapter_id, current_words, &status)
+            .map_err(AppError::db)?;
         Ok(json!(true))
     })
 }
@@ -1888,7 +2186,8 @@ fn op_thesis_link_chapter(args: &Value) -> Res<Value> {
     let record_id = arg_str(args, "record_id");
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
-        cendekia_lib::writing::link_chapter_record(&conn, chapter_id, &record_id).map_err(AppError::db)?;
+        cendekia_lib::writing::link_chapter_record(&conn, chapter_id, &record_id)
+            .map_err(AppError::db)?;
         Ok(json!(true))
     })
 }
@@ -1900,7 +2199,10 @@ fn op_thesis_meeting(args: &Value) -> Res<Value> {
     let notes = arg_str(args, "notes");
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
-        Ok(json!(cendekia_lib::writing::add_meeting(&conn, project_id, &date, &advisor, &notes).map_err(AppError::db)?))
+        Ok(json!(cendekia_lib::writing::add_meeting(
+            &conn, project_id, &date, &advisor, &notes
+        )
+        .map_err(AppError::db)?))
     })
 }
 
@@ -1932,7 +2234,10 @@ fn op_checklist_instantiate(args: &Value) -> Res<Value> {
     let template = arg_str(args, "template");
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
-        Ok(json!(cendekia_lib::checklists::instantiate(&conn, &template).map_err(AppError::db)?))
+        Ok(json!(cendekia_lib::checklists::instantiate(
+            &conn, &template
+        )
+        .map_err(AppError::db)?))
     })
 }
 
@@ -1971,14 +2276,19 @@ fn op_checklist_progress(args: &Value) -> Res<Value> {
     let checklist_id = arg_i64(args, "checklist_id");
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
-        Ok(json!(cendekia_lib::checklists::progress(&conn, checklist_id)))
+        Ok(json!(cendekia_lib::checklists::progress(
+            &conn,
+            checklist_id
+        )))
     })
 }
 
 // ── Citations ───────────────────────────────────────────────────────────────
 
 fn load_records(conn: &Connection, ids: &[String]) -> Vec<Record> {
-    ids.iter().filter_map(|id| cendekia_lib::records::get(conn, id)).collect()
+    ids.iter()
+        .filter_map(|id| cendekia_lib::records::get(conn, id))
+        .collect()
 }
 
 fn op_bibliography(args: &Value) -> Res<Value> {
@@ -2018,7 +2328,8 @@ fn op_export_csl(args: &Value) -> Res<Value> {
         let json_text = {
             let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
             let recs = load_records(&conn, &ids);
-            serde_json::to_string_pretty(&cendekia_cite::formats::to_csl_json(&recs)).unwrap_or_else(|_| "[]".into())
+            serde_json::to_string_pretty(&cendekia_cite::formats::to_csl_json(&recs))
+                .unwrap_or_else(|_| "[]".into())
         };
         std::fs::write(&path, json_text).map_err(AppError::other)?;
         Ok(json!(true))
@@ -2090,7 +2401,8 @@ fn op_import_bib(args: &Value) -> Res<Value> {
 fn op_check_docx(args: &Value) -> Res<Value> {
     let path = arg_str(args, "path");
     let bytes = std::fs::read(&path).map_err(AppError::other)?;
-    let xml = cendekia_cite::docx::read_document_xml(&bytes).map_err(|e| AppError::new("parse", e))?;
+    let xml = cendekia_cite::docx::read_document_xml(&bytes)
+        .map_err(|e| AppError::new("parse", e.to_string()))?;
     let paras = cendekia_cite::docx::paragraphs(&xml);
     let report = cendekia_cite::checker::check(&paras, &[], &[]);
     Ok(json!({
@@ -2108,16 +2420,24 @@ fn op_check_docx(args: &Value) -> Res<Value> {
 fn op_fitness(args: &Value) -> Res<Value> {
     let path = arg_str(args, "path");
     let bytes = std::fs::read(&path).map_err(AppError::other)?;
-    let xml = cendekia_cite::docx::read_document_xml(&bytes).map_err(|e| AppError::new("parse", e))?;
+    let xml = cendekia_cite::docx::read_document_xml(&bytes)
+        .map_err(|e| AppError::new("parse", e.to_string()))?;
     let paras = cendekia_cite::docx::paragraphs(&xml);
     let (_, bib) = cendekia_cite::checker::split_body_and_bibliography(&paras);
     let year_now = 2026;
     let mut recs = vec![];
     for entry in &bib {
-        let mut r = Record::new("bibliography", cendekia_sources::model::Kind::Article, entry.clone());
+        let mut r = Record::new(
+            "bibliography",
+            cendekia_sources::model::Kind::Article,
+            entry.clone(),
+        );
         let open = entry.find('(').unwrap_or(0);
         let close = entry[open..].find(')').map(|c| open + c).unwrap_or(open);
-        let year_str: String = entry[open..close.min(entry.len())].chars().filter(|c| c.is_ascii_digit()).collect();
+        let year_str: String = entry[open..close.min(entry.len())]
+            .chars()
+            .filter(|c| c.is_ascii_digit())
+            .collect();
         if year_str.len() >= 4 {
             r.year = year_str[..4].parse().ok();
         }
@@ -2173,9 +2493,17 @@ fn op_novelty(args: &Value) -> Res<Value> {
     with_inner(|i| {
         let local: Vec<(String, Option<i32>, Option<String>)> = {
             let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
-            let mut stmt = conn.prepare("SELECT title, year, venue FROM records LIMIT 800").map_err(AppError::db)?;
+            let mut stmt = conn
+                .prepare("SELECT title, year, venue FROM records LIMIT 800")
+                .map_err(AppError::db)?;
             let rows = stmt
-                .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, Option<i64>>(1)?.map(|y| y as i32), r.get::<_, Option<String>>(2)?)))
+                .query_map([], |r| {
+                    Ok((
+                        r.get::<_, String>(0)?,
+                        r.get::<_, Option<i64>>(1)?.map(|y| y as i32),
+                        r.get::<_, Option<String>>(2)?,
+                    ))
+                })
                 .map_err(AppError::db)?;
             rows.flatten().collect()
         };
@@ -2193,12 +2521,18 @@ fn op_novelty(args: &Value) -> Res<Value> {
                 });
             }
         }
-        hits.sort_by(|a, b| b.score.partial_cmp(&a.score).unwrap_or(std::cmp::Ordering::Equal));
+        hits.sort_by(|a, b| {
+            b.score
+                .partial_cmp(&a.score)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
         hits.dedup_by(|a, b| a.title.to_lowercase() == b.title.to_lowercase());
         hits.truncate(20);
         Ok(json!(hits
             .into_iter()
-            .map(|h| json!({"title": h.title, "score": h.score, "year": h.year, "campus": h.campus}))
+            .map(
+                |h| json!({"title": h.title, "score": h.score, "year": h.year, "campus": h.campus})
+            )
             .collect::<Vec<_>>()))
     })
 }
@@ -2226,20 +2560,36 @@ fn op_journal(args: &Value) -> Res<Value> {
     let clean_query = query.replace(['-', ' '], "");
     let is_issn = arg_bool(args, "is_issn")
         || matches!(args.get("issn_valid"), Some(Value::Bool(_)))
-        || (clean_query.len() == 8 && clean_query.chars().all(|c| c.is_ascii_digit() || c == 'X' || c == 'x'));
+        || (clean_query.len() == 8
+            && clean_query
+                .chars()
+                .all(|c| c.is_ascii_digit() || c == 'X' || c == 'x'));
     with_inner(|i| {
         let ctx = i.ctx.lock().map_err(|_| AppError::other("lock"))?.clone();
         let doaj_found = if is_issn {
             block_on(cendekia_sources::doaj::by_issn(&ctx, &query)).unwrap_or(false)
         } else {
-            block_on(cendekia_sources::doaj::search_journals(&ctx, &query)).map(|r| !r.is_empty()).unwrap_or(false)
+            block_on(cendekia_sources::doaj::search_journals(&ctx, &query))
+                .map(|r| !r.is_empty())
+                .unwrap_or(false)
         };
         let crossref_found = if is_issn {
-            block_on(cendekia_sources::crossref::journal_by_issn(&ctx, &query)).map(|v| v.is_some()).unwrap_or(false)
+            block_on(cendekia_sources::crossref::journal_by_issn(&ctx, &query))
+                .map(|v| v.is_some())
+                .unwrap_or(false)
         } else {
-            block_on(cendekia_sources::crossref::search_journals(&ctx, &query)).map(|v| !v.is_empty()).unwrap_or(false)
+            block_on(cendekia_sources::crossref::search_journals(&ctx, &query))
+                .map(|v| !v.is_empty())
+                .unwrap_or(false)
         };
-        let report = cendekia_quality::journal::analyze(&query, is_issn, doaj_found, crossref_found, None, None);
+        let report = cendekia_quality::journal::analyze(
+            &query,
+            is_issn,
+            doaj_found,
+            crossref_found,
+            None,
+            None,
+        );
         Ok(json!({
             "query": report.query,
             "issn_valid": report.issn_valid,
@@ -2264,7 +2614,11 @@ fn op_data_candidates(args: &Value) -> Res<Value> {
     with_inner(|i| {
         let ctx = i.ctx.lock().map_err(|_| AppError::other("lock"))?.clone();
         let parsed = cendekia_data::series::parse_query(&query);
-        let topic = if parsed.topic.trim().is_empty() { query.clone() } else { parsed.topic.clone() };
+        let topic = if parsed.topic.trim().is_empty() {
+            query.clone()
+        } else {
+            parsed.topic.clone()
+        };
         let mut out: Vec<Value> = vec![];
         if let Ok(wb) = block_on(cendekia_sources::worldbank::search_indicators(&ctx, &topic)) {
             for (id, name) in wb.into_iter().take(12) {
@@ -2296,22 +2650,47 @@ fn op_data_series(args: &Value) -> Res<Value> {
     with_inner(|i| {
         let ctx = i.ctx.lock().map_err(|_| AppError::other("lock"))?.clone();
         let mapped = cendekia_data::series::map_region(&region);
-        let region_name = mapped.as_ref().map(|(_, n)| n.clone()).unwrap_or_else(|| "Indonesia".into());
-        let points: Vec<cendekia_data::series::SeriesPoint> = if source == "bps" || indicator.starts_with("bps:") {
-            let var = indicator.trim_start_matches("bps:").to_string();
-            let prov = mapped.as_ref().map(|(code, _)| code.clone()).unwrap_or_else(|| "0000".into());
-            let rows = block_on(cendekia_sources::bps::dynamic_data(&ctx, &prov, &var)).map_err(AppError::from_src)?;
-            rows.iter()
-                .filter_map(|r| {
-                    let year = r.period.chars().filter(|c| c.is_ascii_digit()).collect::<String>();
-                    year.get(..4).and_then(|y| y.parse::<i32>().ok()).map(|y| cendekia_data::series::SeriesPoint { year: y, value: r.value })
-                })
-                .collect()
-        } else {
-            let country = mapped.as_ref().map(|(code, _)| cendekia_data::series::worldbank_country_for_region(code).to_string()).unwrap_or_else(|| "IDN".into());
-            let s = block_on(cendekia_sources::worldbank::series(&ctx, &indicator, &country)).map_err(AppError::from_src)?;
-            cendekia_data::series::slice_years(&s.points, from, to)
-        };
+        let region_name = mapped
+            .as_ref()
+            .map(|(_, n)| n.clone())
+            .unwrap_or_else(|| "Indonesia".into());
+        let points: Vec<cendekia_data::series::SeriesPoint> =
+            if source == "bps" || indicator.starts_with("bps:") {
+                let var = indicator.trim_start_matches("bps:").to_string();
+                let prov = mapped
+                    .as_ref()
+                    .map(|(code, _)| code.clone())
+                    .unwrap_or_else(|| "0000".into());
+                let rows = block_on(cendekia_sources::bps::dynamic_data(&ctx, &prov, &var))
+                    .map_err(AppError::from_src)?;
+                rows.iter()
+                    .filter_map(|r| {
+                        let year = r
+                            .period
+                            .chars()
+                            .filter(|c| c.is_ascii_digit())
+                            .collect::<String>();
+                        year.get(..4).and_then(|y| y.parse::<i32>().ok()).map(|y| {
+                            cendekia_data::series::SeriesPoint {
+                                year: y,
+                                value: r.value,
+                            }
+                        })
+                    })
+                    .collect()
+            } else {
+                let country = mapped
+                    .as_ref()
+                    .map(|(code, _)| {
+                        cendekia_data::series::worldbank_country_for_region(code).to_string()
+                    })
+                    .unwrap_or_else(|| "IDN".into());
+                let s = block_on(cendekia_sources::worldbank::series(
+                    &ctx, &indicator, &country,
+                ))
+                .map_err(AppError::from_src)?;
+                cendekia_data::series::slice_years(&s.points, from, to)
+            };
         let series = cendekia_data::series::DataSeries {
             id: format!("{source}:{indicator}:{region}"),
             name: indicator.clone(),
@@ -2344,20 +2723,23 @@ fn op_data_export(args: &Value) -> Res<Value> {
 fn op_csv_describe(args: &Value) -> Res<Value> {
     let path = arg_str(args, "path");
     let bytes = std::fs::read(&path).map_err(AppError::other)?;
-    let table = cendekia_data::csvanalysis::parse_csv(&bytes).map_err(|e| AppError::new("parse", e))?;
+    let table =
+        cendekia_data::csvanalysis::parse_csv(&bytes).map_err(|e| AppError::new("parse", e))?;
     let columns: Vec<Value> = cendekia_data::csvanalysis::describe(&table)
         .into_iter()
-        .map(|c| json!({
-            "name": c.name,
-            "type": match c.type_ {
-                cendekia_data::csvanalysis::ColType::Numeric => "numeric",
-                cendekia_data::csvanalysis::ColType::Text => "text",
-                cendekia_data::csvanalysis::ColType::DateLike => "date",
-                cendekia_data::csvanalysis::ColType::Empty => "empty",
-            },
-            "non_empty": c.non_empty, "missing": c.missing, "mean": c.mean, "sd": c.sd,
-            "min": c.min, "max": c.max, "median": c.median, "distinct": c.unique,
-        }))
+        .map(|c| {
+            json!({
+                "name": c.name,
+                "type": match c.type_ {
+                    cendekia_data::csvanalysis::ColType::Numeric => "numeric",
+                    cendekia_data::csvanalysis::ColType::Text => "text",
+                    cendekia_data::csvanalysis::ColType::DateLike => "date",
+                    cendekia_data::csvanalysis::ColType::Empty => "empty",
+                },
+                "non_empty": c.non_empty, "missing": c.missing, "mean": c.mean, "sd": c.sd,
+                "min": c.min, "max": c.max, "median": c.median, "distinct": c.unique,
+            })
+        })
         .collect();
     Ok(json!({"rows": table.rows.len(), "columns": columns}))
 }
@@ -2369,8 +2751,10 @@ fn op_csv_analyze(args: &Value) -> Res<Value> {
     let col_b = arg_str(args, "col_b");
     let group = arg_str(args, "group");
     let bytes = std::fs::read(&path).map_err(AppError::other)?;
-    let table = cendekia_data::csvanalysis::parse_csv(&bytes).map_err(|e| AppError::new("parse", e))?;
-    let numeric = |name: &str| cendekia_data::csvanalysis::numeric_column(&table, name).unwrap_or_default();
+    let table =
+        cendekia_data::csvanalysis::parse_csv(&bytes).map_err(|e| AppError::new("parse", e))?;
+    let numeric =
+        |name: &str| cendekia_data::csvanalysis::numeric_column(&table, name).unwrap_or_default();
     let out = match op.as_str() {
         "frequencies" => json!(cendekia_data::csvanalysis::frequencies(&table, &col_a, 30)
             .into_iter()
@@ -2408,7 +2792,10 @@ fn op_csv_analyze(args: &Value) -> Res<Value> {
         "t_test" => {
             let numeric_groups = csv_groups(&table, &group, &col_a);
             if numeric_groups.len() >= 2 {
-                let r = cendekia_data::csvanalysis::t_test_independent(&numeric_groups[0], &numeric_groups[1]);
+                let r = cendekia_data::csvanalysis::t_test_independent(
+                    &numeric_groups[0],
+                    &numeric_groups[1],
+                );
                 json!(match r {
                     Some(t) => serde_json::to_value(t).unwrap_or_default(),
                     None => json!({"error": "data tidak cukup"}),
@@ -2435,20 +2822,24 @@ fn op_csv_regress(args: &Value) -> Res<Value> {
     let xs = arg_strings(args, "xs");
     let y_name = arg_str(args, "y");
     let bytes = std::fs::read(&path).map_err(AppError::other)?;
-    let table = cendekia_data::csvanalysis::parse_csv(&bytes).map_err(|e| AppError::new("parse", e))?;
-    let y = cendekia_data::csvanalysis::numeric_column(&table, &y_name).ok_or_else(|| AppError::new("config", "kolom y tidak ditemukan"))?;
+    let table =
+        cendekia_data::csvanalysis::parse_csv(&bytes).map_err(|e| AppError::new("parse", e))?;
+    let y = cendekia_data::csvanalysis::numeric_column(&table, &y_name)
+        .ok_or_else(|| AppError::new("config", "kolom y tidak ditemukan"))?;
     let x_cols: Vec<Vec<Option<f64>>> = xs
         .iter()
         .map(|name| cendekia_data::csvanalysis::numeric_column(&table, name).unwrap_or_default())
         .collect();
-    let r = cendekia_data::csvanalysis::ols(&y, &x_cols).ok_or_else(|| AppError::new("config", "matriks singular atau data kurang"))?;
+    let r = cendekia_data::csvanalysis::ols(&y, &x_cols)
+        .ok_or_else(|| AppError::new("config", "matriks singular atau data kurang"))?;
     Ok(serde_json::to_value(r).unwrap_or_default())
 }
 
 fn op_slovin(args: &Value) -> Res<Value> {
     let population = arg_f64(args, "population");
     let margin = arg_f64(args, "margin");
-    let r = cendekia_data::samplesize::slovin(population, margin).ok_or_else(|| AppError::new("config", "masukkan N>0 dan 0<m<1"))?;
+    let r = cendekia_data::samplesize::slovin(population, margin)
+        .ok_or_else(|| AppError::new("config", "masukkan N>0 dan 0<m<1"))?;
     Ok(serde_json::to_value(r).unwrap_or_default())
 }
 
@@ -2463,15 +2854,24 @@ fn op_cochran(args: &Value) -> Res<Value> {
 
 fn op_krejcie(args: &Value) -> Res<Value> {
     let population = arg_f64(args, "population");
-    let r = cendekia_data::samplesize::krejcie_morgan(population).ok_or_else(|| AppError::new("config", "masukkan N>0"))?;
+    let r = cendekia_data::samplesize::krejcie_morgan(population)
+        .ok_or_else(|| AppError::new("config", "masukkan N>0"))?;
     Ok(serde_json::to_value(r).unwrap_or_default())
 }
 
 fn op_power(args: &Value) -> Res<Value> {
     let test = arg_str(args, "test");
     let effect = arg_f64(args, "effect");
-    let alpha = if arg_f64(args, "alpha") > 0.0 { arg_f64(args, "alpha") } else { 0.05 };
-    let power = if arg_f64(args, "power") > 0.0 { arg_f64(args, "power") } else { 0.8 };
+    let alpha = if arg_f64(args, "alpha") > 0.0 {
+        arg_f64(args, "alpha")
+    } else {
+        0.05
+    };
+    let power = if arg_f64(args, "power") > 0.0 {
+        arg_f64(args, "power")
+    } else {
+        0.8
+    };
     let kind = match test.as_str() {
         "t_paired" => cendekia_data::samplesize::TestKind::TTestPaired,
         "anova" => cendekia_data::samplesize::TestKind::AnovaOneWay,
@@ -2482,7 +2882,12 @@ fn op_power(args: &Value) -> Res<Value> {
     };
     let r = cendekia_data::samplesize::required_n(kind, effect, alpha, power)
         .ok_or_else(|| AppError::new("config", "efek atau parameter tidak valid"))?;
-    let achieved = cendekia_data::samplesize::achieved_power(kind, effect, r.n_per_group.unwrap_or(r.n_total), alpha);
+    let achieved = cendekia_data::samplesize::achieved_power(
+        kind,
+        effect,
+        r.n_per_group.unwrap_or(r.n_total),
+        alpha,
+    );
     Ok(json!({
         "n_per_group": r.n_per_group,
         "n_total": r.n_total,
@@ -2524,7 +2929,10 @@ fn op_choose_test(args: &Value) -> Res<Value> {
 }
 
 fn geo_path(i: &Inner) -> PathBuf {
-    i.download_dir.parent().unwrap_or(Path::new(".")).join("geo/indonesia_adm2.cndm")
+    i.download_dir
+        .parent()
+        .unwrap_or(Path::new("."))
+        .join("geo/indonesia_adm2.cndm")
 }
 
 fn op_map_regions(args: &Value) -> Res<Value> {
@@ -2535,7 +2943,8 @@ fn op_map_regions(args: &Value) -> Res<Value> {
             return Ok(json!({"regions": [], "available": false}));
         }
         let bytes = std::fs::read(&candidate).map_err(AppError::other)?;
-        let shapes = cendekia_data::mapdata::decode(&bytes).map_err(|e| AppError::new("parse", e))?;
+        let shapes =
+            cendekia_data::mapdata::decode(&bytes).map_err(|e| AppError::new("parse", e))?;
         Ok(json!({
             "regions": shapes.iter().map(|s| json!({"code": s.code, "name": s.name, "points": s.polygon.len()})).collect::<Vec<_>>(),
             "available": true,
@@ -2544,7 +2953,9 @@ fn op_map_regions(args: &Value) -> Res<Value> {
 }
 
 fn op_map_render(args: &Value) -> Res<Value> {
-    let values: std::collections::HashMap<String, f64> = serde_json::from_value(args.get("values").cloned().unwrap_or_else(|| json!({}))).unwrap_or_default();
+    let values: std::collections::HashMap<String, f64> =
+        serde_json::from_value(args.get("values").cloned().unwrap_or_else(|| json!({})))
+            .unwrap_or_default();
     let scale_kind = arg_str(args, "scale");
     let path = arg_opt_str(args, "path");
     let width = arg_i64(args, "width").clamp(480, 2000) as usize;
@@ -2555,7 +2966,8 @@ fn op_map_render(args: &Value) -> Res<Value> {
             return Ok(json!({"available": false, "reason": "geo_missing"}));
         }
         let bytes = std::fs::read(&candidate).map_err(AppError::other)?;
-        let shapes = cendekia_data::mapdata::decode(&bytes).map_err(|e| AppError::new("parse", e))?;
+        let shapes =
+            cendekia_data::mapdata::decode(&bytes).map_err(|e| AppError::new("parse", e))?;
         if shapes.is_empty() {
             return Ok(json!({"available": false, "reason": "geo_empty"}));
         }
@@ -2586,15 +2998,25 @@ fn op_map_render(args: &Value) -> Res<Value> {
         );
         let mut px = vec![248u8, 249u8, 251u8, 255u8].repeat(width * height);
         for (idx, shape) in shapes.iter().enumerate() {
-            let color = match by_class.get(idx).and_then(|c| *c) {
-                0 => [253u8, 231, 37],
-                1 => [109, 205, 89],
-                2 => [52, 173, 137],
-                3 => [49, 104, 142],
-                4 => [68, 1, 84],
+            let color = match by_class.get(idx).copied().flatten() {
+                Some(0) => [253u8, 231, 37],
+                Some(1) => [109, 205, 89],
+                Some(2) => [52, 173, 137],
+                Some(3) => [49, 104, 142],
+                Some(4) => [68, 1, 84],
                 _ => [214u8, 219, 226],
             };
-            draw_polygon(&mut px, width, height, (minx, miny, maxx, maxy), s, ox, oy, &shape.polygon, color);
+            draw_polygon(
+                &mut px,
+                width,
+                height,
+                (minx, miny, maxx, maxy),
+                s,
+                ox,
+                oy,
+                &shape.polygon,
+                color,
+            );
         }
         drop(shapes);
         use base64::Engine;
@@ -2640,10 +3062,23 @@ fn draw_polygon(
     }
     let pts: Vec<(f64, f64)> = polygon
         .iter()
-        .map(|(x, y)| (ox + (*x as f64 - minx) * s, h as f64 - (oy + (*y as f64 - miny) * s)))
+        .map(|(x, y)| {
+            (
+                ox + (*x as f64 - minx) * s,
+                h as f64 - (oy + (*y as f64 - miny) * s),
+            )
+        })
         .collect();
-    let y_min = pts.iter().map(|(_, y)| *y).fold(f64::MAX, f64::min).max(0.0) as usize;
-    let y_max = pts.iter().map(|(_, y)| *y).fold(f64::MIN, f64::max).min(h as f64) as usize;
+    let y_min = pts
+        .iter()
+        .map(|(_, y)| *y)
+        .fold(f64::MAX, f64::min)
+        .max(0.0) as usize;
+    let y_max = pts
+        .iter()
+        .map(|(_, y)| *y)
+        .fold(f64::MIN, f64::max)
+        .min(h as f64) as usize;
     for y in y_min..y_max {
         let yc = y as f64 + 0.5;
         let mut nodes: Vec<f64> = Vec::new();
@@ -2673,7 +3108,11 @@ fn draw_polygon(
     }
 }
 
-fn csv_groups(table: &cendekia_data::csvanalysis::Table, group_col: &str, value_col: &str) -> Vec<Vec<f64>> {
+fn csv_groups(
+    table: &cendekia_data::csvanalysis::Table,
+    group_col: &str,
+    value_col: &str,
+) -> Vec<Vec<f64>> {
     let Some(gidx) = table.headers.iter().position(|h| h == group_col) else {
         return vec![];
     };
@@ -2683,7 +3122,10 @@ fn csv_groups(table: &cendekia_data::csvanalysis::Table, group_col: &str, value_
     let mut map: std::collections::BTreeMap<String, Vec<f64>> = Default::default();
     for row in &table.rows {
         let key = row.get(gidx).cloned().unwrap_or_default();
-        if let Some(v) = row.get(vidx).and_then(|s| s.trim().replace(',', ".").parse::<f64>().ok()) {
+        if let Some(v) = row
+            .get(vidx)
+            .and_then(|s| s.trim().replace(',', ".").parse::<f64>().ok())
+        {
             map.entry(key).or_default().push(v);
         }
     }
@@ -2699,8 +3141,9 @@ fn encode_png(rgba: &[u8], width: usize, height: usize) -> Vec<u8> {
         raw.extend_from_slice(row);
     }
     let mut compressed = Vec::new();
-    if let Ok(mut enc) = flate2::write::ZlibEncoder::new(&mut compressed, flate2::Compression::fast()) {
+    {
         use std::io::Write;
+        let mut enc = flate2::write::ZlibEncoder::new(&mut compressed, flate2::Compression::fast());
         let _ = enc.write_all(&raw);
         let _ = enc.finish();
     }
@@ -2758,7 +3201,14 @@ fn op_index_search(args: &Value) -> Res<Value> {
         if shards.is_empty() {
             return Ok(json!({"available": false, "records": []}));
         }
-        let hits = cendekia_index::search(&shards, &query, limit, province.as_deref(), year_from, year_to);
+        let hits = cendekia_index::search(
+            &shards,
+            &query,
+            limit,
+            province.as_deref(),
+            year_from,
+            year_to,
+        );
         Ok(json!({
             "available": true,
             "records": hits.iter().map(|h| json!({
@@ -2773,20 +3223,29 @@ fn op_index_download(args: &Value) -> Res<Value> {
     let manifest_json = arg_str(args, "manifest");
     with_inner(|i| {
         let manifest: cendekia_index::Manifest = serde_json::from_str(&manifest_json)
-            .or_else(|_| serde_json::from_value(args.get("manifest_value").cloned().unwrap_or(Value::Null)))
-            .map_err(|e| AppError::new("parse", e))?;
+            .or_else(|_| {
+                serde_json::from_value(args.get("manifest_value").cloned().unwrap_or(Value::Null))
+            })
+            .map_err(|e| AppError::new("parse", e.to_string()))?;
         let ctx = i.ctx.lock().map_err(|_| AppError::other("lock"))?.clone();
         let dir = index_dir(i);
         let staging = dir.join("staging");
         std::fs::create_dir_all(&staging).map_err(AppError::other)?;
         let mut downloaded = vec![];
         for shard in &manifest.shards {
-            let Some(url) = shard.url.clone() else { continue };
-            let bytes = block_on(cendekia_sources::ctx::fetch(&ctx, &url, 0, &[])).map_err(AppError::from_src)?;
+            let Some(url) = shard.url.clone() else {
+                continue;
+            };
+            let bytes = block_on(cendekia_sources::ctx::fetch(&ctx, &url, 0, &[]))
+                .map_err(AppError::from_src)?;
             if !cendekia_index::verify_sha256(&bytes, &shard.sha256) {
-                return Err(AppError::new("parse", format!("sha256 tidak cocok: {}", shard.name)));
+                return Err(AppError::new(
+                    "parse",
+                    format!("sha256 tidak cocok: {}", shard.name),
+                ));
             }
-            let raw = cendekia_index::decompress_zstd(&bytes, 512 * 1024 * 1024).map_err(|e| AppError::new("parse", e))?;
+            let raw = cendekia_index::decompress_zstd(&bytes, 512 * 1024 * 1024)
+                .map_err(|e| AppError::new("parse", e))?;
             let path = staging.join(format!("{}.db", shard.name));
             std::fs::write(&path, raw).map_err(AppError::other)?;
             downloaded.push((path, format!("{}.db", shard.name)));
@@ -2795,7 +3254,8 @@ fn op_index_download(args: &Value) -> Res<Value> {
         for (staged, name) in &downloaded {
             let target = dir.join(name);
             let bytes = std::fs::read(staged).map_err(AppError::other)?;
-            cendekia_index::atomic_replace(&target, &bytes).map_err(|e| AppError::new("other", e))?;
+            cendekia_index::atomic_replace(&target, &bytes)
+                .map_err(|e| AppError::new("other", e))?;
         }
         let manifest_out = cendekia_index::Manifest {
             version: manifest.version,
@@ -2803,7 +3263,11 @@ fn op_index_download(args: &Value) -> Res<Value> {
             records: manifest.records,
             shards: manifest.shards.clone(),
         };
-        std::fs::write(dir.join("manifest.json"), serde_json::to_string_pretty(&manifest_out).unwrap_or_else(|_| "{}".into())).ok();
+        std::fs::write(
+            dir.join("manifest.json"),
+            serde_json::to_string_pretty(&manifest_out).unwrap_or_else(|_| "{}".into()),
+        )
+        .ok();
         let _ = std::fs::remove_dir_all(&staging);
         Ok(json!({"shards": downloaded.len()}))
     })
@@ -2849,18 +3313,28 @@ fn op_index_remove() -> Res<Value> {
 fn op_pdf_pages(args: &Value) -> Res<Value> {
     let path = arg_str(args, "path");
     let data = std::fs::read(&path).map_err(AppError::other)?;
-    let engine = cendekia_pdf::PdfEngine::global().map_err(|e| AppError::new("pdf", e.to_string()))?;
-    let pages = engine.page_count(&data).map_err(|e| AppError::new("pdf", e.to_string()))?;
+    let engine =
+        cendekia_pdf::PdfEngine::global().map_err(|e| AppError::new("pdf", e.to_string()))?;
+    let pages = engine
+        .page_count(&data)
+        .map_err(|e| AppError::new("pdf", e.to_string()))?;
     Ok(json!({"pages": pages}))
 }
 
 fn op_pdf_render(args: &Value) -> Res<Value> {
     let path = arg_str(args, "path");
     let page = arg_i64(args, "page").max(0) as u16;
-    let scale = if arg_f64(args, "scale") > 0.0 { arg_f64(args, "scale") as f32 } else { 2.0 };
+    let scale = if arg_f64(args, "scale") > 0.0 {
+        arg_f64(args, "scale") as f32
+    } else {
+        2.0
+    };
     let data = std::fs::read(&path).map_err(AppError::other)?;
-    let engine = cendekia_pdf::PdfEngine::global().map_err(|e| AppError::new("pdf", e.to_string()))?;
-    let r = engine.render_page(&data, page, scale).map_err(|e| AppError::new("pdf", e.to_string()))?;
+    let engine =
+        cendekia_pdf::PdfEngine::global().map_err(|e| AppError::new("pdf", e.to_string()))?;
+    let r = engine
+        .render_page(&data, page, scale)
+        .map_err(|e| AppError::new("pdf", e.to_string()))?;
     use base64::Engine;
     let b64 = base64::engine::general_purpose::STANDARD.encode(&r.rgb);
     Ok(json!({"width": r.width, "height": r.height, "rgb_base64": b64}))
@@ -2870,8 +3344,11 @@ fn op_pdf_text(args: &Value) -> Res<Value> {
     let path = arg_str(args, "path");
     let page = arg_i64(args, "page").max(0) as u16;
     let data = std::fs::read(&path).map_err(AppError::other)?;
-    let engine = cendekia_pdf::PdfEngine::global().map_err(|e| AppError::new("pdf", e.to_string()))?;
-    let chunks = engine.page_text(&data, page).map_err(|e| AppError::new("pdf", e.to_string()))?;
+    let engine =
+        cendekia_pdf::PdfEngine::global().map_err(|e| AppError::new("pdf", e.to_string()))?;
+    let chunks = engine
+        .page_text(&data, page)
+        .map_err(|e| AppError::new("pdf", e.to_string()))?;
     Ok(json!({
         "text": cendekia_pdf::chunks_to_string(&chunks),
         "chunks": chunks.iter().map(|c| json!({
@@ -2883,25 +3360,37 @@ fn op_pdf_text(args: &Value) -> Res<Value> {
 fn op_pdf_outline(args: &Value) -> Res<Value> {
     let path = arg_str(args, "path");
     let data = std::fs::read(&path).map_err(AppError::other)?;
-    let engine = cendekia_pdf::PdfEngine::global().map_err(|e| AppError::new("pdf", e.to_string()))?;
-    let nodes = engine.outline(&data).map_err(|e| AppError::new("pdf", e.to_string()))?;
-    Ok(json!(nodes.into_iter().map(|n| json!({"title": n.title, "page": n.page, "depth": n.depth})).collect::<Vec<_>>()))
+    let engine =
+        cendekia_pdf::PdfEngine::global().map_err(|e| AppError::new("pdf", e.to_string()))?;
+    let nodes = engine
+        .outline(&data)
+        .map_err(|e| AppError::new("pdf", e.to_string()))?;
+    Ok(json!(nodes
+        .into_iter()
+        .map(|n| json!({"title": n.title, "page": n.page, "depth": n.depth}))
+        .collect::<Vec<_>>()))
 }
 
 fn op_pdf_search(args: &Value) -> Res<Value> {
     let path = arg_str(args, "path");
     let needle = arg_str(args, "needle");
     let data = std::fs::read(&path).map_err(AppError::other)?;
-    let engine = cendekia_pdf::PdfEngine::global().map_err(|e| AppError::new("pdf", e.to_string()))?;
-    let pages = engine.search(&data, &needle, 200).map_err(|e| AppError::new("pdf", e.to_string()))?;
+    let engine =
+        cendekia_pdf::PdfEngine::global().map_err(|e| AppError::new("pdf", e.to_string()))?;
+    let pages = engine
+        .search(&data, &needle, 200)
+        .map_err(|e| AppError::new("pdf", e.to_string()))?;
     Ok(json!(pages))
 }
 
 fn op_pdf_section(args: &Value) -> Res<Value> {
     let path = arg_str(args, "path");
     let data = std::fs::read(&path).map_err(AppError::other)?;
-    let engine = cendekia_pdf::PdfEngine::global().map_err(|e| AppError::new("pdf", e.to_string()))?;
-    let pages = engine.page_count(&data).map_err(|e| AppError::new("pdf", e.to_string()))?;
+    let engine =
+        cendekia_pdf::PdfEngine::global().map_err(|e| AppError::new("pdf", e.to_string()))?;
+    let pages = engine
+        .page_count(&data)
+        .map_err(|e| AppError::new("pdf", e.to_string()))?;
     let mut sections: Vec<Value> = Vec::new();
     for p in 0..pages {
         let text = engine.page_string(&data, p).unwrap_or_default();
@@ -2919,10 +3408,20 @@ fn op_pdf_section(args: &Value) -> Res<Value> {
 fn op_queue_download(args: &Value) -> Res<Value> {
     let url = arg_str(args, "url");
     let record_id = arg_opt_str(args, "record_id");
-    let kind = if arg_str(args, "kind").is_empty() { "pdf".to_string() } else { arg_str(args, "kind") };
+    let kind = if arg_str(args, "kind").is_empty() {
+        "pdf".to_string()
+    } else {
+        arg_str(args, "kind")
+    };
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
-        Ok(json!(cendekia_lib::writing::queue_download(&conn, &url, record_id.as_deref(), &kind).map_err(AppError::db)?))
+        Ok(json!(cendekia_lib::writing::queue_download(
+            &conn,
+            &url,
+            record_id.as_deref(),
+            &kind
+        )
+        .map_err(AppError::db)?))
     })
 }
 
@@ -2951,8 +3450,16 @@ fn op_set_night(args: &Value) -> Res<Value> {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
         kv_set(&conn, "night_start", &window.start);
         kv_set(&conn, "night_end", &window.end);
-        kv_set(&conn, "night_wifi", if window.wifi_only { "1" } else { "0" });
-        kv_set(&conn, "night_charge", if window.charging_only { "1" } else { "0" });
+        kv_set(
+            &conn,
+            "night_wifi",
+            if window.wifi_only { "1" } else { "0" },
+        );
+        kv_set(
+            &conn,
+            "night_charge",
+            if window.charging_only { "1" } else { "0" },
+        );
         if let Ok(mut n) = i.night.lock() {
             *n = window;
         }
@@ -2971,7 +3478,9 @@ fn op_run_queue() -> Res<Value> {
             let mut stmt = conn
                 .prepare("SELECT id, url, kind FROM download_queue WHERE status IN ('queued','pending','error') ORDER BY priority DESC, id ASC LIMIT 3")
                 .map_err(AppError::db)?;
-            let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).map_err(AppError::db)?;
+            let rows = stmt
+                .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+                .map_err(AppError::db)?;
             rows.flatten().collect()
         };
         let mut log = vec![];
@@ -2982,20 +3491,44 @@ fn op_run_queue() -> Res<Value> {
                 Ok(bytes) => {
                     if bytes.len() > 64 * 1024 * 1024 {
                         if let Ok(conn) = i.conn.lock() {
-                            let _ = cendekia_lib::writing::set_download_status(&conn, id, "error", 0, None, None, Some("terlalu besar"));
+                            let _ = cendekia_lib::writing::set_download_status(
+                                &conn,
+                                id,
+                                "error",
+                                0,
+                                None,
+                                None,
+                                Some("terlalu besar"),
+                            );
                         }
                         log.push(json!({"id": id, "ok": false, "error": "terlalu besar"}));
                         continue;
                     }
                     std::fs::write(&dest, &bytes).map_err(AppError::other)?;
                     if let Ok(conn) = i.conn.lock() {
-                        let _ = cendekia_lib::writing::set_download_status(&conn, id, "done", bytes.len() as i64, Some(bytes.len() as i64), Some(&dest.display().to_string()), None);
+                        let _ = cendekia_lib::writing::set_download_status(
+                            &conn,
+                            id,
+                            "done",
+                            bytes.len() as i64,
+                            Some(bytes.len() as i64),
+                            Some(&dest.display().to_string()),
+                            None,
+                        );
                     }
                     log.push(json!({"id": id, "ok": true, "path": dest.display().to_string(), "bytes": bytes.len()}));
                 }
                 Err(e) => {
                     if let Ok(conn) = i.conn.lock() {
-                        let _ = cendekia_lib::writing::set_download_status(&conn, id, "error", 0, None, None, Some(e.code()));
+                        let _ = cendekia_lib::writing::set_download_status(
+                            &conn,
+                            id,
+                            "error",
+                            0,
+                            None,
+                            None,
+                            Some(e.code()),
+                        );
                     }
                     log.push(json!({"id": id, "ok": false, "error": e.code()}));
                 }
@@ -3006,10 +3539,22 @@ fn op_run_queue() -> Res<Value> {
 }
 
 fn sanitize_filename(url: &str, kind: &str) -> String {
-    let base = url.split('?').next().unwrap_or(url).rsplit('/').next().unwrap_or("download");
+    let base = url
+        .split('?')
+        .next()
+        .unwrap_or(url)
+        .rsplit('/')
+        .next()
+        .unwrap_or("download");
     let mut cleaned: String = base
         .chars()
-        .map(|c| if c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_' { c } else { '_' })
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_' {
+                c
+            } else {
+                '_'
+            }
+        })
         .collect();
     let ext = if kind == "pdf" { "pdf" } else { "bin" };
     if !cleaned.contains('.') {
@@ -3025,7 +3570,11 @@ fn sanitize_filename(url: &str, kind: &str) -> String {
 fn op_opp_feed_add(args: &Value) -> Res<Value> {
     let name = arg_str(args, "name");
     let url = arg_str(args, "url");
-    let kind = if arg_str(args, "kind").is_empty() { "cfp".to_string() } else { arg_str(args, "kind") };
+    let kind = if arg_str(args, "kind").is_empty() {
+        "cfp".to_string()
+    } else {
+        arg_str(args, "kind")
+    };
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
         conn.execute(
@@ -3040,7 +3589,9 @@ fn op_opp_feed_add(args: &Value) -> Res<Value> {
 fn op_opp_feeds() -> Res<Value> {
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
-        let mut stmt = conn.prepare("SELECT id, name, url, kind, enabled FROM opportunity_feeds ORDER BY id").map_err(AppError::db)?;
+        let mut stmt = conn
+            .prepare("SELECT id, name, url, kind, enabled FROM opportunity_feeds ORDER BY id")
+            .map_err(AppError::db)?;
         let rows = stmt
             .query_map([], |r| {
                 Ok(json!({"id": r.get::<_, i64>(0)?, "name": r.get::<_, String>(1)?, "url": r.get::<_, String>(2)?, "kind": r.get::<_, String>(3)?, "enabled": r.get::<_, i64>(4)? != 0}))
@@ -3054,8 +3605,12 @@ fn op_opp_refresh() -> Res<Value> {
     with_inner(|i| {
         let feeds: Vec<(i64, String, String, String)> = {
             let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
-            let mut stmt = conn.prepare("SELECT id, name, url, kind FROM opportunity_feeds WHERE enabled = 1").map_err(AppError::db)?;
-            let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))).map_err(AppError::db)?;
+            let mut stmt = conn
+                .prepare("SELECT id, name, url, kind FROM opportunity_feeds WHERE enabled = 1")
+                .map_err(AppError::db)?;
+            let rows = stmt
+                .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))
+                .map_err(AppError::db)?;
             rows.flatten().collect()
         };
         let ctx = i.ctx.lock().map_err(|_| AppError::other("lock"))?.clone();
@@ -3071,7 +3626,8 @@ fn op_opp_refresh() -> Res<Value> {
             };
             if let Ok(conn) = i.conn.lock() {
                 for item in feed.items.iter().take(60) {
-                    let cats = serde_json::to_string(&item.categories).unwrap_or_else(|_| "[]".into());
+                    let cats =
+                        serde_json::to_string(&item.categories).unwrap_or_else(|_| "[]".into());
                     if let Ok(n) = conn.execute(
                         "INSERT OR IGNORE INTO opportunities(feed_id, title, link, summary, pub_date, deadline, status, kind, categories_json) VALUES(?1, ?2, ?3, ?4, ?5, ?6, 'open', ?7, ?8)",
                         rusqlite::params![feed_id, item.title, item.link, item.summary, item.pub_date, item.deadline, kind, cats],
@@ -3164,15 +3720,24 @@ fn op_check_alerts() -> Res<Value> {
                 page_size: 15,
                 ..Default::default()
             };
-            let recs = block_on(cendekia_sources::openalex::search_works(&ctx, &q.terms, 1, 15, "")).map(|(r, _, _)| r).unwrap_or_default();
+            let recs = block_on(cendekia_sources::openalex::search_works(
+                &ctx, &q.terms, 1, 15, "",
+            ))
+            .map(|(r, _, _)| r)
+            .unwrap_or_default();
             let mut fresh = 0;
             if let Ok(conn) = i.conn.lock() {
                 for rec in &recs {
-                    if cendekia_lib::writing::mark_seen(&conn, id, &rec.id_internal).unwrap_or(false) {
+                    if cendekia_lib::writing::mark_seen(&conn, id, &rec.id_internal)
+                        .unwrap_or(false)
+                    {
                         fresh += 1;
                     }
                 }
-                let _ = conn.execute("UPDATE saved_searches SET last_run = ?1 WHERE id = ?2", rusqlite::params![current, id]);
+                let _ = conn.execute(
+                    "UPDATE saved_searches SET last_run = ?1 WHERE id = ?2",
+                    rusqlite::params![current, id],
+                );
             }
             if fresh > 0 {
                 let body = format!("{fresh} hasil baru untuk \"{query}\"");
@@ -3204,7 +3769,8 @@ fn op_export_all(args: &Value) -> Res<Value> {
 fn op_preview_bundle(args: &Value) -> Res<Value> {
     let path = arg_str(args, "path");
     let bytes = std::fs::read(&path).map_err(AppError::other)?;
-    let value = cendekia_lib::export::read_share_bundle(&bytes).map_err(|e| AppError::new("parse", e))?;
+    let value =
+        cendekia_lib::export::read_share_bundle(&bytes).map_err(|e| AppError::new("parse", e))?;
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
         let preview = cendekia_lib::export::preview_import(&conn, &value);
@@ -3218,7 +3784,8 @@ fn op_preview_bundle(args: &Value) -> Res<Value> {
 fn op_import_bundle(args: &Value) -> Res<Value> {
     let path = arg_str(args, "path");
     let bytes = std::fs::read(&path).map_err(AppError::other)?;
-    let value = cendekia_lib::export::read_share_bundle(&bytes).map_err(|e| AppError::new("parse", e))?;
+    let value =
+        cendekia_lib::export::read_share_bundle(&bytes).map_err(|e| AppError::new("parse", e))?;
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
         let inserted = cendekia_lib::export::import_records(&conn, &value).map_err(AppError::db)?;
@@ -3234,7 +3801,10 @@ fn op_share_bundle(args: &Value) -> Res<Value> {
             let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
             let recs = load_records(&conn, &ids);
             let mut export = cendekia_lib::export::build_export(&conn);
-            export.records = recs.iter().map(|r| serde_json::to_value(r).unwrap_or_default()).collect();
+            export.records = recs
+                .iter()
+                .map(|r| serde_json::to_value(r).unwrap_or_default())
+                .collect();
             export.library_items.clear();
             serde_json::to_value(&export).unwrap_or_default()
         };
@@ -3245,7 +3815,10 @@ fn op_share_bundle(args: &Value) -> Res<Value> {
 }
 
 fn op_wipe(args: &Value) -> Res<Value> {
-    let keep_settings = args.get("keep_settings").and_then(|v| v.as_bool()).unwrap_or(true);
+    let keep_settings = args
+        .get("keep_settings")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(true);
     with_inner(|i| {
         {
             let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
@@ -3274,9 +3847,16 @@ fn op_cache_stats() -> Res<Value> {
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
         let (entries, bytes) = conn
-            .query_row("SELECT COUNT(*), COALESCE(SUM(LENGTH(body)),0) FROM http_cache", [], |r| {
-                Ok((r.get::<_, i64>(0).unwrap_or(0), r.get::<_, i64>(1).unwrap_or(0)))
-            })
+            .query_row(
+                "SELECT COUNT(*), COALESCE(SUM(LENGTH(body)),0) FROM http_cache",
+                [],
+                |r| {
+                    Ok((
+                        r.get::<_, i64>(0).unwrap_or(0),
+                        r.get::<_, i64>(1).unwrap_or(0),
+                    ))
+                },
+            )
             .unwrap_or((0, 0));
         Ok(json!({"entries": entries, "bytes": bytes}))
     })
@@ -3287,10 +3867,19 @@ fn op_zotero(args: &Value) -> Res<Value> {
     with_inner(|i| {
         let (user_id, key) = {
             let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
-            (kv_get(&conn, "key_zotero_user"), kv_get(&conn, "key_zotero"))
+            (
+                kv_get(&conn, "key_zotero_user"),
+                kv_get(&conn, "key_zotero"),
+            )
         };
-        let (Some(user_id), Some(key)) = (user_id.filter(|s| !s.is_empty()), key.filter(|s| !s.is_empty())) else {
-            return Err(AppError::new("key_missing", "Zotero user id dan API key diperlukan"));
+        let (Some(user_id), Some(key)) = (
+            user_id.filter(|s| !s.is_empty()),
+            key.filter(|s| !s.is_empty()),
+        ) else {
+            return Err(AppError::new(
+                "key_missing",
+                "Zotero user id dan API key diperlukan",
+            ));
         };
         let items = {
             let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
@@ -3303,7 +3892,8 @@ fn op_zotero(args: &Value) -> Res<Value> {
         let payload = json!({"items": items});
         let url = format!("https://api.zotero.org/users/{user_id}/items");
         let ctx = i.ctx.lock().map_err(|_| AppError::other("lock"))?.clone();
-        let body = block_on(ctx.post_json(&url, &payload, Some(&key))).map_err(AppError::from_src)?;
+        let body =
+            block_on(ctx.post_json(&url, &payload, Some(&key))).map_err(AppError::from_src)?;
         Ok(json!({"sent": items.len(), "response_bytes": body.len()}))
     })
 }
@@ -3315,14 +3905,28 @@ fn op_ai_complete(args: &Value) -> Res<Value> {
         let (provider, model, base) = {
             let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
             let keys = read_keys(&conn);
-            (keys.ai_provider.clone(), keys.ai_model.clone(), keys.ai_base_url.clone())
+            (
+                keys.ai_provider.clone(),
+                keys.ai_model.clone(),
+                keys.ai_base_url.clone(),
+            )
         };
         let Some(provider) = provider else {
-            return Err(AppError::new("key_missing", "atur penyedia AI di Pengaturan"));
+            return Err(AppError::new(
+                "key_missing",
+                "atur penyedia AI di Pengaturan",
+            ));
         };
         let ctx = i.ctx.lock().map_err(|_| AppError::other("lock"))?.clone();
-        let text = block_on(cendekia_sources::ctx::ai_complete(&ctx, &provider, model.as_deref(), base.as_deref(), &system, &prompt))
-            .map_err(AppError::from_src)?;
+        let text = block_on(cendekia_sources::ctx::ai_complete(
+            &ctx,
+            &provider,
+            model.as_deref(),
+            base.as_deref(),
+            &system,
+            &prompt,
+        ))
+        .map_err(AppError::from_src)?;
         Ok(json!({"text": text}))
     })
 }
@@ -3343,8 +3947,17 @@ fn op_license(args: &Value) -> Res<Value> {
             .or_else(|| rec.best_oa().and_then(|l| l.license.clone()))
             .unwrap_or_default();
         let info = cendekia_sources::license::describe(&raw, arg_bool(args, "english"));
-        let authors = rec.authors.iter().map(|a| a.name.clone()).collect::<Vec<_>>().join(", ");
-        let authors_display = if authors.is_empty() { "—".to_string() } else { authors };
+        let authors = rec
+            .authors
+            .iter()
+            .map(|a| a.name.clone())
+            .collect::<Vec<_>>()
+            .join(", ");
+        let authors_display = if authors.is_empty() {
+            "—".to_string()
+        } else {
+            authors
+        };
         let source = rec
             .venue
             .clone()
@@ -3375,13 +3988,19 @@ fn op_claim_check(args: &Value) -> Res<Value> {
     with_inner(|i| {
         let mut candidates: Vec<Value> = vec![];
         let mut official: Vec<Value> = vec![];
-        if let Some((code, name)) = parsed.region.as_deref().and_then(cendekia_data::series::map_region) {
+        if let Some((code, name)) = parsed
+            .region
+            .as_deref()
+            .and_then(cendekia_data::series::map_region)
+        {
             let ctx = i.ctx.lock().map_err(|_| AppError::other("lock"))?.clone();
             if let Ok(vars) = block_on(cendekia_sources::bps::variables(&ctx, &code, "0")) {
                 for (var_id, var_name) in vars.into_iter().take(8) {
                     candidates.push(json!({"id": var_id, "name": var_name, "region": &name}));
                     if official.len() < 3 {
-                        if let Ok(rows) = block_on(cendekia_sources::bps::dynamic_data(&ctx, &code, &var_id)) {
+                        if let Ok(rows) =
+                            block_on(cendekia_sources::bps::dynamic_data(&ctx, &code, &var_id))
+                        {
                             if let Some(row) = rows.last() {
                                 official.push(json!({
                                     "variable": var_name,
@@ -3396,7 +4015,13 @@ fn op_claim_check(args: &Value) -> Res<Value> {
             }
         }
         let claimed = parsed.value;
-        let delta = claimed.and_then(|c| official.first().and_then(|o| o.get("value")).and_then(|v| v.as_f64()).map(|v| v - c));
+        let delta = claimed.and_then(|c| {
+            official
+                .first()
+                .and_then(|o| o.get("value"))
+                .and_then(|v| v.as_f64())
+                .map(|v| v - c)
+        });
         Ok(json!({
             "parsed": {
                 "value": parsed.value,
@@ -3421,10 +4046,11 @@ fn op_gap_preview(args: &Value) -> Res<Value> {
         if shards.is_empty() {
             return Ok(json!({"available": false, "grid": []}));
         }
-        let provinces = cendekia_index::gap_grid(&shards, &topic, cendekia_index::GapDimension::Province)
-            .into_iter()
-            .map(|(province, count)| json!({"key": province, "count": count}))
-            .collect::<Vec<_>>();
+        let provinces =
+            cendekia_index::gap_grid(&shards, &topic, cendekia_index::GapDimension::Province)
+                .into_iter()
+                .map(|(province, count)| json!({"key": province, "count": count}))
+                .collect::<Vec<_>>();
         let years = cendekia_index::gap_grid(&shards, &topic, cendekia_index::GapDimension::Year)
             .into_iter()
             .map(|(year, count)| json!({"key": year, "count": count}))

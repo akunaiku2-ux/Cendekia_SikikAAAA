@@ -19,7 +19,9 @@ pub fn slovin(population: f64, margin: f64) -> Option<SizeResult> {
     Some(SizeResult {
         n: (population / (1.0 + population * margin * margin)).ceil(),
         formula: "n = N / (1 + N·e²)".into(),
-        assumptions: "Populasi diketahui (N), tingkat galat e, asumsi proporsi 0,5 dan populasi terbatas.".into(),
+        assumptions:
+            "Populasi diketahui (N), tingkat galat e, asumsi proporsi 0,5 dan populasi terbatas."
+                .into(),
     })
 }
 
@@ -61,7 +63,8 @@ pub fn cochran_mean(sd: f64, margin: f64, population: Option<f64>) -> Option<Siz
     Some(SizeResult {
         n,
         formula: "n₀ = (z·σ/e)²".into(),
-        assumptions: "Simpangan baku σ diketahui/diestimasi, galat absolut e, keyakinan 95%.".into(),
+        assumptions: "Simpangan baku σ diketahui/diestimasi, galat absolut e, keyakinan 95%."
+            .into(),
     })
 }
 
@@ -69,11 +72,32 @@ pub fn cochran_mean(sd: f64, margin: f64, population: Option<f64>) -> Option<Siz
 /// is not used — the exact published values for common N are provided and clamped.
 pub fn krejcie_morgan(population: f64) -> Option<SizeResult> {
     let table: &[(f64, f64)] = &[
-        (10.0, 10.0), (20.0, 19.0), (30.0, 28.0), (50.0, 44.0), (75.0, 63.0), (100.0, 80.0),
-        (150.0, 108.0), (200.0, 132.0), (250.0, 152.0), (300.0, 169.0), (400.0, 196.0),
-        (500.0, 217.0), (600.0, 234.0), (700.0, 248.0), (800.0, 260.0), (900.0, 269.0),
-        (1000.0, 278.0), (1500.0, 306.0), (2000.0, 322.0), (3000.0, 341.0), (5000.0, 357.0),
-        (7500.0, 365.0), (10000.0, 370.0), (25000.0, 378.0), (50000.0, 381.0), (100000.0, 384.0),
+        (10.0, 10.0),
+        (20.0, 19.0),
+        (30.0, 28.0),
+        (50.0, 44.0),
+        (75.0, 63.0),
+        (100.0, 80.0),
+        (150.0, 108.0),
+        (200.0, 132.0),
+        (250.0, 152.0),
+        (300.0, 169.0),
+        (400.0, 196.0),
+        (500.0, 217.0),
+        (600.0, 234.0),
+        (700.0, 248.0),
+        (800.0, 260.0),
+        (900.0, 269.0),
+        (1000.0, 278.0),
+        (1500.0, 306.0),
+        (2000.0, 322.0),
+        (3000.0, 341.0),
+        (5000.0, 357.0),
+        (7500.0, 365.0),
+        (10000.0, 370.0),
+        (25000.0, 378.0),
+        (50000.0, 381.0),
+        (100000.0, 384.0),
     ];
     if population <= 0.0 {
         return None;
@@ -235,7 +259,11 @@ pub fn required_n(kind: TestKind, effect: f64, alpha: f64, power: f64) -> Option
 /// Post-hoc achieved power for a given n, for the UI's "daya tercapai" readout.
 pub fn achieved_power(kind: TestKind, effect: f64, n_total: f64, alpha: f64) -> Option<f64> {
     match kind {
-        TestKind::TTestIndependent => Some(power_t_two_sided(effect.abs(), (n_total / 2.0).max(2.0), alpha)),
+        TestKind::TTestIndependent => Some(power_t_two_sided(
+            effect.abs(),
+            (n_total / 2.0).max(2.0),
+            alpha,
+        )),
         TestKind::TTestPaired => Some(power_t_two_sided(effect.abs(), n_total.max(2.0), alpha)),
         TestKind::Correlation => {
             if effect.abs() >= 1.0 || effect == 0.0 {
@@ -253,7 +281,11 @@ pub fn achieved_power(kind: TestKind, effect: f64, n_total: f64, alpha: f64) -> 
             Some(crate::stats::normal_cdf(z))
         }
         TestKind::AnovaOneWay | TestKind::RegressionSimple => {
-            let f = if kind == TestKind::RegressionSimple { effect.sqrt() } else { effect };
+            let f = if kind == TestKind::RegressionSimple {
+                effect.sqrt()
+            } else {
+                effect
+            };
             Some(crate::stats::normal_cdf(f * n_total.sqrt() - 1.0))
         }
     }

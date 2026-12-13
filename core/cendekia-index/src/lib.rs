@@ -51,13 +51,15 @@ pub fn verify_sha256(bytes: &[u8], expected_hex: &str) -> bool {
 }
 
 pub fn decompress_zstd(data: &[u8], max_bytes: usize) -> Result<Vec<u8>, String> {
-    zstd::stream::decode_all(data).map_err(|e| format!("zstd: {e}")).and_then(|v| {
-        if v.len() > max_bytes {
-            Err("shard lebih besar dari batas".into())
-        } else {
-            Ok(v)
-        }
-    })
+    zstd::stream::decode_all(data)
+        .map_err(|e| format!("zstd: {e}"))
+        .and_then(|v| {
+            if v.len() > max_bytes {
+                Err("shard lebih besar dari batas".into())
+            } else {
+                Ok(v)
+            }
+        })
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
@@ -80,7 +82,14 @@ pub fn open_shard(path: &Path) -> rusqlite::Result<Connection> {
 }
 
 /// Full-text query over one or more shards with optional filters.
-pub fn search(shards: &[PathBuf], query: &str, limit: usize, province: Option<&str>, year_from: Option<i32>, year_to: Option<i32>) -> Vec<ThesisHit> {
+pub fn search(
+    shards: &[PathBuf],
+    query: &str,
+    limit: usize,
+    province: Option<&str>,
+    year_from: Option<i32>,
+    year_to: Option<i32>,
+) -> Vec<ThesisHit> {
     let mut out = Vec::new();
     let fts_query = query
         .split_whitespace()
@@ -88,9 +97,15 @@ pub fn search(shards: &[PathBuf], query: &str, limit: usize, province: Option<&s
         .map(|t| format!("\"{}\"", t.replace('"', "")))
         .collect::<Vec<_>>()
         .join(" AND ");
-    let fts_query = if fts_query.is_empty() { "\"\"".to_string() } else { fts_query };
+    let fts_query = if fts_query.is_empty() {
+        "\"\"".to_string()
+    } else {
+        fts_query
+    };
     for shard in shards {
-        let Ok(conn) = open_shard(shard) else { continue };
+        let Ok(conn) = open_shard(shard) else {
+            continue;
+        };
         let mut sql = String::from(
             "SELECT record_id, title, authors, year, repository, province, kind, url, doi, bm25(thesis_fts) FROM thesis_fts WHERE thesis_fts MATCH ?1",
         );
@@ -100,22 +115,37 @@ pub fn search(shards: &[PathBuf], query: &str, limit: usize, province: Option<&s
             args.push(Box::new(p.to_string()));
         }
         if let Some(y) = year_from {
-            sql.push_str(&format!(" AND CAST(year AS INTEGER) >= ?{}", args.len() + 1));
+            sql.push_str(&format!(
+                " AND CAST(year AS INTEGER) >= ?{}",
+                args.len() + 1
+            ));
             args.push(Box::new(y));
         }
         if let Some(y) = year_to {
-            sql.push_str(&format!(" AND CAST(year AS INTEGER) <= ?{}", args.len() + 1));
+            sql.push_str(&format!(
+                " AND CAST(year AS INTEGER) <= ?{}",
+                args.len() + 1
+            ));
             args.push(Box::new(y));
         }
-        sql.push_str(&format!(" ORDER BY bm25(thesis_fts) LIMIT {}", limit.clamp(1, 200)));
-        let Ok(mut stmt) = conn.prepare(&sql) else { continue };
+        sql.push_str(&format!(
+            " ORDER BY bm25(thesis_fts) LIMIT {}",
+            limit.clamp(1, 200)
+        ));
+        let Ok(mut stmt) = conn.prepare(&sql) else {
+            continue;
+        };
         let param_refs: Vec<&dyn rusqlite::ToSql> = args.iter().map(|b| b.as_ref()).collect();
         let rows = stmt.query_map(param_refs.as_slice(), |r| {
             Ok(ThesisHit {
                 record_id: r.get(0)?,
                 title: r.get(1)?,
                 authors: r.get(2)?,
-                year: r.get::<_, Option<i64>>(3)?.map(|y| y as i32),
+                year: match r.get::<_, rusqlite::types::Value>(3)? {
+                    rusqlite::types::Value::Integer(y) => Some(y as i32),
+                    rusqlite::types::Value::Text(s) => s.trim().parse().ok(),
+                    _ => None,
+                },
                 repository: r.get(4)?,
                 province: r.get(5)?,
                 kind: r.get(6)?,
@@ -128,47 +158,74 @@ pub fn search(shards: &[PathBuf], query: &str, limit: usize, province: Option<&s
             out.extend(rows.flatten());
         }
     }
-    out.sort_by(|a, b| b.score.partial_cmp(&a.score).unwrap_or(std::cmp::Ordering::Equal));
+    out.sort_by(|a, b| {
+        b.score
+            .partial_cmp(&a.score)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
     out.truncate(limit);
     out
 }
 
 /// F29 novelty: similarities against harvested titles.
-pub fn similar_titles(shards: &[PathBuf], title: &str, top: usize) -> Vec<cendekia_quality::similarity::SimilarTitle> {
+pub fn similar_titles(
+    shards: &[PathBuf],
+    title: &str,
+    top: usize,
+) -> Vec<cendekia_quality::similarity::SimilarTitle> {
     let hits = search(shards, title, 200, None, None, None);
     let candidates: Vec<(String, Option<i32>, Option<String>)> = hits
         .into_iter()
-        .map(|h| (h.title, h.year, if h.repository.is_empty() { None } else { Some(h.repository) }))
+        .map(|h| {
+            (
+                h.title,
+                h.year,
+                if h.repository.is_empty() {
+                    None
+                } else {
+                    Some(h.repository)
+                },
+            )
+        })
         .collect();
     cendekia_quality::similarity::novelty(title, &candidates, top)
 }
 
 /// F28 gap grid: topic × dimension counts from harvested institutional metadata.
 pub fn gap_grid(shards: &[PathBuf], topic: &str, dimension: GapDimension) -> Vec<(String, u64)> {
+    let fts_query = topic
+        .split_whitespace()
+        .map(|t| format!("\"{}\"", t.replace('"', "")))
+        .collect::<Vec<_>>()
+        .join(" AND ");
+    if fts_query.is_empty() {
+        return Vec::new();
+    }
+    let col = match dimension {
+        GapDimension::Province => "province",
+        GapDimension::Year => "year",
+        GapDimension::Kind => "kind",
+    };
+    let sql = format!(
+        "SELECT {col}, COUNT(*) FROM thesis_fts WHERE thesis_fts MATCH ?1 GROUP BY {col} ORDER BY 2 DESC LIMIT 50"
+    );
     let mut counts: std::collections::HashMap<String, u64> = Default::default();
     for shard in shards {
-        let Ok(conn) = open_shard(shard) else { continue };
-        let col = match dimension {
-            GapDimension::Province => "province",
-            GapDimension::Year => "year",
-            GapDimension::Kind => "kind",
-        };
-        let sql = format!(
-            "SELECT {col}, COUNT(*) FROM thesis_fts WHERE thesis_fts MATCH ?1 GROUP BY {col} ORDER BY 2 DESC LIMIT 50"
-        );
-        let fts_query = topic.split_whitespace().map(|t| format!("\"{}\"", t.replace('"', ""))).collect::<Vec<_>>().join(" AND ");
-        if fts_query.is_empty() {
+        let Ok(conn) = open_shard(shard) else {
             continue;
-        }
-        if let Ok(mut stmt) = conn.prepare(&sql) {
-            if let Ok(rows) = stmt.query_map(params![fts_query], |r| {
-                Ok((r.get::<_, Option<String>>(0)?, r.get::<_, i64>(1)?))
-            }) {
-                for (k, v) in rows.flatten() {
-                    if let Some(key) = k.filter(|x| !x.trim().is_empty()) {
-                        *counts.entry(key).or_default() += v as u64;
-                    }
-                }
+        };
+        let Ok(mut stmt) = conn.prepare(&sql) else {
+            continue;
+        };
+        let rows = match stmt.query_map(params![fts_query], |r| {
+            Ok((r.get::<_, Option<String>>(0)?, r.get::<_, i64>(1)?))
+        }) {
+            Ok(rows) => rows,
+            Err(_) => continue,
+        };
+        for (k, v) in rows.flatten() {
+            if let Some(key) = k.filter(|x| !x.trim().is_empty()) {
+                *counts.entry(key).or_default() += v as u64;
             }
         }
     }
@@ -187,7 +244,11 @@ pub enum GapDimension {
 /// Writer for tools/harvest: build a shard from normalised records.
 pub fn write_shard(path: &Path, rows: &[ShardRecord]) -> Result<(), String> {
     let conn = Connection::open(path).map_err(|e| e.to_string())?;
-    conn.execute_batch(SHARD_SCHEMA).map_err(|e| e.to_string())?;
+    // Distributed shards are single files opened read-only by the app; WAL would
+    // keep committed rows invisible to those readers until a checkpoint.
+    let _ = conn.pragma_update(None, "journal_mode", "DELETE");
+    conn.execute_batch(SHARD_SCHEMA)
+        .map_err(|e| e.to_string())?;
     let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
     {
         let mut stmt = tx
@@ -195,16 +256,30 @@ pub fn write_shard(path: &Path, rows: &[ShardRecord]) -> Result<(), String> {
             .map_err(|e| e.to_string())?;
         for r in rows {
             stmt.execute(params![
-                r.record_id, r.title, r.authors, r.abstract_, r.subjects, r.repository, r.province,
-                r.year, r.kind, r.url, r.doi, r.lang
+                r.record_id,
+                r.title,
+                r.authors,
+                r.abstract_,
+                r.subjects,
+                r.repository,
+                r.province,
+                r.year,
+                r.kind,
+                r.url,
+                r.doi,
+                r.lang
             ])
             .map_err(|e| e.to_string())?;
         }
     }
-    tx.execute("INSERT OR REPLACE INTO meta(k, v) VALUES('records', ?1)", params![rows.len().to_string()])
-        .map_err(|e| e.to_string())?;
+    tx.execute(
+        "INSERT OR REPLACE INTO meta(k, v) VALUES('records', ?1)",
+        params![rows.len().to_string()],
+    )
+    .map_err(|e| e.to_string())?;
     tx.commit().map_err(|e| e.to_string())?;
-    conn.execute_batch("INSERT INTO thesis_fts(thesis_fts) VALUES('optimize')").map_err(|e| e.to_string())?;
+    conn.execute_batch("INSERT INTO thesis_fts(thesis_fts) VALUES('optimize')")
+        .map_err(|e| e.to_string())?;
     Ok(())
 }
 

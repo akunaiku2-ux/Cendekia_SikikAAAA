@@ -6,13 +6,19 @@ use cendekia_sources::model::{Author, Kind, Record};
 // ── Export ────────────────────────────────────────────────────────────────────
 
 fn bibtex_escape(s: &str) -> String {
-    s.replace('&', "\\&").replace('%', "\\%").replace('#', "\\#")
+    s.replace('&', "\\&")
+        .replace('%', "\\%")
+        .replace('#', "\\#")
 }
 
 pub fn to_bibtex(records: &[Record], key_prefix: &str) -> String {
     let mut out = String::new();
     for (i, r) in records.iter().enumerate() {
-        let entry = if r.kind == Kind::Book { "book" } else { "article" };
+        let entry = if r.kind == Kind::Book {
+            "book"
+        } else {
+            "article"
+        };
         let key = format!(
             "{prefix}{year}{i}",
             prefix = key_prefix,
@@ -21,7 +27,23 @@ pub fn to_bibtex(records: &[Record], key_prefix: &str) -> String {
         out.push_str(&format!("@{entry}{{{key},\n"));
         out.push_str(&format!("  title = {{{}}},\n", bibtex_escape(&r.title)));
         if !r.authors.is_empty() {
-            let authors = r.authors.iter().map(|a| a.name.replace(' ', " and ")).collect::<Vec<_>>().join(" and ");
+            let authors = r
+                .authors
+                .iter()
+                .map(|a| {
+                    let mut parts: Vec<&str> = a.name.split_whitespace().collect();
+                    match parts.len() {
+                        0 => String::new(),
+                        1 => parts.join(" "),
+                        _ => {
+                            let family = parts.pop().unwrap_or_default();
+                            format!("{family}, {}", parts.join(" "))
+                        }
+                    }
+                })
+                .filter(|n| !n.is_empty())
+                .collect::<Vec<_>>()
+                .join(" and ");
             out.push_str(&format!("  author = {{{}}},\n", bibtex_escape(&authors)));
         }
         if let Some(y) = r.year {
@@ -44,10 +66,20 @@ pub fn to_bibtex(records: &[Record], key_prefix: &str) -> String {
 pub fn to_ris(records: &[Record]) -> String {
     let mut out = String::new();
     for r in records {
-        out.push_str(if r.kind == Kind::Book { "TY  - BOOK\n" } else { "TY  - JOUR\n" });
+        out.push_str(if r.kind == Kind::Book {
+            "TY  - BOOK\n"
+        } else {
+            "TY  - JOUR\n"
+        });
         out.push_str(&format!("TI  - {}\n", r.title));
         for a in &r.authors {
-            out.push_str(&format!("AU  - {}\n", a.name));
+            let mut parts: Vec<&str> = a.name.split_whitespace().collect();
+            if parts.len() > 1 {
+                let family = parts.pop().unwrap_or_default();
+                out.push_str(&format!("AU  - {family}, {}\n", parts.join(" ")));
+            } else {
+                out.push_str(&format!("AU  - {}\n", a.name));
+            }
         }
         if let Some(y) = r.year {
             out.push_str(&format!("PY  - {y}\n"));
@@ -104,7 +136,12 @@ pub fn to_csv(records: &[Record]) -> String {
         out.push_str(&format!(
             "{},{},{},{},{},{},{}\n",
             esc(&r.title),
-            esc(&r.authors.iter().map(|a| a.name.clone()).collect::<Vec<_>>().join("; ")),
+            esc(&r
+                .authors
+                .iter()
+                .map(|a| a.name.clone())
+                .collect::<Vec<_>>()
+                .join("; ")),
             r.year.map(|y| y.to_string()).unwrap_or_default(),
             esc(r.venue.as_deref().unwrap_or("")),
             esc(r.doi.as_deref().unwrap_or("")),
@@ -118,6 +155,8 @@ pub fn to_csv(records: &[Record]) -> String {
 // ── Import ────────────────────────────────────────────────────────────────────
 
 fn parse_bibtex_fields(body: &str) -> Vec<(String, String)> {
+    // `body` is everything after the entry key, e.g. "title = {X}, year = {2020}".
+    // Values may themselves be braced ("A {DNA} Study"), so only depth-0 commas split.
     let mut fields = Vec::new();
     let mut depth = 0i32;
     let mut cur = String::new();
@@ -126,17 +165,13 @@ fn parse_bibtex_fields(body: &str) -> Vec<(String, String)> {
         match c {
             '{' => {
                 depth += 1;
-                if depth > 1 {
-                    cur.push(c);
-                }
+                cur.push(c);
             }
             '}' => {
-                if depth > 1 {
-                    cur.push(c);
-                }
                 depth -= 1;
+                cur.push(c);
             }
-            ',' if depth == 1 => {
+            ',' if depth <= 0 => {
                 parts.push(cur.clone());
                 cur.clear();
             }
@@ -161,7 +196,9 @@ pub fn from_bibtex(text: &str) -> Vec<Record> {
     while let Some(at) = rest.find('@') {
         rest = &rest[at + 1..];
         let Some(open) = rest.find('{') else { break };
-        let Some(close) = rest.find("\n}\n").or_else(|| rest.rfind('}')) else { break };
+        let Some(close) = rest.find("\n}\n").or_else(|| rest.rfind('}')) else {
+            break;
+        };
         let entry_type = rest[..open].trim().to_ascii_lowercase();
         let body = &rest[open + 1..close.min(rest.len())];
         let body_trim = body.trim();
@@ -170,24 +207,51 @@ pub fn from_bibtex(text: &str) -> Vec<Record> {
             continue;
         }
         // key until first comma
-        let Some(comma) = body_trim.find(',') else { continue };
+        let Some(comma) = body_trim.find(',') else {
+            continue;
+        };
         let fields = parse_bibtex_fields(&body_trim[comma + 1..]);
-        let title = fields.iter().find(|(k, _)| k == "title").map(|(_, v)| v.clone()).unwrap_or_default();
+        let title = fields
+            .iter()
+            .find(|(k, _)| k == "title")
+            .map(|(_, v)| v.clone())
+            .unwrap_or_default();
         if title.is_empty() {
             continue;
         }
-        let kind = if entry_type.contains("book") { Kind::Book } else { Kind::Article };
+        let kind = if entry_type.contains("book") {
+            Kind::Book
+        } else {
+            Kind::Article
+        };
         let mut r = Record::new("import", kind, title);
         if let Some((_, authors)) = fields.iter().find(|(k, _)| k == "author") {
             r.authors = authors
                 .split(" and ")
                 .filter(|n| !n.trim().is_empty())
-                .map(|n| Author { name: n.trim().replace(',', " ").split_whitespace().collect::<Vec<_>>().join(" "), ..Default::default() })
+                .map(|n| Author {
+                    name: n
+                        .trim()
+                        .replace(',', " ")
+                        .split_whitespace()
+                        .collect::<Vec<_>>()
+                        .join(" "),
+                    ..Default::default()
+                })
                 .collect();
         }
-        r.year = fields.iter().find(|(k, _)| k == "year").and_then(|(_, v)| v.trim().parse().ok());
-        r.venue = fields.iter().find(|(k, _)| k == "journal" || k == "booktitle" || k == "publisher").map(|(_, v)| v.clone());
-        r.doi = fields.iter().find(|(k, _)| k == "doi").and_then(|(_, v)| cendekia_sources::normalize::norm_doi(v));
+        r.year = fields
+            .iter()
+            .find(|(k, _)| k == "year")
+            .and_then(|(_, v)| v.trim().parse().ok());
+        r.venue = fields
+            .iter()
+            .find(|(k, _)| k == "journal" || k == "booktitle" || k == "publisher")
+            .map(|(_, v)| v.clone());
+        r.doi = fields
+            .iter()
+            .find(|(k, _)| k == "doi")
+            .and_then(|(_, v)| cendekia_sources::normalize::norm_doi(v));
         if let Some((_, u)) = fields.iter().find(|(k, _)| k == "url") {
             r.urls.push(u.clone());
         }
@@ -200,12 +264,18 @@ pub fn from_ris(text: &str) -> Vec<Record> {
     let mut out = Vec::new();
     let mut cur: Option<Record> = None;
     for line in text.lines() {
-        let Some((tag, value)) = line.split_once("  - ") else { continue };
+        let Some((tag, value)) = line.split_once("  - ") else {
+            continue;
+        };
         let tag = tag.trim();
         let value = value.trim();
         match tag {
             "TY" => {
-                let kind = if value == "BOOK" { Kind::Book } else { Kind::Article };
+                let kind = if value == "BOOK" {
+                    Kind::Book
+                } else {
+                    Kind::Article
+                };
                 cur = Some(Record::new("import", kind, String::new()));
             }
             "TI" | "T1" => {
@@ -215,7 +285,14 @@ pub fn from_ris(text: &str) -> Vec<Record> {
             }
             "AU" | "A1" => {
                 if let Some(r) = cur.as_mut() {
-                    r.authors.push(Author { name: value.replace(',', " ").split_whitespace().collect::<Vec<_>>().join(" "), ..Default::default() });
+                    r.authors.push(Author {
+                        name: value
+                            .replace(',', " ")
+                            .split_whitespace()
+                            .collect::<Vec<_>>()
+                            .join(" "),
+                        ..Default::default()
+                    });
                 }
             }
             "PY" | "Y1" => {
@@ -252,11 +329,21 @@ pub fn from_ris(text: &str) -> Vec<Record> {
 }
 
 pub fn from_csl_json(text: &str) -> Vec<Record> {
-    let Ok(v) = serde_json::from_str::<serde_json::Value>(text) else { return vec![] };
-    let arr = if v.is_array() { v.as_array().cloned().unwrap_or_default() } else { vec![v] };
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(text) else {
+        return vec![];
+    };
+    let arr = if v.is_array() {
+        v.as_array().cloned().unwrap_or_default()
+    } else {
+        vec![v]
+    };
     let mut out = Vec::new();
     for item in arr {
-        let title = item.get("title").and_then(|t| t.as_str()).unwrap_or("").to_string();
+        let title = item
+            .get("title")
+            .and_then(|t| t.as_str())
+            .unwrap_or("")
+            .to_string();
         if title.is_empty() {
             continue;
         }
@@ -270,20 +357,44 @@ pub fn from_csl_json(text: &str) -> Vec<Record> {
                     .or_else(|| {
                         let given = x.get("given").and_then(|g| g.as_str()).unwrap_or("");
                         let family = x.get("family").and_then(|f| f.as_str()).unwrap_or("");
-                        if family.is_empty() { None } else { Some(format!("{given} {family}").trim().to_string()) }
+                        if family.is_empty() {
+                            None
+                        } else {
+                            Some(format!("{given} {family}").trim().to_string())
+                        }
                     });
                 if let Some(n) = name {
-                    r.authors.push(Author { name: n, ..Default::default() });
+                    r.authors.push(Author {
+                        name: n,
+                        ..Default::default()
+                    });
                 }
             }
         }
-        r.year = item.get("issued").and_then(|i| i.get("date-parts")).and_then(|d| d.get(0)).and_then(|p| p.as_array()).and_then(|a| a.first()).and_then(|y| y.as_i64()).map(|y| y as i32);
-        r.venue = item.get("container-title").and_then(|s| s.as_str()).map(|s| s.to_string());
-        r.doi = item.get("DOI").and_then(|s| s.as_str()).and_then(cendekia_sources::normalize::norm_doi);
+        r.year = item
+            .get("issued")
+            .and_then(|i| i.get("date-parts"))
+            .and_then(|d| d.get(0))
+            .and_then(|p| p.as_array())
+            .and_then(|a| a.first())
+            .and_then(|y| y.as_i64())
+            .map(|y| y as i32);
+        r.venue = item
+            .get("container-title")
+            .and_then(|s| s.as_str())
+            .map(|s| s.to_string());
+        r.doi = item
+            .get("DOI")
+            .and_then(|s| s.as_str())
+            .and_then(cendekia_sources::normalize::norm_doi);
         if let Some(u) = item.get("URL").and_then(|s| s.as_str()) {
             r.urls.push(u.to_string());
         }
-        if let Some(isbn) = item.get("ISBN").and_then(|s| s.as_str()).and_then(cendekia_sources::normalize::norm_isbn) {
+        if let Some(isbn) = item
+            .get("ISBN")
+            .and_then(|s| s.as_str())
+            .and_then(cendekia_sources::normalize::norm_isbn)
+        {
             r.isbn.push(isbn);
         }
         out.push(r);
@@ -306,7 +417,10 @@ pub fn bibliography_docx(records: &[Record], style: &str) -> Vec<u8> {
 }
 
 pub(crate) fn xml_escape(s: &str) -> String {
-    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
 }
 
 #[cfg(test)]
@@ -315,7 +429,10 @@ mod tests {
 
     fn sample() -> Record {
         let mut r = Record::new("x", Kind::Article, "Poverty Study");
-        r.authors = vec![Author { name: "Budi Santoso".into(), ..Default::default() }];
+        r.authors = vec![Author {
+            name: "Budi Santoso".into(),
+            ..Default::default()
+        }];
         r.year = Some(2020);
         r.venue = Some("Jurnal".into());
         r.doi = Some("10.1/abc".into());

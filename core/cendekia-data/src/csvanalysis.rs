@@ -37,7 +37,10 @@ pub struct Table {
 
 fn is_date_like(s: &str) -> bool {
     let s = s.trim();
-    (s.len() >= 8 && s.len() <= 10 && s.contains('-') && s.chars().filter(|c| c.is_ascii_digit()).count() >= 6)
+    (s.len() >= 8
+        && s.len() <= 10
+        && s.contains('-')
+        && s.chars().filter(|c| c.is_ascii_digit()).count() >= 6)
         || (s.contains('/') && s.chars().filter(|c| c.is_ascii_digit()).count() >= 6)
 }
 
@@ -96,7 +99,10 @@ pub fn detect_type(values: impl Iterator<Item = String>) -> ColType {
 
 pub fn parse_csv(bytes: &[u8]) -> Result<Table, String> {
     if bytes.len() > MAX_BYTES {
-        return Err(format!("Berkas melebihi batas {} MB.", MAX_BYTES / (1024 * 1024)));
+        return Err(format!(
+            "Berkas melebihi batas {} MB.",
+            MAX_BYTES / (1024 * 1024)
+        ));
     }
     // delimiter detection on the first line
     let text = String::from_utf8_lossy(&bytes);
@@ -106,8 +112,16 @@ pub fn parse_csv(bytes: &[u8]) -> Result<Table, String> {
         .copied()
         .max_by_key(|d| first_line.bytes().filter(|b| b == d).count())
         .unwrap_or(b',');
-    let mut rdr = csv::ReaderBuilder::new().delimiter(delim).flexible(true).from_reader(bytes);
-    let headers = rdr.headers().map_err(|e| e.to_string())?.iter().map(|h| h.trim().to_string()).collect();
+    let mut rdr = csv::ReaderBuilder::new()
+        .delimiter(delim)
+        .flexible(true)
+        .from_reader(bytes);
+    let headers = rdr
+        .headers()
+        .map_err(|e| e.to_string())?
+        .iter()
+        .map(|h| h.trim().to_string())
+        .collect();
     let mut rows = Vec::new();
     for rec in rdr.records() {
         if rows.len() >= MAX_ROWS {
@@ -122,7 +136,11 @@ pub fn parse_csv(bytes: &[u8]) -> Result<Table, String> {
 pub fn describe(table: &Table) -> Vec<Column> {
     let mut out = Vec::new();
     for (ci, name) in table.headers.iter().enumerate() {
-        let values: Vec<String> = table.rows.iter().filter_map(|r| r.get(ci).cloned()).collect();
+        let values: Vec<String> = table
+            .rows
+            .iter()
+            .filter_map(|r| r.get(ci).cloned())
+            .collect();
         let type_ = detect_type(values.clone().into_iter());
         let non_empty = values.iter().filter(|v| !v.trim().is_empty()).count();
         let missing = values.len() - non_empty;
@@ -137,26 +155,52 @@ pub fn describe(table: &Table) -> Vec<Column> {
         } else {
             let n = nums.len() as f64;
             let mean = nums.iter().sum::<f64>() / n;
-            let sd = (nums.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / (n - 1.0).max(1.0)).sqrt();
+            let sd =
+                (nums.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / (n - 1.0).max(1.0)).sqrt();
             let median = if nums.len() % 2 == 0 {
                 (nums[nums.len() / 2 - 1] + nums[nums.len() / 2]) / 2.0
             } else {
                 nums[nums.len() / 2]
             };
-            (Some(mean), Some(sd), nums.first().copied(), nums.last().copied(), Some(median))
+            (
+                Some(mean),
+                Some(sd),
+                nums.first().copied(),
+                nums.last().copied(),
+                Some(median),
+            )
         };
-        out.push(Column { name: name.clone(), type_, non_empty, missing, mean, sd, min, max, median, unique: unique_set.len() });
+        out.push(Column {
+            name: name.clone(),
+            type_,
+            non_empty,
+            missing,
+            mean,
+            sd,
+            min,
+            max,
+            median,
+            unique: unique_set.len(),
+        });
     }
     out
 }
 
 pub fn numeric_column(table: &Table, name: &str) -> Option<Vec<Option<f64>>> {
     let idx = table.headers.iter().position(|h| h == name)?;
-    Some(table.rows.iter().map(|r| r.get(idx).and_then(|v| parse_number(v))).collect())
+    Some(
+        table
+            .rows
+            .iter()
+            .map(|r| r.get(idx).and_then(|v| parse_number(v)))
+            .collect(),
+    )
 }
 
 pub fn frequencies(table: &Table, name: &str, top: usize) -> Vec<(String, usize)> {
-    let Some(idx) = table.headers.iter().position(|h| h == name) else { return vec![] };
+    let Some(idx) = table.headers.iter().position(|h| h == name) else {
+        return vec![];
+    };
     let mut map: std::collections::HashMap<String, usize> = Default::default();
     for r in &table.rows {
         if let Some(v) = r.get(idx) {
@@ -194,7 +238,11 @@ pub fn histogram(values: &[f64], bins: usize) -> (Vec<f64>, Vec<usize>) {
 
 /// Pearson r between two columns ignoring rows with missing values.
 pub fn pearson(x: &[Option<f64>], y: &[Option<f64>]) -> Option<(f64, usize)> {
-    let pairs: Vec<(f64, f64)> = x.iter().zip(y.iter()).filter_map(|(a, b)| Some(((*a)?, (*b)?))).collect();
+    let pairs: Vec<(f64, f64)> = x
+        .iter()
+        .zip(y.iter())
+        .filter_map(|(a, b)| Some(((*a)?, (*b)?)))
+        .collect();
     let n = pairs.len();
     if n < 3 {
         return None;
@@ -213,14 +261,22 @@ pub fn pearson(x: &[Option<f64>], y: &[Option<f64>]) -> Option<(f64, usize)> {
 
 /// Spearman via ranks.
 pub fn spearman(x: &[Option<f64>], y: &[Option<f64>]) -> Option<(f64, usize)> {
-    let pairs: Vec<(f64, f64)> = x.iter().zip(y.iter()).filter_map(|(a, b)| Some(((*a)?, (*b)?))).collect();
+    let pairs: Vec<(f64, f64)> = x
+        .iter()
+        .zip(y.iter())
+        .filter_map(|(a, b)| Some(((*a)?, (*b)?)))
+        .collect();
     let n = pairs.len();
     if n < 3 {
         return None;
     }
     let rank = |v: &[f64]| -> Vec<f64> {
         let mut idx: Vec<usize> = (0..v.len()).collect();
-        idx.sort_by(|a, b| v[*a].partial_cmp(&v[*b]).unwrap_or(std::cmp::Ordering::Equal));
+        idx.sort_by(|a, b| {
+            v[*a]
+                .partial_cmp(&v[*b])
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
         let mut ranks = vec![0.0; v.len()];
         let mut i = 0;
         while i < idx.len() {
@@ -297,7 +353,9 @@ pub fn ols(y: &[Option<f64>], xs: &[Vec<Option<f64>>]) -> Option<OlsResult> {
         }
     }
     let inv = invert(&xtx)?;
-    let beta: Vec<f64> = (0..k).map(|i| (0..k).map(|j| inv[i][j] * xty[j]).sum()).collect();
+    let beta: Vec<f64> = (0..k)
+        .map(|i| (0..k).map(|j| inv[i][j] * xty[j]).sum())
+        .collect();
     let mut sse = 0.0;
     let mut sst = 0.0;
     let my = rows.iter().map(|r| r.0).sum::<f64>() / n as f64;
@@ -321,7 +379,16 @@ pub fn ols(y: &[Option<f64>], xs: &[Vec<Option<f64>>]) -> Option<OlsResult> {
     }
     let r2 = if sst > 0.0 { 1.0 - sse / sst } else { 0.0 };
     let adj = 1.0 - (1.0 - r2) * (n as f64 - 1.0) / df;
-    Some(OlsResult { coefficients: beta, std_errors: se, t_values: tv, p_values: pv, r_squared: r2, adj_r_squared: adj, n, df_resid: df })
+    Some(OlsResult {
+        coefficients: beta,
+        std_errors: se,
+        t_values: tv,
+        p_values: pv,
+        r_squared: r2,
+        adj_r_squared: adj,
+        n,
+        df_resid: df,
+    })
 }
 
 fn invert(m: &[Vec<f64>]) -> Option<Vec<Vec<f64>>> {
@@ -426,8 +493,17 @@ pub fn t_test_independent(a: &[f64], b: &[f64]) -> Option<TTestResult> {
         return None;
     }
     let t = (m1 - m2) / se;
-    let df = (v1 / n1 + v2 / n2).powi(2) / ((v1 / n1).powi(2) / (n1 - 1.0) + (v2 / n2).powi(2) / (n2 - 1.0));
-    Some(TTestResult { t, df, p: crate::stats::t_two_sided_p(t, df)?, mean1: m1, mean2: m2, n1: a.len(), n2: b.len() })
+    let df = (v1 / n1 + v2 / n2).powi(2)
+        / ((v1 / n1).powi(2) / (n1 - 1.0) + (v2 / n2).powi(2) / (n2 - 1.0));
+    Some(TTestResult {
+        t,
+        df,
+        p: crate::stats::t_two_sided_p(t, df)?,
+        mean1: m1,
+        mean2: m2,
+        n1: a.len(),
+        n2: b.len(),
+    })
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -450,14 +526,20 @@ pub fn anova_one_way(groups: &[Vec<f64>]) -> Option<AnovaResult> {
         return None;
     }
     let grand: f64 = groups.iter().flat_map(|g| g.iter()).sum::<f64>() / n as f64;
-    let ssb: f64 = groups.iter().map(|g| {
-        let m = g.iter().sum::<f64>() / g.len() as f64;
-        g.len() as f64 * (m - grand).powi(2)
-    }).sum();
-    let ssw: f64 = groups.iter().map(|g| {
-        let m = g.iter().sum::<f64>() / g.len() as f64;
-        g.iter().map(|v| (v - m).powi(2)).sum::<f64>()
-    }).sum();
+    let ssb: f64 = groups
+        .iter()
+        .map(|g| {
+            let m = g.iter().sum::<f64>() / g.len() as f64;
+            g.len() as f64 * (m - grand).powi(2)
+        })
+        .sum();
+    let ssw: f64 = groups
+        .iter()
+        .map(|g| {
+            let m = g.iter().sum::<f64>() / g.len() as f64;
+            g.iter().map(|v| (v - m).powi(2)).sum::<f64>()
+        })
+        .sum();
     let df1 = (k - 1) as f64;
     let df2 = (n - k) as f64;
     let msb = ssb / df1;
@@ -472,11 +554,24 @@ pub fn anova_one_way(groups: &[Vec<f64>]) -> Option<AnovaResult> {
         .enumerate()
         .map(|(i, g)| {
             let mean = g.iter().sum::<f64>() / g.len() as f64;
-            let sd = (g.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / (g.len() as f64 - 1.0).max(1.0)).sqrt();
-            GroupSummary { name: format!("G{}", i + 1), n: g.len(), mean, sd }
+            let sd = (g.iter().map(|v| (v - mean).powi(2)).sum::<f64>()
+                / (g.len() as f64 - 1.0).max(1.0))
+            .sqrt();
+            GroupSummary {
+                name: format!("G{}", i + 1),
+                n: g.len(),
+                mean,
+                sd,
+            }
         })
         .collect();
-    Some(AnovaResult { f, df1, df2, p, groups: summaries })
+    Some(AnovaResult {
+        f,
+        df1,
+        df2,
+        p,
+        groups: summaries,
+    })
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -495,7 +590,9 @@ pub fn chi_square(counts: &[Vec<f64>]) -> Option<ChiSquareResult> {
         return None;
     }
     let row_totals: Vec<f64> = counts.iter().map(|r| r.iter().sum()).collect();
-    let col_totals: Vec<f64> = (0..cols).map(|c| counts.iter().map(|r| r[c]).sum()).collect();
+    let col_totals: Vec<f64> = (0..cols)
+        .map(|c| counts.iter().map(|r| r[c]).sum())
+        .collect();
     let total: f64 = row_totals.iter().sum();
     if total <= 0.0 {
         return None;
@@ -510,7 +607,12 @@ pub fn chi_square(counts: &[Vec<f64>]) -> Option<ChiSquareResult> {
         }
     }
     let df = ((rows - 1) * (cols - 1)) as f64;
-    Some(ChiSquareResult { chi2, df, p: crate::stats::chi2_sf(chi2, df)?, cells: counts.to_vec() })
+    Some(ChiSquareResult {
+        chi2,
+        df,
+        p: crate::stats::chi2_sf(chi2, df)?,
+        cells: counts.to_vec(),
+    })
 }
 
 #[cfg(test)]

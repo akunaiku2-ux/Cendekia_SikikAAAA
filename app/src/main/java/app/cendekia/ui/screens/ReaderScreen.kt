@@ -236,7 +236,7 @@ fun ReaderScreen(nav: NavController, itemId: Long) {
                                             snackbar(scope, snackbarHostState, context.getString(R.string.reader_highlight))
                                         }
                                     }
-                                }
+                                })
                             },
                         contentAlignment = Alignment.TopStart,
                     ) {

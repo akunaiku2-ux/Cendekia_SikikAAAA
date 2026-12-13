@@ -11,12 +11,27 @@ use cendekia_sources::model::{OaLocation, Record};
 #[derive(Debug, Clone, PartialEq)]
 pub enum AccessRoute {
     /// A free full-text found by a resolver step.
-    Free { url: String, version: String, license: Option<String>, via: String },
+    Free {
+        url: String,
+        version: String,
+        license: Option<String>,
+        via: String,
+    },
     /// No free copy; the three legal routes.
-    EmailAuthor { email: Option<String>, subject: String, body: String },
-    CampusProxy { template: String, target: String },
+    EmailAuthor {
+        email: Option<String>,
+        subject: String,
+        body: String,
+    },
+    CampusProxy {
+        template: String,
+        target: String,
+    },
     OpenAlternatives,
-    RepositoryCopy { url: String, repository: String },
+    RepositoryCopy {
+        url: String,
+        repository: String,
+    },
 }
 
 #[derive(Debug, Clone, Default)]
@@ -29,7 +44,11 @@ pub struct AccessOutcome {
 }
 
 /// Bilingual email template (F10a) with a polite academic request.
-pub fn email_template(record: &Record, user_name: Option<&str>, indonesian: bool) -> (String, String) {
+pub fn email_template(
+    record: &Record,
+    user_name: Option<&str>,
+    indonesian: bool,
+) -> (String, String) {
     let title = &record.title;
     let doi = record.doi.clone().unwrap_or_else(|| "(tanpa DOI)".into());
     if indonesian {
@@ -57,12 +76,23 @@ pub fn email_template(record: &Record, user_name: Option<&str>, indonesian: bool
     }
 }
 
+/// Characters escaped inside a `{url}` slot. Every URL delimiter is encoded so the
+/// proxied target cannot break out of the query parameter; only `.` stays readable.
+const PROXY_ENCODE: &percent_encoding::AsciiSet = &percent_encoding::NON_ALPHANUMERIC.remove(b'.');
+
 /// Apply an institutional EZproxy-style prefix (F10b).
+///
+/// Two shapes exist in the wild and both are supported:
+/// * a template with a `{url}` slot, where the target is percent-encoded;
+/// * a bare prefix, where the target is appended as-is (EZproxy's own convention).
 pub fn proxy_url(template: &str, target: &str) -> String {
     if template.contains("{url}") {
-        template.replace("{url}", &percent_encoding::utf8_encode_str(target))
+        template.replace(
+            "{url}",
+            &percent_encoding::utf8_percent_encode(target, PROXY_ENCODE).to_string(),
+        )
     } else {
-        format!("{template}{}", percent_encoding::utf8_encode_str(target))
+        format!("{template}{target}")
     }
 }
 
@@ -101,50 +131,124 @@ pub struct ResolveInput<'a> {
 
 pub fn resolve(input: ResolveInput<'_>) -> AccessOutcome {
     let mut out = AccessOutcome::default();
-    let mut add = |url: String, version: String, license: Option<String>, via: &str, out: &mut AccessOutcome| {
+    let add = |url: String,
+               version: String,
+               license: Option<String>,
+               via: &str,
+               out: &mut AccessOutcome| {
         if url.is_empty() {
             return;
         }
-        if out.free.iter().any(|r| matches!(r, AccessRoute::Free { url: u, .. } if *u == url)) {
+        if out
+            .free
+            .iter()
+            .any(|r| matches!(r, AccessRoute::Free { url: u, .. } if *u == url))
+        {
             return;
         }
-        out.free.push(AccessRoute::Free { url, version, license, via: via.to_string() });
+        out.free.push(AccessRoute::Free {
+            url,
+            version,
+            license,
+            via: via.to_string(),
+        });
     };
     for l in sort_free_locations(input.record) {
-        add(l.url, l.version.unwrap_or_else(|| "unknown".into()), l.license, "record", &mut out);
+        add(
+            l.url,
+            l.version.unwrap_or_else(|| "unknown".into()),
+            l.license,
+            "record",
+            &mut out,
+        );
     }
     for l in input.unpaywall {
-        add(l.url, l.version.unwrap_or_else(|| "published".into()), l.license, "unpaywall", &mut out);
+        add(
+            l.url,
+            l.version.unwrap_or_else(|| "published".into()),
+            l.license,
+            "unpaywall",
+            &mut out,
+        );
     }
     for l in input.core {
-        add(l.url, l.version.unwrap_or_else(|| "published".into()), l.license, "core", &mut out);
+        add(
+            l.url,
+            l.version.unwrap_or_else(|| "published".into()),
+            l.license,
+            "core",
+            &mut out,
+        );
     }
     for l in input.europe_pmc {
-        add(l.url, l.version.unwrap_or_else(|| "published".into()), l.license, "europe_pmc", &mut out);
+        add(
+            l.url,
+            l.version.unwrap_or_else(|| "published".into()),
+            l.license,
+            "europe_pmc",
+            &mut out,
+        );
     }
     for l in input.arxiv {
-        add(l.url, l.version.unwrap_or_else(|| "submitted".into()), l.license, "arxiv", &mut out);
+        add(
+            l.url,
+            l.version.unwrap_or_else(|| "submitted".into()),
+            l.license,
+            "arxiv",
+            &mut out,
+        );
     }
     for l in input.semantic_scholar {
-        add(l.url, l.version.unwrap_or_else(|| "published".into()), l.license, "semantic_scholar", &mut out);
+        add(
+            l.url,
+            l.version.unwrap_or_else(|| "published".into()),
+            l.license,
+            "semantic_scholar",
+            &mut out,
+        );
     }
     for l in input.open_access_button {
-        add(l.url, l.version.unwrap_or_else(|| "unknown".into()), l.license, "open_access_button", &mut out);
+        add(
+            l.url,
+            l.version.unwrap_or_else(|| "unknown".into()),
+            l.license,
+            "open_access_button",
+            &mut out,
+        );
     }
     for (repo, url) in input.repository {
         add(url, "repository".into(), None, &repo, &mut out);
     }
     out.free.sort_by(|a, b| {
-        let va = match a { AccessRoute::Free { version, .. } => version_rank(version), _ => 9 };
-        let vb = match b { AccessRoute::Free { version, .. } => version_rank(version), _ => 9 };
+        let va = match a {
+            AccessRoute::Free { version, .. } => version_rank(version),
+            _ => 9,
+        };
+        let vb = match b {
+            AccessRoute::Free { version, .. } => version_rank(version),
+            _ => 9,
+        };
         va.cmp(&vb)
     });
 
-    let (subject, body) = email_template(input.record, input.user_name.as_deref(), input.indonesian);
-    out.email_route = Some(AccessRoute::EmailAuthor { email: input.corresponding_email, subject, body });
+    let (subject, body) =
+        email_template(input.record, input.user_name.as_deref(), input.indonesian);
+    out.email_route = Some(AccessRoute::EmailAuthor {
+        email: input.corresponding_email,
+        subject,
+        body,
+    });
     if let Some(tpl) = input.campus_proxy_template {
-        let target = input.record.doi.clone().map(|d| format!("https://doi.org/{d}")).unwrap_or_else(|| input.record.urls.first().cloned().unwrap_or_default());
-        out.proxy_route = Some(AccessRoute::CampusProxy { template: tpl, target });
+        let target = input
+            .record
+            .doi
+            .clone()
+            .map(|d| format!("https://doi.org/{d}"))
+            .unwrap_or_else(|| input.record.urls.first().cloned().unwrap_or_default());
+        out.proxy_route = Some(AccessRoute::CampusProxy {
+            template: tpl,
+            target,
+        });
     }
     out
 }
@@ -152,9 +256,24 @@ pub fn resolve(input: ResolveInput<'_>) -> AccessOutcome {
 /// Step 10: when a license is present, attach a reuse line to every free route.
 pub fn with_license_lines(outcome: &mut AccessOutcome, record: &Record) {
     for r in &outcome.free {
-        if let AccessRoute::Free { license: Some(l), .. } = r {
+        if let AccessRoute::Free {
+            license: Some(l), ..
+        } = r
+        {
             let info = cendekia_sources::license::describe(l, false);
-            outcome.notes.push(cendekia_sources::license::attribution_line(&record.title, &record.authors.iter().map(|a| a.name.clone()).collect::<Vec<_>>().join(", "), record.venue.as_deref().unwrap_or(""), &info.id));
+            outcome
+                .notes
+                .push(cendekia_sources::license::attribution_line(
+                    &record.title,
+                    &record
+                        .authors
+                        .iter()
+                        .map(|a| a.name.clone())
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                    record.venue.as_deref().unwrap_or(""),
+                    &info.id,
+                ));
         }
     }
 }
@@ -164,7 +283,13 @@ pub fn pick_best(record: &Record) -> Option<OaLocation> {
     sort_free_locations(record).into_iter().next()
 }
 
-pub async fn resolve_network(ctx: &Ctx, record: &Record, campus_proxy: Option<String>, user_name: Option<String>, indonesian: bool) -> Result<AccessOutcome> {
+pub async fn resolve_network(
+    ctx: &Ctx,
+    record: &Record,
+    campus_proxy: Option<String>,
+    user_name: Option<String>,
+    indonesian: bool,
+) -> Result<AccessOutcome> {
     let mut input = ResolveInput {
         record,
         unpaywall: vec![],
@@ -189,12 +314,17 @@ pub async fn resolve_network(ctx: &Ctx, record: &Record, campus_proxy: Option<St
         if let Ok(Some(r)) = cendekia_sources::crossref::get_work(ctx, doi).await {
             let _ = r;
         }
-        if let Ok(rec) = cendekia_sources::europe_pmc::search(ctx, &format!("DOI:\"{doi}\""), 1, 1, false).await {
+        if let Ok(rec) =
+            cendekia_sources::europe_pmc::search(ctx, &format!("DOI:\"{doi}\""), 1, 1, false).await
+        {
             for r in rec {
                 for sid in &r.source_ids {
                     if sid.0 == "pmcid" {
                         input.europe_pmc.push(OaLocation {
-                            url: format!("https://www.ebi.ac.uk/europepmc/webservices/rest/{}/fullTextXML", sid.1),
+                            url: format!(
+                                "https://www.ebi.ac.uk/europepmc/webservices/rest/{}/fullTextXML",
+                                sid.1
+                            ),
                             version: Some("published".into()),
                             license: r.license.clone(),
                             host: Some("europe_pmc".into()),
@@ -204,15 +334,36 @@ pub async fn resolve_network(ctx: &Ctx, record: &Record, campus_proxy: Option<St
                 }
             }
         }
-        if let Ok(Some(s)) = cendekia_sources::semantic_scholar::get_paper(ctx, &format!("DOI:{doi}")).await {
+        if let Ok(Some(s)) =
+            cendekia_sources::semantic_scholar::get_paper(ctx, &format!("DOI:{doi}")).await
+        {
             input.semantic_scholar.extend(s.oa_locations.clone());
         }
-        if let Ok(Some(hit)) = cendekia_sources::open_access_button::find(ctx, Some(doi), None, None).await {
-            input.open_access_button.push(OaLocation { url: hit.url, version: None, license: hit.license, host: None, is_pdf: false });
+        if let Ok(Some(hit)) =
+            cendekia_sources::open_access_button::find(ctx, Some(doi), None, None).await
+        {
+            input.open_access_button.push(OaLocation {
+                url: hit.url,
+                version: None,
+                license: hit.license,
+                host: None,
+                is_pdf: false,
+            });
         }
     }
-    if let Some(a) = record.source_ids.iter().find(|(k, _)| k == "arxiv").map(|(_, v)| v.clone()) {
-        input.arxiv.push(OaLocation { url: format!("https://arxiv.org/pdf/{a}"), version: Some("submitted".into()), license: None, host: Some("arxiv".into()), is_pdf: true });
+    if let Some(a) = record
+        .source_ids
+        .iter()
+        .find(|(k, _)| k == "arxiv")
+        .map(|(_, v)| v.clone())
+    {
+        input.arxiv.push(OaLocation {
+            url: format!("https://arxiv.org/pdf/{a}"),
+            version: Some("submitted".into()),
+            license: None,
+            host: Some("arxiv".into()),
+            is_pdf: true,
+        });
     }
     let mut outcome = resolve(input);
     with_license_lines(&mut outcome, record);
@@ -227,7 +378,10 @@ mod tests {
     fn record() -> Record {
         let mut r = Record::new("openalex", Kind::Article, "Poverty Study");
         r.doi = Some("10.1/abc".into());
-        r.authors = vec![Author { name: "Cut Nyak".into(), ..Default::default() }];
+        r.authors = vec![Author {
+            name: "Cut Nyak".into(),
+            ..Default::default()
+        }];
         r
     }
 
@@ -243,16 +397,31 @@ mod tests {
 
     #[test]
     fn proxy_handles_placeholder_and_prefix() {
-        assert_eq!(proxy_url("https://lib.ac.id/login?url={url}", "https://doi.org/10.1/x"), "https://lib.ac.id/login?url=https%3A%2F%2Fdoi.org%2F10.1%2Fx");
-        assert!(proxy_url("https://ezproxy.ac.id/login?url=", "https://a.b").starts_with("https://ezproxy.ac.id/login?url=https"));
+        assert_eq!(
+            proxy_url(
+                "https://lib.ac.id/login?url={url}",
+                "https://doi.org/10.1/x"
+            ),
+            "https://lib.ac.id/login?url=https%3A%2F%2Fdoi.org%2F10.1%2Fx"
+        );
+        assert!(proxy_url("https://ezproxy.ac.id/login?url=", "https://a.b")
+            .starts_with("https://ezproxy.ac.id/login?url=https"));
     }
 
     #[test]
     fn orders_published_before_preprint() {
         let mut r = record();
         r.oa_locations = vec![
-            OaLocation { url: "pre".into(), version: Some("submitted".into()), ..Default::default() },
-            OaLocation { url: "pub".into(), version: Some("published".into()), ..Default::default() },
+            OaLocation {
+                url: "pre".into(),
+                version: Some("submitted".into()),
+                ..Default::default()
+            },
+            OaLocation {
+                url: "pub".into(),
+                version: Some("published".into()),
+                ..Default::default()
+            },
         ];
         let sorted = sort_free_locations(&r);
         assert_eq!(sorted[0].url, "pub");

@@ -104,7 +104,11 @@ pub fn instantiate(conn: &Connection, template_key: &str) -> rusqlite::Result<i6
     };
     conn.execute(
         "INSERT INTO checklists(template_key, name, created_at) VALUES(?1, ?2, ?3)",
-        params![template_key, name, cendekia_sources::model::cendekia_time_now()],
+        params![
+            template_key,
+            name,
+            cendekia_sources::model::cendekia_time_now()
+        ],
     )?;
     let cid = conn.last_insert_rowid();
     for (i, item) in items.iter().enumerate() {
@@ -125,13 +129,24 @@ pub fn lists(conn: &Connection) -> Vec<(i64, String, i64, i64)> {
 }
 
 pub fn items(conn: &Connection, checklist_id: i64) -> Vec<(i64, String, bool)> {
-    conn.prepare("SELECT id, title, done FROM checklist_items WHERE checklist_id = ?1 ORDER BY position")
-        .map(|mut s| s.query_map(params![checklist_id], |r| Ok((r.get(0)?, r.get(1)?, r.get::<_, i64>(2)? != 0))).map(|rows| rows.flatten().collect()).unwrap_or_default())
+    conn.prepare(
+        "SELECT id, title, done FROM checklist_items WHERE checklist_id = ?1 ORDER BY position",
+    )
+    .map(|mut s| {
+        s.query_map(params![checklist_id], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get::<_, i64>(2)? != 0))
+        })
+        .map(|rows| rows.flatten().collect())
         .unwrap_or_default()
+    })
+    .unwrap_or_default()
 }
 
 pub fn set_done(conn: &Connection, item_id: i64, done: bool) -> rusqlite::Result<()> {
-    conn.execute("UPDATE checklist_items SET done = ?1 WHERE id = ?2", params![done as i64, item_id])?;
+    conn.execute(
+        "UPDATE checklist_items SET done = ?1 WHERE id = ?2",
+        params![done as i64, item_id],
+    )?;
     Ok(())
 }
 

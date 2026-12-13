@@ -39,10 +39,7 @@ unsafe impl Sync for PdfEngine {}
 static PDFIUM: OnceLock<Result<Pdfium, String>> = OnceLock::new();
 
 fn load_pdfium() -> Result<Pdfium, String> {
-    let candidates = [
-        "./libpdfium.so",
-        "/data/local/tmp/libpdfium.so",
-    ];
+    let candidates = ["./libpdfium.so", "/data/local/tmp/libpdfium.so"];
     let mut last = String::from("libpdfium.so tidak ditemukan");
     for path in candidates {
         match Pdfium::bind_to_library(path) {
@@ -63,7 +60,10 @@ impl PdfEngine {
         let res = ENGINE.get_or_init(|| {
             let pdfium = PDFIUM.get_or_init(load_pdfium);
             match pdfium {
-                Ok(p) => Ok(PdfEngine { pdfium: p, text_mutex: Mutex::new(()) }),
+                Ok(p) => Ok(PdfEngine {
+                    pdfium: p,
+                    text_mutex: Mutex::new(()),
+                }),
                 Err(e) => Err(PdfError::LibraryUnavailable(e.clone())),
             }
         });
@@ -74,41 +74,80 @@ impl PdfEngine {
     }
 
     pub fn page_count(&self, data: &[u8]) -> Result<u16, PdfError> {
-        let doc = self.pdfium.load_pdf_from_byte_slice(data, None).map_err(|e| PdfError::Open(e.to_string()))?;
-        Ok(doc.pages().len())
+        let doc = self
+            .pdfium
+            .load_pdf_from_byte_slice(data, None)
+            .map_err(|e| PdfError::Open(e.to_string()))?;
+        Ok(doc.pages().len().clamp(0, u16::MAX as i32) as u16)
     }
 
     /// Render one page at `scale` to RGB8 bytes plus dimensions.
-    pub fn render_page(&self, data: &[u8], page: u16, scale: f32) -> Result<RenderResult, PdfError> {
-        let doc = self.pdfium.load_pdf_from_byte_slice(data, None).map_err(|e| PdfError::Open(e.to_string()))?;
+    pub fn render_page(
+        &self,
+        data: &[u8],
+        page: u16,
+        scale: f32,
+    ) -> Result<RenderResult, PdfError> {
+        let doc = self
+            .pdfium
+            .load_pdf_from_byte_slice(data, None)
+            .map_err(|e| PdfError::Open(e.to_string()))?;
         let pages = doc.pages();
-        let p = pages.get(page).map_err(|e| PdfError::Page(e.to_string()))?;
+        let p = pages
+            .get(page as i32)
+            .map_err(|e| PdfError::Page(e.to_string()))?;
         let cfg = PdfRenderConfig::new().scale_page_by_factor(scale.max(0.1));
         let img = p
             .render_with_config(&cfg)
             .map_err(|e| PdfError::Render(e.to_string()))?;
         let width = img.width() as u32;
         let height = img.height() as u32;
-        let bytes = img.as_rgb8().map_err(|e| PdfError::Render(e.to_string()))?;
-        Ok(RenderResult { width, height, rgb: bytes.to_vec() })
+        // pdfium-render 0.9 renders BGRA by default; convert to RGB for the UI.
+        let raw = img.as_raw_bytes();
+        let mut rgb = Vec::with_capacity((width * height * 3) as usize);
+        for px in raw.chunks_exact(4) {
+            rgb.push(px[2]);
+            rgb.push(px[1]);
+            rgb.push(px[0]);
+        }
+        Ok(RenderResult { width, height, rgb })
     }
 
     /// Text layer with word bounds for selection and highlights.
     pub fn page_text(&self, data: &[u8], page: u16) -> Result<Vec<TextChunk>, PdfError> {
-        let _guard = self.text_mutex.lock().map_err(|_| PdfError::Render("text lock".into()))?;
-        let doc = self.pdfium.load_pdf_from_byte_slice(data, None).map_err(|e| PdfError::Open(e.to_string()))?;
+        let _guard = self
+            .text_mutex
+            .lock()
+            .map_err(|_| PdfError::Render("text lock".into()))?;
+        let doc = self
+            .pdfium
+            .load_pdf_from_byte_slice(data, None)
+            .map_err(|e| PdfError::Open(e.to_string()))?;
         let pages = doc.pages();
-        let p = pages.get(page).map_err(|e| PdfError::Page(e.to_string()))?;
+        let p = pages
+            .get(page as i32)
+            .map_err(|e| PdfError::Page(e.to_string()))?;
         let text = p.text().map_err(|e| PdfError::Render(e.to_string()))?;
         let mut chunks = Vec::new();
         for ch in text.chars().iter() {
             let s = ch.unicode_string().unwrap_or_default();
             let bounds = ch.loose_bounds();
             let (l, b, r, t) = match bounds {
-                Ok(rect) => (rect.left().value, rect.bottom().value, rect.right().value, rect.top().value),
+                Ok(rect) => (
+                    rect.left().value,
+                    rect.bottom().value,
+                    rect.right().value,
+                    rect.top().value,
+                ),
                 Err(_) => (0.0, 0.0, 0.0, 0.0),
             };
-            chunks.push(TextChunk { text: s, left: l, bottom: b, right: r, top: t });
+            chunks.push(TextChunk {
+                text: s,
+                left: l,
+                bottom: b,
+                right: r,
+                top: t,
+            });
         }
         Ok(chunks)
     }
@@ -120,9 +159,12 @@ impl PdfEngine {
     }
 
     pub fn outline(&self, data: &[u8]) -> Result<Vec<OutlineNode>, PdfError> {
-        let doc = self.pdfium.load_pdf_from_byte_slice(data, None).map_err(|e| PdfError::Open(e.to_string()))?;
+        let doc = self
+            .pdfium
+            .load_pdf_from_byte_slice(data, None)
+            .map_err(|e| PdfError::Open(e.to_string()))?;
         let mut out = Vec::new();
-        if let Ok(root) = doc.bookmarks().root() {
+        if let Some(root) = doc.bookmarks().root() {
             collect_outline(&root, &mut out, 0);
         }
         Ok(out)
@@ -130,7 +172,10 @@ impl PdfEngine {
 
     /// All page numbers matching `needle` (case-insensitive), capped.
     pub fn search(&self, data: &[u8], needle: &str, max_hits: usize) -> Result<Vec<u16>, PdfError> {
-        let doc = self.pdfium.load_pdf_from_byte_slice(data, None).map_err(|e| PdfError::Open(e.to_string()))?;
+        let doc = self
+            .pdfium
+            .load_pdf_from_byte_slice(data, None)
+            .map_err(|e| PdfError::Open(e.to_string()))?;
         let needle_lower = needle.to_lowercase();
         let mut hits = Vec::new();
         let total = doc.pages().len();
@@ -141,7 +186,7 @@ impl PdfEngine {
             if let Ok(p) = doc.pages().get(i) {
                 if let Ok(t) = p.text() {
                     if t.all().to_lowercase().contains(&needle_lower) {
-                        hits.push(i);
+                        hits.push(i.clamp(0, u16::MAX as i32) as u16);
                     }
                 }
             }
@@ -154,13 +199,14 @@ fn collect_outline(node: &PdfBookmark, out: &mut Vec<OutlineNode>, depth: u8) {
     if depth > 6 {
         return;
     }
-    for i in 0..node.len() {
-        if let Ok(child) = node.get(i) {
-            let title = child.title().unwrap_or_default();
-            let page = child.destination().and_then(|d| d.page_index().ok()).map(|p| p as u16);
-            out.push(OutlineNode { title, page, depth });
-            collect_outline(&child, out, depth + 1);
-        }
+    for child in node.iter_direct_children() {
+        let title = child.title().unwrap_or_default();
+        let page = child
+            .destination()
+            .and_then(|d| d.page_index().ok())
+            .map(|p| p.clamp(0, u16::MAX as i32) as u16);
+        out.push(OutlineNode { title, page, depth });
+        collect_outline(&child, out, depth + 1);
     }
 }
 
@@ -209,7 +255,13 @@ pub fn chunks_to_string(chunks: &[TextChunk]) -> String {
 }
 
 /// Find sentences around a selection rectangle for the "highlight → quote" flow (F34).
-pub fn select_text_in_rect(chunks: &[TextChunk], left: f32, bottom: f32, right: f32, top: f32) -> String {
+pub fn select_text_in_rect(
+    chunks: &[TextChunk],
+    left: f32,
+    bottom: f32,
+    right: f32,
+    top: f32,
+) -> String {
     let mut selected = Vec::new();
     for c in chunks {
         let cx = (c.left + c.right) / 2.0;
@@ -226,9 +278,20 @@ pub fn section_of_heading(title: &str) -> Option<&'static str> {
     let t = title.to_lowercase();
     let t = t.trim();
     let matches_any = |keys: &[&str]| keys.iter().any(|k| t.starts_with(k));
-    if matches_any(&["pendahuluan", "introduction", "latar belakang", "background"]) {
+    if matches_any(&[
+        "pendahuluan",
+        "introduction",
+        "latar belakang",
+        "background",
+    ]) {
         Some("intro")
-    } else if matches_any(&["metode", "method", "materials and methods", "bahan dan metode", "metodologi"]) {
+    } else if matches_any(&[
+        "metode",
+        "method",
+        "materials and methods",
+        "bahan dan metode",
+        "metodologi",
+    ]) {
         Some("methods")
     } else if matches_any(&["hasil", "result", "findings", "temuan"]) {
         Some("results")
@@ -252,18 +315,30 @@ mod tests {
     use super::*;
 
     fn chunk(t: &str, l: f32, b: f32, r: f32, top: f32) -> TextChunk {
-        TextChunk { text: t.into(), left: l, bottom: b, right: r, top: top }
+        TextChunk {
+            text: t.into(),
+            left: l,
+            bottom: b,
+            right: r,
+            top: top,
+        }
     }
 
     #[test]
     fn joins_words_with_gaps() {
-        let chunks = vec![chunk("Hello", 0.0, 0.0, 20.0, 10.0), chunk("world", 30.0, 0.0, 55.0, 10.0)];
+        let chunks = vec![
+            chunk("Hello", 0.0, 0.0, 20.0, 10.0),
+            chunk("world", 30.0, 0.0, 55.0, 10.0),
+        ];
         assert_eq!(chunks_to_string(&chunks), "Hello world");
     }
 
     #[test]
     fn joins_tight_chars_without_space() {
-        let chunks = vec![chunk("K", 0.0, 0.0, 5.0, 10.0), chunk("emiskinan", 5.0, 0.0, 60.0, 10.0)];
+        let chunks = vec![
+            chunk("K", 0.0, 0.0, 5.0, 10.0),
+            chunk("emiskinan", 5.0, 0.0, 60.0, 10.0),
+        ];
         assert_eq!(chunks_to_string(&chunks), "Kemiskinan");
     }
 
@@ -282,7 +357,10 @@ mod tests {
     fn heading_classification() {
         assert_eq!(section_of_heading("Pendahuluan"), Some("intro"));
         assert_eq!(section_of_heading("Materials and Methods"), Some("methods"));
-        assert_eq!(section_of_heading("Keterbatasan Penelitian"), Some("limitations"));
+        assert_eq!(
+            section_of_heading("Keterbatasan Penelitian"),
+            Some("limitations")
+        );
         assert_eq!(section_of_heading("Apendiks A"), None);
     }
 }

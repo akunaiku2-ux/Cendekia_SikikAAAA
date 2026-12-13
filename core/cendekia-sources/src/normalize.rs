@@ -10,7 +10,15 @@ pub fn nfkc(s: &str) -> String {
 /// Normalize a DOI: lowercase, strip URL prefixes, strip trailing punctuation.
 pub fn norm_doi(raw: &str) -> Option<String> {
     let mut s = raw.trim().to_ascii_lowercase();
-    for p in ["https://doi.org/", "http://doi.org/", "https://dx.doi.org/", "http://dx.doi.org/", "doi:", "doi ", "https://www.doi.org/"] {
+    for p in [
+        "https://doi.org/",
+        "http://doi.org/",
+        "https://dx.doi.org/",
+        "http://dx.doi.org/",
+        "doi:",
+        "doi ",
+        "https://www.doi.org/",
+    ] {
         if let Some(rest) = s.strip_prefix(p) {
             s = rest.trim().to_string();
             break;
@@ -79,7 +87,11 @@ pub fn isbn10_valid(s: &str) -> bool {
 
 /// ISSN validation (mod-11 with weights 8..2) used by F15.
 pub fn issn_valid(raw: &str) -> bool {
-    let s: String = raw.chars().filter(|c| c.is_ascii_alphanumeric()).collect::<String>().to_uppercase();
+    let s: String = raw
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric())
+        .collect::<String>()
+        .to_uppercase();
     if s.len() != 8 {
         return false;
     }
@@ -112,7 +124,9 @@ pub fn norm_title(t: &str) -> String {
             out.push(' ');
         }
     }
-    const STOP: &[&str] = &["the", "a", "an", "of", "and", "dan", "yang", "di", "for", "in", "on", "to", "with", "pada"];
+    const STOP: &[&str] = &[
+        "the", "a", "an", "of", "and", "dan", "yang", "di", "for", "in", "on", "to", "with", "pada",
+    ];
     out.split_whitespace()
         .filter(|w| !STOP.contains(w))
         .collect::<Vec<_>>()
@@ -132,7 +146,12 @@ pub fn norm_name(name: &str) -> String {
     let filtered: Vec<&str> = parts
         .iter()
         .copied()
-        .filter(|p| !matches!(*p, "dr" | "prof" | "ir" | "drs" | "s" | "m" | "si" | "kom" | "mm"))
+        .filter(|p| {
+            !matches!(
+                *p,
+                "dr" | "prof" | "ir" | "drs" | "s" | "m" | "si" | "kom" | "mm"
+            )
+        })
         .collect();
     filtered.join(" ")
 }
@@ -193,7 +212,10 @@ mod tests {
 
     #[test]
     fn doi_normalization_strips_prefix_and_case() {
-        assert_eq!(norm_doi("https://doi.org/10.1038/S41586-020-2649-2"), Some("10.1038/s41586-020-2649-2".into()));
+        assert_eq!(
+            norm_doi("https://doi.org/10.1038/S41586-020-2649-2"),
+            Some("10.1038/s41586-020-2649-2".into())
+        );
         assert_eq!(norm_doi("doi:10.1000/xyz."), Some("10.1000/xyz".into()));
         assert_eq!(norm_doi("not a doi"), None);
     }
@@ -213,7 +235,10 @@ mod tests {
 
     #[test]
     fn title_normalization_is_stable_across_punctuation() {
-        assert_eq!(norm_title("COVID-19: A Review of the Evidence"), norm_title("covid 19 — a review of evidence"));
+        assert_eq!(
+            norm_title("COVID-19: A Review of the Evidence"),
+            norm_title("covid 19 — a review of evidence")
+        );
     }
 
     #[test]
