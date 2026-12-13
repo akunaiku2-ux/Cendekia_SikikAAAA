@@ -6,8 +6,8 @@ menyusun skripsi, dan memeriksa kualitas sitasi — semua data pengguna tinggal 
 **Tanpa akun. Tanpa backend. Tanpa analitik.** Satu-satunya infrastruktur adalah GitHub
 Actions + GitHub Releases milik repo ini (indeks statis skripsi, F56).
 
-Rilis terbaru: **[v1.0.0](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/v1.0.0)**
-— APK arm64 bertanda tangan (`cendekia-v1.0.0.apk`) + `cendekia-release.sha256`.
+Rilis terbaru: **[v1.0.1](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/v1.0.1)**
+— APK arm64 bertanda tangan (`cendekia-v1.0.1.apk`) + `cendekia-release.sha256`.
 
 ## Isi repo
 
@@ -45,8 +45,8 @@ Tag `v*` memicu `.github/workflows/release.yml` yang membuat GitHub Release.
 memanen OAI-PMH → `build-index` → mengunggah shard `*.db.zst` + `manifest.json` ke rilis
 bergulir `index-latest` → memverifikasi aset yang baru terbit.
 
-Rilis `index-latest` **sudah terisi** (20.601 catatan dalam 19 shard per provinsi, Desember
-2026). Aplikasi mengambil `manifest.json` lewat lapisan HTTP-nya sendiri (UA, cache, batas
+Rilis `index-latest` **sudah terisi** (24.200+ catatan dalam 28 shard per provinsi, Desember
+2026) dan bertambah tiap minggu karena korpusnya diakumulasi, bukan ditimpa. Aplikasi mengambil `manifest.json` lewat lapisan HTTP-nya sendiri (UA, cache, batas
 laju), mengunduh tiap shard di luar cache API, memverifikasi sha256, lalu menukar berkas
 secara atomik. `tools/index/verify_release.py` mengulang seluruh urutan itu terhadap aset
 yang benar-benar terbit, sehingga manifest yang menunjuk shard hilang/rusak ketahuan di CI.
