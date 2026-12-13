@@ -52,7 +52,7 @@ pub async fn find(
     let url = json_str(&v, &["data", "url"]).or_else(|| json_str(&v, &["url"]));
     Ok(url.map(|u| OabHit {
         url: u.to_string(),
-        license: json_str(&v, &["data", "license"]).map(|s| crate::license::license_id_from_url(s)),
+        license: json_str(&v, &["data", "license"]).map(crate::license::license_id_from_url),
     }))
 }
 

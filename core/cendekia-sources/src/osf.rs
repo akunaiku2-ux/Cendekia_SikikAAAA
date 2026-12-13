@@ -54,7 +54,7 @@ fn map_node(n: &Value) -> Record {
         url: r.urls.first().cloned().unwrap_or_default(),
         version: None,
         license: str_at(&attrs, &["node_license", "license_type"])
-            .map(|s| crate::license::license_id_from_url(s)),
+            .map(crate::license::license_id_from_url),
         host: Some("osf".into()),
         is_pdf: false,
     });

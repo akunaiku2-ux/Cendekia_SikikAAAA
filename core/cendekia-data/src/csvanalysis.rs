@@ -45,7 +45,7 @@ fn is_date_like(s: &str) -> bool {
 }
 
 fn parse_number(s: &str) -> Option<f64> {
-    let cleaned = s.trim().replace(' ', "").replace('%', "");
+    let cleaned = s.trim().replace([' ', '%'], "");
     if cleaned.is_empty() {
         return None;
     }
@@ -105,9 +105,9 @@ pub fn parse_csv(bytes: &[u8]) -> Result<Table, String> {
         ));
     }
     // delimiter detection on the first line
-    let text = String::from_utf8_lossy(&bytes);
+    let text = String::from_utf8_lossy(bytes);
     let first_line = text.lines().next().unwrap_or("");
-    let delim = [b';', b'\t', b',']
+    let delim = b";\t,"
         .iter()
         .copied()
         .max_by_key(|d| first_line.bytes().filter(|b| b == d).count())
@@ -210,7 +210,7 @@ pub fn frequencies(table: &Table, name: &str, top: usize) -> Vec<(String, usize)
         }
     }
     let mut out: Vec<(String, usize)> = map.into_iter().collect();
-    out.sort_by(|a, b| b.1.cmp(&a.1));
+    out.sort_by_key(|b| std::cmp::Reverse(b.1));
     out.truncate(top);
     out
 }
@@ -320,8 +320,8 @@ pub struct OlsResult {
 /// OLS with intercept. Inverse via Gauss-Jordan on X'X.
 pub fn ols(y: &[Option<f64>], xs: &[Vec<Option<f64>>]) -> Option<OlsResult> {
     let mut rows: Vec<(f64, Vec<f64>)> = Vec::new();
-    for i in 0..y.len() {
-        let Some(yv) = y[i] else { continue };
+    for (i, yv_opt) in y.iter().enumerate() {
+        let Some(yv) = *yv_opt else { continue };
         let mut row = vec![1.0];
         let mut ok = true;
         for x in xs {

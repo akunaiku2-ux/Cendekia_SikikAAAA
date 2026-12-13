@@ -11,6 +11,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -20,19 +21,26 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
+# Politeness plus the reason the harvest works at all: repositories that answer a
+# browser-like client reject urllib's default `Python-urllib/3.x` with 403.
+UA = "Cendekia-harvest/1.0 (+https://github.com/akunaiku2-ux/Cendekia_SikikAAAA)"
+
 NS = {
     "oai": "http://www.openarchives.org/OAI/2.0/",
     "dc": "http://purl.org/dc/elements/1.1/",
     "oai_dc": "http://www.openarchives.org/OAI/2.0/oai_dc/",
 }
 
-# Public OAI-PMH endpoints (student theses & scholarly works). Add campus repos here.
+# Public OAI-PMH endpoints that answered `verb=Identify` *from CI* and returned real
+# oai_dc records (see tools/harvest/probe.py). The campus repositories that were
+# listed here before -- uinsu, unimal, unsyiah, garuda -- are unreachable from GitHub
+# runners (404 / expired certificate / NXDOMAIN), so they live in
+# data/oai_repositories.json instead, where a failure costs nothing.
 DEFAULT_ENDPOINTS = [
+    # DOAJ indexes the large Indonesian open-access journal base (258 records/page).
+    ("doaj", "https://doaj.org/oai"),
+    # Neliti is Indonesian-first (146 records/page).
     ("neliti", "https://www.neliti.com/oai"),
-    ("garuda-portal", "https://garuda.kemdikbud.go.id/oai"),
-    ("uinsu", "https://repository.uinsu.ac.id/oai2.php"),
-    ("unimal", "https://repository.unimal.ac.id/oai2.php"),
-    ("unsyiah", "https://repository.unsyiah.ac.id/oai2.php"),
 ]
 
 PROVINCE_HINTS = {
@@ -47,14 +55,46 @@ PROVINCE_HINTS = {
     "banjarmasin": "Kalimantan Selatan", "samarinda": "Kalimantan Timur",
     "makassar": "Sulawesi Selatan", "manado": "Sulawesi Utara", "palu": "Sulawesi Tengah",
     "kendari": "Sulawesi Tenggara", "ambon": "Maluku", "jayapura": "Papua",
+    # Campus names matter more than city names in repository metadata: a record says
+    # "Universitas Syiah Kuala", almost never "Banda Aceh".
+    "syiah kuala": "Aceh", "unsyiah": "Aceh", "ar-raniry": "Aceh", "arraniry": "Aceh",
+    "malikussaleh": "Aceh", "unimal": "Aceh", "samudra": "Aceh",
+    "universitas sumatera utara": "Sumatera Utara", "usu ": "Sumatera Utara",
+    "negeri medan": "Sumatera Utara", "nommensen": "Sumatera Utara",
+    "andalas": "Sumatera Barat", "unand": "Sumatera Barat", "padang": "Sumatera Barat",
+    "negeri padang": "Sumatera Barat", "bengkulu": "Bengkulu",
+    "lampung": "Lampung", "sriwijaya": "Sumatera Selatan", "palembang": "Sumatera Selatan",
+    "jambi": "Jambi", "riau": "Riau", "islam negeri sultan syarif": "Riau",
+    "indonesia": "DKI Jakarta", "universitas indonesia": "DKI Jakarta",
+    "uin jakarta": "DKI Jakarta", "pajajaran": "Jawa Barat", "padjadjaran": "Jawa Barat",
+    "itb": "Jawa Barat", "bandung": "Jawa Barat", "bogor": "Jawa Barat",
+    "diponegoro": "Jawa Tengah", "undip": "Jawa Tengah", "negeri semarang": "Jawa Tengah",
+    "sebelas maret": "Jawa Tengah", "uns ": "Jawa Tengah", "gadjah mada": "DI Yogyakarta",
+    "ugm": "DI Yogyakarta", "yogyakarta": "DI Yogyakarta", "sunankalijaga": "DI Yogyakarta",
+    "islam negeri sunan kalijaga": "DI Yogyakarta", "airlangga": "Jawa Timur",
+    "unair": "Jawa Timur", "brawijaya": "Jawa Timur", "its ": "Jawa Timur",
+    "negeri malang": "Jawa Timur", "jember": "Jawa Timur", "surabaya": "Jawa Timur",
+    "udayana": "Bali", "unud": "Bali", "bali": "Bali",
+    "mataram": "Nusa Tenggara Barat", "ntb": "Nusa Tenggara Barat",
+    "nusa cendana": "Nusa Tenggara Timur", "undana": "Nusa Tenggara Timur",
+    "tanjungpura": "Kalimantan Barat", "untan": "Kalimantan Barat",
+    "lambung mangkurat": "Kalimantan Selatan", "ulm": "Kalimantan Selatan",
+    "mulawarman": "Kalimantan Timur", "unmul": "Kalimantan Timur",
+    "palangkaraya": "Kalimantan Tengah", "hasanuddin": "Sulawesi Selatan",
+    "unhas": "Sulawesi Selatan", "makassar": "Sulawesi Selatan",
+    "sam ratulangi": "Sulawesi Utara", "unsrat": "Sulawesi Utara",
+    "tadulako": "Sulawesi Tengah", "haluoleo": "Sulawesi Tenggara",
+    "pattimura": "Maluku", "khairun": "Maluku Utara", "cenderawasih": "Papua",
+    "papua": "Papua", "musamus": "Papua",
 }
 
 
 def guess_province(text: str) -> str:
     low = (text or "").lower()
-    for needle, province in PROVINCE_HINTS.items():
+    # Longest needle first: "universitas indonesia" must win over the bare "indonesia".
+    for needle in sorted(PROVINCE_HINTS, key=len, reverse=True):
         if needle in low:
-            return province
+            return PROVINCE_HINTS[needle]
     return ""
 
 
@@ -63,41 +103,82 @@ def text_of(node, path: str) -> str:
     return (found.text or "").strip() if found is not None and found.text else ""
 
 
+# Repositories disagree on how deeply they nest oai_dc (and a few emit the Dublin Core
+# elements unqualified), so match on the *local* name anywhere in the record instead of
+# pinning an exact path. That is what silently produced zero usable records from DOAJ.
+def _local(el) -> str:
+    tag = el.tag if isinstance(el.tag, str) else ""
+    return tag.rsplit("}", 1)[-1]
+
+
+def _values(record, name: str) -> list[str]:
+    """All non-empty values of a Dublin Core element, matched by local name."""
+    out: list[str] = []
+    for el in record.iter():
+        if _local(el) != name:
+            continue
+        text = (el.text or "").strip()
+        if text:
+            out.append(text)
+    return out
+
+
 def first_dc(record, name: str) -> str:
+    # Prefer the canonical oai_dc path; fall back to any matching local name.
     for el in record.findall(f"oai_dc:dc/dc:{name}", NS):
         if el.text and el.text.strip():
             return el.text.strip()
-    return ""
+    vals = _values(record, name)
+    return vals[0] if vals else ""
 
 
 def all_dc(record, name: str) -> list[str]:
-    return [el.text.strip() for el in record.findall(f"oai_dc:dc/dc:{name}", NS) if el.text and el.text.strip()]
+    vals = [el.text.strip() for el in record.findall(f"oai_dc:dc/dc:{name}", NS)
+            if el.text and el.text.strip()]
+    return vals or _values(record, name)
+
+
+def record_digest(identifier: str, title: str) -> str:
+    """Stable 12-digit id. Python's hash() is salted per process, which would give a
+    harvested thesis a new id on every run and churn the shards needlessly."""
+    digest = hashlib.sha1((identifier + "\x00" + title).encode("utf-8")).hexdigest()
+    return str(int(digest[:15], 16) % (10 ** 12))
 
 
 def harvest_endpoint(name: str, endpoint: str, limit: int, delay: float):
     token = None
     yielded = 0
+    stats = {"pages": 0, "records": 0, "untitled": 0}
     while yielded < limit:
         params = {"verb": "ListRecords", "metadataPrefix": "oai_dc"}
         if token:
             params = {"verb": "ListRecords", "resumptionToken": token}
         url = endpoint + ("&" if "?" in endpoint else "?") + urllib.parse.urlencode(params)
         try:
-            with urllib.request.urlopen(url, timeout=30) as resp:
+            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=30) as resp:
                 body = resp.read()
         except Exception as exc:  # noqa: BLE001 - network best effort
             print(f"[{name}] fetch failed: {exc}", file=sys.stderr)
+            # A dead or empty repository must not stop the remaining endpoints.
             return
         try:
             root = ET.fromstring(body)
         except ET.ParseError as exc:
             print(f"[{name}] bad XML: {exc}", file=sys.stderr)
             return
-        for record in root.findall(".//oai:record", NS):
+        records = root.findall(".//oai:record", NS)
+        if not records:
+            # Namespace prefix drift is the other silent-zero failure mode.
+            records = [el for el in root.iter() if _local(el) == "record"]
+        stats["pages"] += 1
+        stats["records"] += len(records)
+        for record in records:
             if yielded >= limit:
                 break
             title = first_dc(record, "title")
             if not title:
+                stats["untitled"] += 1
                 continue
             identifier = first_dc(record, "identifier")
             subjects = "; ".join(all_dc(record, "subject")[:5])
@@ -120,7 +201,7 @@ def harvest_endpoint(name: str, endpoint: str, limit: int, delay: float):
                     doi = m2.group(0).rstrip(".")
                     break
             yield {
-                "record_id": f"{name}:{abs(hash(identifier + title)) % (10 ** 12)}",
+                "record_id": f"{name}:{record_digest(identifier, title)}",
                 "title": re.sub(r"\s+", " ", title),
                 "authors": creators,
                 "abstract_": re.sub(r"\s+", " ", first_dc(record, "description"))[:2000],
@@ -135,10 +216,50 @@ def harvest_endpoint(name: str, endpoint: str, limit: int, delay: float):
             }
             yielded += 1
         token_el = root.find(".//oai:resumptionToken", NS)
-        token = token_el.text if token_el is not None else None
+        if token_el is None:
+            token_el = next((el for el in root.iter() if _local(el) == "resumptionToken"), None)
+        token = (token_el.text or "").strip() if token_el is not None else ""
         if not token:
+            print(
+                f"[{name}] pages={stats['pages']} records={stats['records']} "
+                f"untitled={stats['untitled']} kept={yielded}",
+                file=sys.stderr,
+            )
             return
         time.sleep(delay)
+
+
+def load_doaj_endpoints(limit: int = 40) -> list[tuple[str, str]]:
+    """Discover Indonesian journal OAI-PMH endpoints from DOAJ.
+
+    The payload shape is not contractual, so instead of trusting field names we scan
+    the raw text for OAI-looking URLs. A shape change degrades to zero endpoints
+    rather than crashing the weekly run.
+    """
+    url = "https://doaj.org/api/search/journals/country%3AIndonesia?pageSize=100&page=1"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=45) as resp:
+            text = resp.read().decode("utf-8", "replace")
+    except Exception as exc:  # noqa: BLE001 - discovery is best effort
+        print(f"[doaj] discovery failed: {exc}", file=sys.stderr)
+        return []
+    found: list[tuple[str, str]] = []
+    seen = {u for _n, u in DEFAULT_ENDPOINTS}
+    for match in re.finditer(r"https?://[^\s\"'<>\\]+", text):
+        link = match.group(0).rstrip(".,)\"'")
+        low = link.lower()
+        if not (low.endswith(("/oai", "/oai/", "/oai2.php", "/oai.php")) or "/oai" in low):
+            continue
+        if link in seen:
+            continue
+        seen.add(link)
+        slug = re.sub(r"[^a-z0-9]+", "-", low.split("//", 1)[-1]).strip("-")[:40]
+        found.append((slug or f"doaj-{len(found)}", link))
+        if len(found) >= limit:
+            break
+    print(f"[doaj] discovered {len(found)} OAI-PMH endpoints", file=sys.stderr)
+    return found
 
 
 def main() -> int:
@@ -147,28 +268,52 @@ def main() -> int:
     parser.add_argument("--limit", type=int, default=5000, help="records per endpoint")
     parser.add_argument("--endpoint", action="append", default=[], help="extra endpoint (name=url)")
     parser.add_argument("--delay", type=float, default=1.0)
+    parser.add_argument(
+        "--discover-doaj",
+        action="store_true",
+        help="add Indonesian journal OAI-PMH endpoints discovered from DOAJ",
+    )
     args = parser.parse_args()
 
-    endpoints = list(DEFAULT_ENDPOINTS)
+    # Built-ins stay: the config file *adds* and overrides by name, it does not replace
+    # the list (otherwise one small file silently drops the largest portals).
+    endpoints: list[tuple[str, str]] = list(DEFAULT_ENDPOINTS)
     cfg = os.path.join(os.path.dirname(__file__), "..", "..", "data", "oai_repositories.json")
     if os.path.exists(cfg):
         try:
             with open(cfg, encoding="utf-8") as fh:
-                endpoints = [(row["name"], row["url"]) for row in json.load(fh) if row.get("url")]
+                extra = [(row["name"], row["url"]) for row in json.load(fh) if row.get("url")]
         except (ValueError, KeyError, TypeError) as exc:
             print(f"[config] data/oai_repositories.json ignored: {exc}", file=sys.stderr)
+        else:
+            names = {n for n, _u in endpoints}
+            for name, url in extra:
+                if name in names:
+                    endpoints = [(n, url if n == name else u) for n, u in endpoints]
+                else:
+                    endpoints.append((name, url))
+                    names.add(name)
+    if args.discover_doaj:
+        endpoints.extend(load_doaj_endpoints())
     for spec in args.endpoint:
         if "=" in spec:
             n, u = spec.split("=", 1)
             endpoints.append((n, u))
 
     total = 0
+    seen: set[str] = set()
     with open(args.out, "w", encoding="utf-8") as out:
         for name, url in endpoints:
+            kept = 0
             for row in harvest_endpoint(name, url, args.limit, args.delay):
+                # DOAJ, Neliti and the campus repositories overlap; one row per work.
+                if row["record_id"] in seen:
+                    continue
+                seen.add(row["record_id"])
                 out.write(json.dumps(row, ensure_ascii=False) + "\n")
                 total += 1
-            print(f"[{name}] total so far: {total}", file=sys.stderr)
+                kept += 1
+            print(f"[{name}] {kept} new, {total} total", file=sys.stderr)
     print(f"wrote {total} records to {args.out}")
     return 0
 

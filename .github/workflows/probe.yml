@@ -1,0 +1,48 @@
+name: OAI endpoint probe
+
+# Diagnostic only: answers "which repositories can a GitHub-hosted runner actually
+# reach?" so the weekly harvest list is built on measured endpoints, not guesses.
+# Results are published as a commit comment because it must not depend on repo
+# write permissions or on the (occasionally unavailable) Actions log endpoint.
+
+on:
+  push:
+    paths:
+      - "tools/harvest/probe.py"
+      - ".github/workflows/probe.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Probe endpoints
+        run: |
+          set -uo pipefail
+          python3 tools/harvest/probe.py --out probe.txt || true
+          echo "--- probe.txt ---"
+          cat probe.txt || true
+
+      - name: Publish probe as commit comment
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -uo pipefail
+          BODY=$(python3 - <<'PY'
+          import json
+          try:
+              text = open("probe.txt", encoding="utf-8").read()
+          except OSError:
+              text = "probe.txt missing"
+          print(json.dumps("### OAI endpoint probe\n\n```\n" + text + "```\n"))
+          PY
+          )
+          gh api "repos/${{ github.repository }}/commits/$SHA/comments" \
+            -f body="$(python3 -c 'import json,sys;print(json.loads(sys.argv[1]))' "$BODY")" >/dev/null || true

@@ -39,7 +39,7 @@ fn map_result(v: &Value) -> Record {
         .get("pubYear")
         .and_then(|y| y.as_str())
         .and_then(|s| s.parse().ok());
-    r.abstract_ = json_str(v, &["abstractText"]).map(|s| crate::rss::strip_html(s));
+    r.abstract_ = json_str(v, &["abstractText"]).map(crate::rss::strip_html);
     r.venue = json_str(v, &["journalTitle"]).map(|s| s.to_string());
     r.citation_count = v.get("citedByCount").and_then(|x| x.as_i64());
     if let Some(auths) = v

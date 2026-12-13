@@ -81,7 +81,7 @@ pub fn parse_records(xml: &str) -> OaiPage {
         match reader.read_event_into(&mut buf) {
             Ok(quick_xml::events::Event::Start(e)) => {
                 depth += 1;
-                let local = local(&e.name().as_ref().to_vec());
+                let local = local(e.name().as_ref());
                 match local.as_str() {
                     "record" => {
                         cur_record = Some(OaiDc::default());
@@ -146,7 +146,7 @@ pub fn parse_records(xml: &str) -> OaiPage {
                 }
             }
             Ok(quick_xml::events::Event::End(e)) => {
-                let local = local(&e.name().as_ref().to_vec());
+                let local = local(e.name().as_ref());
                 if local == "metadata" {
                     in_metadata = false;
                 }
@@ -165,7 +165,7 @@ pub fn parse_records(xml: &str) -> OaiPage {
                 depth = depth.saturating_sub(1);
             }
             Ok(quick_xml::events::Event::Empty(e)) => {
-                let local = local(&e.name().as_ref().to_vec());
+                let local = local(e.name().as_ref());
                 if local == "header"
                     && e.attributes()
                         .flatten()
@@ -432,7 +432,7 @@ pub async fn harvest_search(
             }
         })
         .collect();
-    scored.sort_by(|a, b| b.0.cmp(&a.0));
+    scored.sort_by_key(|b| std::cmp::Reverse(b.0));
     Ok(scored
         .into_iter()
         .take(limit as usize)
@@ -555,21 +555,20 @@ impl Provider for OaiHarvester {
             let set = set.clone();
             async move {
                 let mut out = Vec::new();
-                match harvest_search(&ctx, "oai", &repo.base_url, &text, 10, "oai_dc").await {
-                    Ok(recs) => {
-                        for mut r in recs {
-                            r.venue = Some(repo.name.clone());
-                            r.provenance[0].provider = "oai".into();
-                            r.extra_json = Some(format!(
-                                r#"{{"repo":"{}","province":"{}","university":"{}"}}"#,
-                                esc(&repo.name),
-                                esc(&repo.province),
-                                esc(&repo.university)
-                            ));
-                            out.push(r);
-                        }
+                if let Ok(recs) =
+                    harvest_search(&ctx, "oai", &repo.base_url, &text, 10, "oai_dc").await
+                {
+                    for mut r in recs {
+                        r.venue = Some(repo.name.clone());
+                        r.provenance[0].provider = "oai".into();
+                        r.extra_json = Some(format!(
+                            r#"{{"repo":"{}","province":"{}","university":"{}"}}"#,
+                            esc(&repo.name),
+                            esc(&repo.province),
+                            esc(&repo.university)
+                        ));
+                        out.push(r);
                     }
-                    Err(_) => {}
                 }
                 if let Some(s) = &set {
                     if let Ok(page) =

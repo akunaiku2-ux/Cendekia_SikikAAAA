@@ -491,6 +491,7 @@ fn dispatch(method: &str, args: &Value) -> Res<Value> {
         // index ---------------------------------------------------------------
         "index_search" => op_index_search(args),
         "index_download" => op_index_download(args),
+        "index_manifest" => op_index_manifest(args),
         "index_info" => op_index_info(),
         "index_remove" => op_index_remove(),
         "gap_preview" => op_gap_preview(args),
@@ -2996,7 +2997,7 @@ fn op_map_render(args: &Value) -> Res<Value> {
                 cendekia_data::mapdata::ScaleKind::Quantile
             },
         );
-        let mut px = vec![248u8, 249u8, 251u8, 255u8].repeat(width * height);
+        let mut px = [248u8, 249u8, 251u8, 255u8].repeat(width * height);
         for (idx, shape) in shapes.iter().enumerate() {
             let color = match by_class.get(idx).copied().flatten() {
                 Some(0) => [253u8, 231, 37],
@@ -3045,6 +3046,7 @@ fn geo_bounds(shapes: &[cendekia_data::mapdata::RegionShape]) -> (f64, f64, f64,
     (minx, miny, maxx, maxy)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn draw_polygon(
     px: &mut [u8],
     w: usize,
@@ -3270,6 +3272,35 @@ fn op_index_download(args: &Value) -> Res<Value> {
         .ok();
         let _ = std::fs::remove_dir_all(&staging);
         Ok(json!({"shards": downloaded.len()}))
+    })
+}
+
+/// Fetch the published manifest through the app's own HTTP stack (UA, cache,
+/// rate limits, circuit breaker) instead of a raw platform request.
+fn op_index_manifest(args: &Value) -> Res<Value> {
+    let url = {
+        let given = arg_str(args, "url");
+        if given.is_empty() {
+            "https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/download/index-latest/manifest.json".to_string()
+        } else {
+            given
+        }
+    };
+    with_inner(|i| {
+        let ctx = i.ctx.lock().map_err(|_| AppError::other("lock"))?.clone();
+        // Manifests change weekly; a six-hour cache keeps re-checks cheap.
+        let bytes = block_on(cendekia_sources::ctx::fetch(&ctx, &url, 6 * 3600, &[]))
+            .map_err(AppError::from_src)?;
+        let text = String::from_utf8(bytes).map_err(|e| AppError::new("parse", e.to_string()))?;
+        let manifest: cendekia_index::Manifest =
+            serde_json::from_str(&text).map_err(|e| AppError::new("parse", e.to_string()))?;
+        Ok(json!({
+            "url": url,
+            "manifest": text,
+            "records": manifest.records,
+            "shards": manifest.shards.len(),
+            "generated_at": manifest.generated_at,
+        }))
     })
 }
 

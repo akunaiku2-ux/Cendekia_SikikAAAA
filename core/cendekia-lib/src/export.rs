@@ -45,7 +45,7 @@ fn dump_table(conn: &Connection, table: &str) -> Vec<serde_json::Value> {
     let n = cols.len();
     let mapping = stmt.query_map([], |r| {
         let mut obj = serde_json::Map::new();
-        for i in 0..n {
+        for (i, _) in cols.iter().enumerate().take(n) {
             let v: rusqlite::types::Value = r.get(i)?;
             let json = match v {
                 rusqlite::types::Value::Null => serde_json::Value::Null,

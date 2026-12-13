@@ -1,5 +1,5 @@
 //! Ranking: Reciprocal Rank Fusion across providers + local BM25 over the candidate set
-//! + explicit features (title match, recency, log citations, OA availability,
+//! plus explicit features (title match, recency, log citations, OA availability,
 //! metadata completeness, language match). Weights are documented and adjustable.
 
 use std::collections::HashMap;

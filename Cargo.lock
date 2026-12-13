@@ -214,7 +214,6 @@ name = "cendekia-data"
 version = "1.0.0"
 dependencies = [
  "csv",
- "quick-xml",
  "serde",
  "serde_json",
  "statrs",
@@ -255,7 +254,6 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
- "thiserror 2.0.21",
  "zstd",
 ]
 
@@ -281,7 +279,6 @@ dependencies = [
  "serde_json",
  "sha2",
  "strsim",
- "thiserror 2.0.21",
  "zip",
  "zstd",
 ]

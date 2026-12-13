@@ -126,8 +126,7 @@ fn map_work(v: &serde_json::Value) -> Record {
             });
         }
     }
-    r.abstract_ =
-        json_get(v, &["abstract_inverted_index"]).and_then(|x| abstract_from_inverted_index(x));
+    r.abstract_ = json_get(v, &["abstract_inverted_index"]).and_then(abstract_from_inverted_index);
     r.is_retracted = json_get(v, &["is_retracted"]).and_then(|x| x.as_bool());
     if r.is_retracted == Some(true) {
         r.retraction_info =
@@ -267,7 +266,7 @@ pub async fn cited_by(ctx: &Ctx, work_id: &str, limit: u32) -> Result<Vec<WorkRe
     let openalex_id = work_id.rsplit('/').next().unwrap_or(work_id);
     let mut out = Vec::new();
     let per = 100u32.min(limit);
-    for page in 1..=((limit as u32).div_ceil(per.max(1)).min(2)) {
+    for page in 1..=((limit).div_ceil(per.max(1)).min(2)) {
         let url = format!(
             "{BASE}/works?filter=cites:{openalex_id}&per-page={per}&page={page}{}",
             mailto_param(ctx)

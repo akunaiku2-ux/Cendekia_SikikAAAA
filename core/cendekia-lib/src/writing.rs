@@ -330,7 +330,7 @@ mod tests {
         let c = conn();
         let sid = save_search(&c, "Kemiskinan", "kemiskinan aceh", "{}").unwrap();
         set_alert(&c, sid, true, 6).unwrap();
-        assert_eq!(saved_searches(&c)[0].3, true);
+        assert!(saved_searches(&c)[0].3);
         assert!(mark_seen(&c, sid, "r1").unwrap());
         assert!(!mark_seen(&c, sid, "r1").unwrap());
     }

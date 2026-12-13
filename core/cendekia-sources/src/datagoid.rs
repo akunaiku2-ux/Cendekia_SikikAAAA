@@ -58,8 +58,7 @@ fn map_dataset(pkg: &Value) -> Record {
                 r.oa_locations.push(OaLocation {
                     url: url.to_string(),
                     version: None,
-                    license: json_str(rs, &["license"])
-                        .map(|s| crate::license::license_id_from_url(s)),
+                    license: json_str(rs, &["license"]).map(crate::license::license_id_from_url),
                     host: Some(if fmt.is_empty() {
                         "ckan".to_string()
                     } else {
