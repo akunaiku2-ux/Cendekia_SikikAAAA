@@ -6,6 +6,10 @@ name: OAI endpoint probe
 # write permissions or on the (occasionally unavailable) Actions log endpoint.
 
 on:
+  push:
+    paths:
+      - "tools/harvest/probe.py"
+      - ".github/workflows/probe.yml"
   workflow_dispatch:
 
 permissions:
