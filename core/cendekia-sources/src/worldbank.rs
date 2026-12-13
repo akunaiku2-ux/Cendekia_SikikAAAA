@@ -148,6 +148,7 @@ impl Provider for WorldBank {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::Value;
 
     #[test]
     fn series_sorts_points() {
