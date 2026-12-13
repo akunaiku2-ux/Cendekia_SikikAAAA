@@ -3260,6 +3260,30 @@ fn op_index_download(args: &Value) -> Res<Value> {
             cendekia_index::atomic_replace(&target, &bytes)
                 .map_err(|e| AppError::new("other", e))?;
         }
+        // Shards from an older manifest (a province that split differently, or a shard
+        // that no longer exists) would otherwise stay on disk and keep answering
+        // searches forever, mixing two indexes. Drop anything the new manifest omits.
+        let keep: std::collections::HashSet<String> = manifest
+            .shards
+            .iter()
+            .map(|s| format!("{}.db", s.name))
+            .collect();
+        if let Ok(entries) = std::fs::read_dir(&dir) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if path.extension().and_then(|x| x.to_str()) != Some("db") {
+                    continue;
+                }
+                let name = path
+                    .file_name()
+                    .and_then(|x| x.to_str())
+                    .unwrap_or_default()
+                    .to_string();
+                if !keep.contains(&name) {
+                    let _ = std::fs::remove_file(&path);
+                }
+            }
+        }
         let manifest_out = cendekia_index::Manifest {
             version: manifest.version,
             generated_at: manifest.generated_at.clone(),

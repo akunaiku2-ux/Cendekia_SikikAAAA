@@ -477,12 +477,15 @@ private fun IndexTab(nav: NavController) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedButton(onClick = {
                 scope.launch {
+                    error = null
                     // The manifest ships with the index-latest release; fetch it through
                     // the native stack so the app's UA, cache and rate limits apply.
                     Repository.indexManifest().onFailure { error = it.message }
                         .onSuccess { m ->
                             Repository.indexDownload(m.optString("manifest"))
-                                .onSuccess { info = it }
+                                // index_download answers {"shards": n}; the record count
+                                // and per-shard detail come from index_info afterwards.
+                                .onSuccess { Repository.indexInfo().onSuccess { info = it } }
                                 .onFailure { error = it.message }
                         }
                 }
