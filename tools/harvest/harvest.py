@@ -27,13 +27,16 @@ NS = {
     "oai_dc": "http://www.openarchives.org/OAI/2.0/oai_dc/",
 }
 
-# Public OAI-PMH endpoints (student theses & scholarly works). Add campus repos here.
+# Public OAI-PMH endpoints that answered `verb=Identify` *from CI* and returned real
+# oai_dc records (see tools/harvest/probe.py). The campus repositories that were
+# listed here before -- uinsu, unimal, unsyiah, garuda -- are unreachable from GitHub
+# runners (404 / expired certificate / NXDOMAIN), so they live in
+# data/oai_repositories.json instead, where a failure costs nothing.
 DEFAULT_ENDPOINTS = [
+    # DOAJ indexes the large Indonesian open-access journal base (258 records/page).
+    ("doaj", "https://doaj.org/oai"),
+    # Neliti is Indonesian-first (146 records/page).
     ("neliti", "https://www.neliti.com/oai"),
-    ("garuda-portal", "https://garuda.kemdikbud.go.id/oai"),
-    ("uinsu", "https://repository.uinsu.ac.id/oai2.php"),
-    ("unimal", "https://repository.unimal.ac.id/oai2.php"),
-    ("unsyiah", "https://repository.unsyiah.ac.id/oai2.php"),
 ]
 
 PROVINCE_HINTS = {
