@@ -140,7 +140,7 @@ pub fn parse_front_matter(xml: &str) -> FrontMatter {
     }
     for corresp in doc.descendants().filter(|n| n.has_tag_name("corresp")) {
         if let Some(email) = corresp.subtree(&doc).find(|n| n.has_tag_name("email")) {
-            fm.corresp_email = email.text.clone();
+            fm.corresp_email = email.text.map(|s| s.to_string());
             break;
         }
     }

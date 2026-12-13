@@ -18,7 +18,7 @@ fn parse_atom(xml: &str) -> Result<Vec<Record>> {
     for it in feed.items {
         let mut r = Record::new("arxiv", Kind::Article, it.title.clone());
         let id_url = if it.guid.is_empty() { it.link.clone() } else { it.guid.clone() };
-        let arxiv_id = id_url.rsplit("/abs/").next_back().unwrap_or(&id_url).to_string();
+        let arxiv_id = id_url.split("/abs/").last().unwrap_or(&id_url).to_string();
         r.provenance[0].external_id = arxiv_id.clone();
         r.source_ids.push(("arxiv".into(), arxiv_id.clone()));
         r.urls.push(id_url.clone());

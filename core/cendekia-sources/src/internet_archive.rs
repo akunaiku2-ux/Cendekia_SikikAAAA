@@ -117,7 +117,7 @@ impl Provider for InternetArchive {
                 if ident.is_empty() {
                     return Ok(None);
                 }
-                let mut r = Record::new("internet_archive", Kind::Book, ident);
+                let mut r = Record::new("internet_archive", Kind::Book, ident.clone());
                 r.source_ids.push(("internet_archive".into(), ident.clone()));
                 let (url, free) = access_for(ctx, &ident).await?;
                 r.urls.push(url);

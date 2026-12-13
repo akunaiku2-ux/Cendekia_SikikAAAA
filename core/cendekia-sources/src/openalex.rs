@@ -118,7 +118,7 @@ fn map_work(v: &serde_json::Value) -> Record {
                 .map(|a| {
                     a.iter()
                         .filter_map(|t| t.get("display_name").and_then(|s| s.as_str()).map(|s| s.to_string()))
-                        .collect()
+                        .collect::<Vec<String>>()
                 })
                 .unwrap_or_default(),
         )

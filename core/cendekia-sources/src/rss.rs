@@ -31,7 +31,7 @@ pub fn parse_feed(xml: &[u8]) -> Result<Feed> {
     let mut feed = Feed::default();
     let mut cur: Option<FeedItem> = None;
     let mut field: Vec<u8> = Vec::new();
-    let mut scope: Vec<u8> = Vec::new();
+    let mut scope: Vec<Vec<u8>> = Vec::new();
     let mut buf = Vec::new();
     let mut in_item = false;
     loop {
