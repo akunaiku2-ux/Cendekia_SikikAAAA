@@ -13,6 +13,7 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   RUST_BACKTRACE: 1
+  CENDEKIA_BUILD_LOG: ${{ runner.temp }}/build.log
 
 jobs:
   rust:
@@ -37,6 +38,23 @@ jobs:
         run: python3 tools/ci/annotate.py -- cargo clippy --workspace --all-targets -- -D warnings
       - name: Tests
         run: python3 tools/ci/annotate.py -- cargo test --workspace --no-fail-fast
+      - name: Publish failure log as a commit comment
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          LOG="${CENDEKIA_BUILD_LOG:-}"
+          [ -f "$LOG" ] || exit 0
+          {
+            echo "### CI failure log (tail)"
+            echo '```'
+            tail -c 55000 "$LOG"
+            echo '```'
+          } > "$RUNNER_TEMP/comment.md"
+          jq -n --rawfile body "$RUNNER_TEMP/comment.md" '{body: $body}' > "$RUNNER_TEMP/comment.json"
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/comments" \
+            --input "$RUNNER_TEMP/comment.json" >/dev/null && echo "comment posted"
 
   pdfium:
     name: PDFium (arm64)

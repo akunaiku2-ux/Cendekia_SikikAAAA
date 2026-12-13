@@ -11,6 +11,7 @@ Usage: python3 tools/ci/annotate.py -- <command ...>
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
@@ -53,6 +54,13 @@ def main() -> int:
     out = ANSI.sub("", (proc.stdout or "") + (proc.stderr or ""))
     sys.stdout.write(out)
     sys.stdout.flush()
+    # Persist the raw output so a follow-up step can publish it where the
+    # development sandbox can read it (raw Actions logs are unreachable there).
+    log_path = os.environ.get("CENDEKIA_BUILD_LOG", "")
+    if log_path:
+        with open(log_path, "a", encoding="utf-8") as fh:
+            fh.write(f"\n===== ${' '.join(argv)} (exit {proc.returncode}) =====\n")
+            fh.write(out[-120_000:])
     if proc.returncode == 0:
         return 0
 
