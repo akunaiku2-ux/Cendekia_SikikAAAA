@@ -107,9 +107,8 @@ def main() -> int:
             continue
 
     if count == 0:
-        head = "\n".join(lines[:60])
-        tail = head + "\n...\n" + "\n".join(lines[-20:])
-        emit("error", f"`{' '.join(argv)}` failed (exit {proc.returncode}); no parseable diagnostics. Tail:\n{tail}", title="command failed")
+        head = "\n".join(lines[:50])
+        emit("error", f"`{' '.join(argv)}` failed (exit {proc.returncode}); no parseable diagnostics. First 50 lines:\n{head}", title="command failed")
     else:
         # GitHub drops many annotations silently; also post one compact digest so
         # every diagnostic reaches the developer even in this blocked-log sandbox.
