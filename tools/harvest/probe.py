@@ -20,7 +20,7 @@ import urllib.request
 CANDIDATES = [
     ("doaj-articles", "https://doaj.org/oai"),
     ("datacite", "https://oai.datacite.org/oai"),
-    ("openaire", "https://api.openaire.eu/oai"),
+    ("openaire-alt", "https://services.openaire.eu/oai"),
     ("neliti", "https://www.neliti.com/oai"),
     ("garuda", "https://garuda.kemdikbud.go.id/oai"),
     ("uinsu", "https://repository.uinsu.ac.id/oai2.php"),
@@ -81,6 +81,30 @@ def main() -> int:
     if args.json:
         with open(args.json, "w", encoding="utf-8") as fh:
             json.dump(rows, fh, indent=2)
+
+    # Identify proves the endpoint is alive; it says nothing about whether metadata is
+    # actually retrievable. Ask for one page of records from the survivors.
+    lines.append("")
+    lines.append("record sample (ListRecords, oai_dc):")
+    for name, url in CANDIDATES:
+        if not any(r["name"] == name and r["status"].startswith("OK") for r in rows):
+            continue
+        sep = "&" if "?" in url else "?"
+        target = f"{url}{sep}verb=ListRecords&metadataPrefix=oai_dc"
+        try:
+            req = urllib.request.Request(
+                target, headers={"User-Agent": "Cendekia-harvest-probe/1.0"}
+            )
+            with urllib.request.urlopen(req, timeout=45) as resp:
+                body = resp.read(400_000).decode("utf-8", "replace")
+            n = body.count("<record>") + body.count("<record ")
+            has_dc = "oai_dc" in body
+            detail = f"records={n} dc={has_dc}"
+        except Exception as exc:  # noqa: BLE001
+            detail = f"ERR {type(exc).__name__}: {str(exc)[:80]}"
+        line = f"{name:14} {detail}"
+        lines.append(line)
+        print(line, flush=True)
 
     working = [r for r in rows if r["status"].startswith("OK")]
     print(f"\n{len(working)}/{len(rows)} endpoints answered Identify", flush=True)
