@@ -115,3 +115,11 @@ pub const ORDER: &[&str] = &[
     "jdih",
     "katadata",
 ];
+
+#[cfg(test)]
+mod compile_probe {
+    #[test]
+    fn probe() {
+        assert_eq!(2 + 2, 4);
+    }
+}
