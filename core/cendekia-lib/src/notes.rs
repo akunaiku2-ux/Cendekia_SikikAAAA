@@ -181,7 +181,7 @@ mod tests {
         let c = conn();
         let id = create(&c, "Kemiskinan", "Analisis pesisir Aceh", None).unwrap();
         assert_eq!(search(&c, "pesisir", 3)[0].0, id);
-        update(&c, id, "Kemiskinan", "Analisis pesisir dan pedesaan", None).unwrap();
+        update(&c, id, "Kemiskinan", "Analisis pesisir dan pedesaan").unwrap();
         assert_eq!(search(&c, "pedesaan", 3)[0].0, id);
     }
 
