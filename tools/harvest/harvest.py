@@ -55,14 +55,46 @@ PROVINCE_HINTS = {
     "banjarmasin": "Kalimantan Selatan", "samarinda": "Kalimantan Timur",
     "makassar": "Sulawesi Selatan", "manado": "Sulawesi Utara", "palu": "Sulawesi Tengah",
     "kendari": "Sulawesi Tenggara", "ambon": "Maluku", "jayapura": "Papua",
+    # Campus names matter more than city names in repository metadata: a record says
+    # "Universitas Syiah Kuala", almost never "Banda Aceh".
+    "syiah kuala": "Aceh", "unsyiah": "Aceh", "ar-raniry": "Aceh", "arraniry": "Aceh",
+    "malikussaleh": "Aceh", "unimal": "Aceh", "samudra": "Aceh",
+    "universitas sumatera utara": "Sumatera Utara", "usu ": "Sumatera Utara",
+    "negeri medan": "Sumatera Utara", "nommensen": "Sumatera Utara",
+    "andalas": "Sumatera Barat", "unand": "Sumatera Barat", "padang": "Sumatera Barat",
+    "negeri padang": "Sumatera Barat", "bengkulu": "Bengkulu",
+    "lampung": "Lampung", "sriwijaya": "Sumatera Selatan", "palembang": "Sumatera Selatan",
+    "jambi": "Jambi", "riau": "Riau", "islam negeri sultan syarif": "Riau",
+    "indonesia": "DKI Jakarta", "universitas indonesia": "DKI Jakarta",
+    "uin jakarta": "DKI Jakarta", "pajajaran": "Jawa Barat", "padjadjaran": "Jawa Barat",
+    "itb": "Jawa Barat", "bandung": "Jawa Barat", "bogor": "Jawa Barat",
+    "diponegoro": "Jawa Tengah", "undip": "Jawa Tengah", "negeri semarang": "Jawa Tengah",
+    "sebelas maret": "Jawa Tengah", "uns ": "Jawa Tengah", "gadjah mada": "DI Yogyakarta",
+    "ugm": "DI Yogyakarta", "yogyakarta": "DI Yogyakarta", "sunankalijaga": "DI Yogyakarta",
+    "islam negeri sunan kalijaga": "DI Yogyakarta", "airlangga": "Jawa Timur",
+    "unair": "Jawa Timur", "brawijaya": "Jawa Timur", "its ": "Jawa Timur",
+    "negeri malang": "Jawa Timur", "jember": "Jawa Timur", "surabaya": "Jawa Timur",
+    "udayana": "Bali", "unud": "Bali", "bali": "Bali",
+    "mataram": "Nusa Tenggara Barat", "ntb": "Nusa Tenggara Barat",
+    "nusa cendana": "Nusa Tenggara Timur", "undana": "Nusa Tenggara Timur",
+    "tanjungpura": "Kalimantan Barat", "untan": "Kalimantan Barat",
+    "lambung mangkurat": "Kalimantan Selatan", "ulm": "Kalimantan Selatan",
+    "mulawarman": "Kalimantan Timur", "unmul": "Kalimantan Timur",
+    "palangkaraya": "Kalimantan Tengah", "hasanuddin": "Sulawesi Selatan",
+    "unhas": "Sulawesi Selatan", "makassar": "Sulawesi Selatan",
+    "sam ratulangi": "Sulawesi Utara", "unsrat": "Sulawesi Utara",
+    "tadulako": "Sulawesi Tengah", "haluoleo": "Sulawesi Tenggara",
+    "pattimura": "Maluku", "khairun": "Maluku Utara", "cenderawasih": "Papua",
+    "papua": "Papua", "musamus": "Papua",
 }
 
 
 def guess_province(text: str) -> str:
     low = (text or "").lower()
-    for needle, province in PROVINCE_HINTS.items():
+    # Longest needle first: "universitas indonesia" must win over the bare "indonesia".
+    for needle in sorted(PROVINCE_HINTS, key=len, reverse=True):
         if needle in low:
-            return province
+            return PROVINCE_HINTS[needle]
     return ""
 
 
@@ -71,15 +103,39 @@ def text_of(node, path: str) -> str:
     return (found.text or "").strip() if found is not None and found.text else ""
 
 
+# Repositories disagree on how deeply they nest oai_dc (and a few emit the Dublin Core
+# elements unqualified), so match on the *local* name anywhere in the record instead of
+# pinning an exact path. That is what silently produced zero usable records from DOAJ.
+def _local(el) -> str:
+    tag = el.tag if isinstance(el.tag, str) else ""
+    return tag.rsplit("}", 1)[-1]
+
+
+def _values(record, name: str) -> list[str]:
+    """All non-empty values of a Dublin Core element, matched by local name."""
+    out: list[str] = []
+    for el in record.iter():
+        if _local(el) != name:
+            continue
+        text = (el.text or "").strip()
+        if text:
+            out.append(text)
+    return out
+
+
 def first_dc(record, name: str) -> str:
+    # Prefer the canonical oai_dc path; fall back to any matching local name.
     for el in record.findall(f"oai_dc:dc/dc:{name}", NS):
         if el.text and el.text.strip():
             return el.text.strip()
-    return ""
+    vals = _values(record, name)
+    return vals[0] if vals else ""
 
 
 def all_dc(record, name: str) -> list[str]:
-    return [el.text.strip() for el in record.findall(f"oai_dc:dc/dc:{name}", NS) if el.text and el.text.strip()]
+    vals = [el.text.strip() for el in record.findall(f"oai_dc:dc/dc:{name}", NS)
+            if el.text and el.text.strip()]
+    return vals or _values(record, name)
 
 
 def record_digest(identifier: str, title: str) -> str:
@@ -92,6 +148,7 @@ def record_digest(identifier: str, title: str) -> str:
 def harvest_endpoint(name: str, endpoint: str, limit: int, delay: float):
     token = None
     yielded = 0
+    stats = {"pages": 0, "records": 0, "untitled": 0}
     while yielded < limit:
         params = {"verb": "ListRecords", "metadataPrefix": "oai_dc"}
         if token:
@@ -110,11 +167,18 @@ def harvest_endpoint(name: str, endpoint: str, limit: int, delay: float):
         except ET.ParseError as exc:
             print(f"[{name}] bad XML: {exc}", file=sys.stderr)
             return
-        for record in root.findall(".//oai:record", NS):
+        records = root.findall(".//oai:record", NS)
+        if not records:
+            # Namespace prefix drift is the other silent-zero failure mode.
+            records = [el for el in root.iter() if _local(el) == "record"]
+        stats["pages"] += 1
+        stats["records"] += len(records)
+        for record in records:
             if yielded >= limit:
                 break
             title = first_dc(record, "title")
             if not title:
+                stats["untitled"] += 1
                 continue
             identifier = first_dc(record, "identifier")
             subjects = "; ".join(all_dc(record, "subject")[:5])
@@ -152,8 +216,15 @@ def harvest_endpoint(name: str, endpoint: str, limit: int, delay: float):
             }
             yielded += 1
         token_el = root.find(".//oai:resumptionToken", NS)
-        token = token_el.text if token_el is not None else None
+        if token_el is None:
+            token_el = next((el for el in root.iter() if _local(el) == "resumptionToken"), None)
+        token = (token_el.text or "").strip() if token_el is not None else ""
         if not token:
+            print(
+                f"[{name}] pages={stats['pages']} records={stats['records']} "
+                f"untitled={stats['untitled']} kept={yielded}",
+                file=sys.stderr,
+            )
             return
         time.sleep(delay)
 
@@ -230,12 +301,19 @@ def main() -> int:
             endpoints.append((n, u))
 
     total = 0
+    seen: set[str] = set()
     with open(args.out, "w", encoding="utf-8") as out:
         for name, url in endpoints:
+            kept = 0
             for row in harvest_endpoint(name, url, args.limit, args.delay):
+                # DOAJ, Neliti and the campus repositories overlap; one row per work.
+                if row["record_id"] in seen:
+                    continue
+                seen.add(row["record_id"])
                 out.write(json.dumps(row, ensure_ascii=False) + "\n")
                 total += 1
-            print(f"[{name}] total so far: {total}", file=sys.stderr)
+                kept += 1
+            print(f"[{name}] {kept} new, {total} total", file=sys.stderr)
     print(f"wrote {total} records to {args.out}")
     return 0
 
