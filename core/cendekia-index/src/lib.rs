@@ -141,7 +141,11 @@ pub fn search(
                 record_id: r.get(0)?,
                 title: r.get(1)?,
                 authors: r.get(2)?,
-                year: r.get::<_, Option<i64>>(3)?.map(|y| y as i32),
+                year: match r.get::<_, rusqlite::types::Value>(3)? {
+                    rusqlite::types::Value::Integer(y) => Some(y as i32),
+                    rusqlite::types::Value::Text(s) => s.trim().parse().ok(),
+                    _ => None,
+                },
                 repository: r.get(4)?,
                 province: r.get(5)?,
                 kind: r.get(6)?,
@@ -240,6 +244,9 @@ pub enum GapDimension {
 /// Writer for tools/harvest: build a shard from normalised records.
 pub fn write_shard(path: &Path, rows: &[ShardRecord]) -> Result<(), String> {
     let conn = Connection::open(path).map_err(|e| e.to_string())?;
+    // Distributed shards are single files opened read-only by the app; WAL would
+    // keep committed rows invisible to those readers until a checkpoint.
+    let _ = conn.pragma_update(None, "journal_mode", "DELETE");
     conn.execute_batch(SHARD_SCHEMA)
         .map_err(|e| e.to_string())?;
     let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;

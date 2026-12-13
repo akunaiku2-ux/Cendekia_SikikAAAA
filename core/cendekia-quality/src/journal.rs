@@ -116,7 +116,7 @@ mod tests {
 
     #[test]
     fn invalid_issn_flagged() {
-        let r = analyze("1234-5679", true, false, false, None, None);
+        let r = analyze("1234-5678", true, false, false, None, None);
         assert_eq!(r.issn_valid, Some(false));
     }
 }

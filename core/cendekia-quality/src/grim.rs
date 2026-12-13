@@ -110,8 +110,10 @@ mod tests {
     fn possible_mean_for_integers() {
         // mean 3.25 with N=40 -> 130 exactly
         assert!(check_mean(3.25, 40, 2).possible);
-        // mean 3.23 * 40 = 129.2 -> impossible at 2 decimals
-        let item = check_mean(3.23, 40, 2);
+        // 3.23 * 40 = 129.2 is still on the grid (129/40 = 3.225 rounds to 3.23)
+        assert!(check_mean(3.23, 40, 2).possible);
+        // 3.22 * 3 = 9.66: no integer sum over 3 items rounds to 3.22
+        let item = check_mean(3.22, 3, 2);
         assert!(!item.possible);
         assert!(!item.nearest_valid.is_empty());
     }
@@ -124,7 +126,7 @@ mod tests {
 
     #[test]
     fn scans_text() {
-        let r = check_text("Scores were high (M = 3.23, N = 40) in the treatment group.");
+        let r = check_text("Scores were high (M = 3.22, N = 3) in the treatment group.");
         assert_eq!(r.inconsistent, 1);
     }
 }

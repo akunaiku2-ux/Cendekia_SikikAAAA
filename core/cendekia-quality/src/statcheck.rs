@@ -3,7 +3,6 @@
 //! for decision errors. Output is an indication for manual review, not a verdict.
 
 use serde::{Deserialize, Serialize};
-use statrs::distribution::{ContinuousCDF, StudentsT};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum StatKind {
@@ -37,10 +36,10 @@ pub struct StatcheckReport {
 }
 
 fn t_p(t: f64, df: f64) -> f64 {
-    let dist = StudentsT::new(0.0, 1.0, df.max(1.0))
-        .unwrap_or_else(|_| StudentsT::new(0.0, 1.0, 1.0).unwrap());
-    let tail = 1.0 - dist.cdf(t.abs());
-    (2.0 * tail).clamp(0.0, 1.0)
+    // Two-tailed p for Student's t: I_{df/(df+t^2)}(df/2, 1/2).
+    let df = df.max(1.0);
+    let t2 = t * t;
+    betainc_regularized(df / 2.0, 0.5, df / (df + t2)).clamp(0.0, 1.0)
 }
 
 fn f_p(f: f64, df1: f64, df2: f64) -> f64 {
@@ -211,6 +210,12 @@ fn parse_p(s: &str) -> (Option<f64>, char) {
     (num.parse().ok(), relation)
 }
 
+/// True when the character before `i` is a letter (so "Result t(20)…" still matches,
+/// but a stray "p(" inside prose is not mistaken for a statistic).
+fn is_word_prefix(chars: &[char], i: usize) -> bool {
+    i > 0 && chars[i - 1].is_alphabetic()
+}
+
 fn number(s: &str) -> Option<f64> {
     let cleaned: String = s.trim().trim_end_matches(['.', ',']).to_string();
     cleaned.parse().ok()
@@ -226,9 +231,13 @@ pub fn check(text: &str) -> StatcheckReport {
         let start = i;
         let c = chars[i];
         let kind_opt = match c {
-            't' if i + 1 < chars.len() && chars[i + 1] == '(' => Some("t"),
+            't' if i + 1 < chars.len() && chars[i + 1] == '(' && !is_word_prefix(&chars, i) => {
+                Some("t")
+            }
             'F' if i + 1 < chars.len() && chars[i + 1] == '(' => Some("F"),
-            'r' if i + 1 < chars.len() && chars[i + 1] == '(' => Some("r"),
+            'r' if i + 1 < chars.len() && chars[i + 1] == '(' && !is_word_prefix(&chars, i) => {
+                Some("r")
+            }
             'χ' | 'x' | 'X' => Some("chi2"),
             'z' => Some("z"),
             _ => None,
@@ -279,7 +288,13 @@ fn parse_one(kind: &str, raw: &str) -> Option<Finding> {
     // statistic value after "= "
     let after = &raw[open + close_rel + 1..];
     let eq = after.find('=')?;
-    let stat_part = after[eq + 1..].split_whitespace().next()?;
+    // Keep a sign, drop trailing punctuation, and stop before any following "p".
+    let stat_part = after[eq + 1..]
+        .trim()
+        .trim_start_matches(['=', ' '])
+        .split_whitespace()
+        .next()?
+        .trim_end_matches([',', ';']);
     let stat = number(stat_part)?;
     // p segment
     let p_idx = raw.rfind('p')?;

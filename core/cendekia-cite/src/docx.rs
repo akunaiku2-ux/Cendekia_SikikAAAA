@@ -35,6 +35,15 @@ pub fn read_document_xml(bytes: &[u8]) -> Result<String> {
     doc.ok_or_else(|| Error::Parse("docx: word/document.xml tidak ditemukan".into()))
 }
 
+/// Strip any namespace prefix from an XML element name (`w:p` → `p`, `w:pStyle` → `pStyle`).
+fn local_name(raw: &[u8]) -> String {
+    let full = String::from_utf8_lossy(raw).to_string();
+    match full.rsplit_once(':') {
+        Some((_, local)) => local.to_string(),
+        None => full,
+    }
+}
+
 /// Extract paragraphs (with heading style names) in document order.
 pub fn paragraphs(xml: &str) -> Vec<DocParagraph> {
     let mut out = Vec::new();
@@ -49,14 +58,14 @@ pub fn paragraphs(xml: &str) -> Vec<DocParagraph> {
     loop {
         match reader.read_event_into(&mut buf) {
             Ok(quick_xml::events::Event::Start(e)) => {
-                let local = String::from_utf8_lossy(e.name().as_ref()).to_string();
+                let local = local_name(e.name().as_ref());
                 match local.as_str() {
-                    "w:p" => {
+                    "p" => {
                         in_para = true;
                         cur_text.clear();
                         cur_style.clear();
                     }
-                    "w:pStyle" => {
+                    "pStyle" => {
                         in_style = true;
                         for a in e.attributes().flatten() {
                             if a.key.as_ref() == b"w:val" {
@@ -64,8 +73,8 @@ pub fn paragraphs(xml: &str) -> Vec<DocParagraph> {
                             }
                         }
                     }
-                    "w:t" => in_text = true,
-                    "w:tab" => cur_text.push('\t'),
+                    "t" => in_text = true,
+                    "tab" => cur_text.push('\t'),
                     _ => {}
                 }
             }
@@ -75,9 +84,9 @@ pub fn paragraphs(xml: &str) -> Vec<DocParagraph> {
                 }
             }
             Ok(quick_xml::events::Event::End(e)) => {
-                let local = String::from_utf8_lossy(e.name().as_ref()).to_string();
+                let local = local_name(e.name().as_ref());
                 match local.as_str() {
-                    "w:p" => {
+                    "p" => {
                         if in_para {
                             out.push(DocParagraph {
                                 text: cur_text.trim().to_string(),
@@ -86,8 +95,8 @@ pub fn paragraphs(xml: &str) -> Vec<DocParagraph> {
                             in_para = false;
                         }
                     }
-                    "w:pStyle" => in_style = false,
-                    "w:t" => in_text = false,
+                    "pStyle" => in_style = false,
+                    "t" => in_text = false,
                     _ => {}
                 }
             }

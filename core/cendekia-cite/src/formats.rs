@@ -30,7 +30,18 @@ pub fn to_bibtex(records: &[Record], key_prefix: &str) -> String {
             let authors = r
                 .authors
                 .iter()
-                .map(|a| a.name.replace(' ', " and "))
+                .map(|a| {
+                    let mut parts: Vec<&str> = a.name.split_whitespace().collect();
+                    match parts.len() {
+                        0 => String::new(),
+                        1 => parts.join(" "),
+                        _ => {
+                            let family = parts.pop().unwrap_or_default();
+                            format!("{family}, {}", parts.join(" "))
+                        }
+                    }
+                })
+                .filter(|n| !n.is_empty())
                 .collect::<Vec<_>>()
                 .join(" and ");
             out.push_str(&format!("  author = {{{}}},\n", bibtex_escape(&authors)));
@@ -62,7 +73,13 @@ pub fn to_ris(records: &[Record]) -> String {
         });
         out.push_str(&format!("TI  - {}\n", r.title));
         for a in &r.authors {
-            out.push_str(&format!("AU  - {}\n", a.name));
+            let mut parts: Vec<&str> = a.name.split_whitespace().collect();
+            if parts.len() > 1 {
+                let family = parts.pop().unwrap_or_default();
+                out.push_str(&format!("AU  - {family}, {}\n", parts.join(" ")));
+            } else {
+                out.push_str(&format!("AU  - {}\n", a.name));
+            }
         }
         if let Some(y) = r.year {
             out.push_str(&format!("PY  - {y}\n"));
@@ -138,6 +155,8 @@ pub fn to_csv(records: &[Record]) -> String {
 // ── Import ────────────────────────────────────────────────────────────────────
 
 fn parse_bibtex_fields(body: &str) -> Vec<(String, String)> {
+    // `body` is everything after the entry key, e.g. "title = {X}, year = {2020}".
+    // Values may themselves be braced ("A {DNA} Study"), so only depth-0 commas split.
     let mut fields = Vec::new();
     let mut depth = 0i32;
     let mut cur = String::new();
@@ -146,17 +165,13 @@ fn parse_bibtex_fields(body: &str) -> Vec<(String, String)> {
         match c {
             '{' => {
                 depth += 1;
-                if depth > 1 {
-                    cur.push(c);
-                }
+                cur.push(c);
             }
             '}' => {
-                if depth > 1 {
-                    cur.push(c);
-                }
                 depth -= 1;
+                cur.push(c);
             }
-            ',' if depth == 1 => {
+            ',' if depth <= 0 => {
                 parts.push(cur.clone());
                 cur.clear();
             }
