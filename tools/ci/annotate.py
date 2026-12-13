@@ -16,7 +16,7 @@ import subprocess
 import sys
 
 MAX_ANNOTATIONS = 60
-MAX_MSG = 6000
+MAX_MSG = 1400
 
 
 ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
@@ -110,10 +110,18 @@ def main() -> int:
         head = "\n".join(lines[:50])
         emit("error", f"`{' '.join(argv)}` failed (exit {proc.returncode}); no parseable diagnostics. First 50 lines:\n{head}", title="command failed")
     else:
-        # GitHub drops many annotations silently; also post one compact digest so
-        # every diagnostic reaches the developer even in this blocked-log sandbox.
-        digest = "\n".join(collected[:40])
-        emit("error", f"`{' '.join(argv)}` failed (exit {proc.returncode}); {count} diagnostic(s):\n{digest}", title="diagnostics digest")
+        # GitHub silently drops very large annotations, so post small numbered chunks.
+        chunks: list[str] = []
+        cur = ""
+        for line in collected:
+            if len(cur) + len(line) + 1 > 1200:
+                chunks.append(cur)
+                cur = ""
+            cur += line + "\n"
+        if cur:
+            chunks.append(cur)
+        for i, chunk in enumerate(chunks[:20]):
+            emit("error", f"[{i + 1}/{len(chunks)}] `{' '.join(argv)}`:\n{chunk}", title=f"diagnostics {i + 1}")
     return proc.returncode
 
 
