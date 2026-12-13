@@ -76,25 +76,20 @@ pub fn email_template(
     }
 }
 
-/// Characters left readable inside a proxied URL: unreserved plus URL punctuation that
-/// EZproxy accepts directly (`:`, `/`, `.`). Everything else is percent-encoded.
-const PROXY_SAFE: &percent_encoding::AsciiSet = &percent_encoding::NON_ALPHANUMERIC
-    .remove(b':')
-    .remove(b'/')
-    .remove(b'.');
-
 /// Apply an institutional EZproxy-style prefix (F10b).
+///
+/// Two shapes exist in the wild and both are supported:
+/// * a template with a `{url}` slot, where the target is percent-encoded in full;
+/// * a bare prefix, where the target is appended as-is (EZproxy's own convention).
 pub fn proxy_url(template: &str, target: &str) -> String {
     if template.contains("{url}") {
         template.replace(
             "{url}",
-            &percent_encoding::utf8_percent_encode(target, PROXY_SAFE).to_string(),
+            &percent_encoding::utf8_percent_encode(target, percent_encoding::NON_ALPHANUMERIC)
+                .to_string(),
         )
     } else {
-        format!(
-            "{template}{}",
-            percent_encoding::utf8_percent_encode(target, PROXY_SAFE).to_string()
-        )
+        format!("{template}{target}")
     }
 }
 
