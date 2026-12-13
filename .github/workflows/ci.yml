@@ -62,10 +62,10 @@ jobs:
             grep -E "^(warning|error)" "$RUNNER_TEMP/clippy-style.log" | sort | uniq -c | sort -rn | head -80; } \
             | tee -a "$RUNNER_TEMP/build.log"
           echo "style diagnostics: $(grep -c '^warning' "$RUNNER_TEMP/clippy-style.log")"
-      - name: "Clippy (gating: correctness + suspicious)"
-        run: CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" python3 tools/ci/annotate.py -- cargo clippy --workspace --all-targets -- -D clippy::correctness -D clippy::suspicious
+      - name: "Clippy (gating: all warnings)"
+        run: CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" python3 tools/ci/annotate.py -- cargo clippy --workspace --all-targets -- -D warnings
       - name: Tests
-        run: CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" python3 tools/ci/annotate.py -- cargo test --workspace --no-fail-fast --failure-output immediate
+        run: CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" python3 tools/ci/annotate.py -- cargo test --workspace --no-fail-fast
       - name: Publish failure log
         if: failure()
         env:

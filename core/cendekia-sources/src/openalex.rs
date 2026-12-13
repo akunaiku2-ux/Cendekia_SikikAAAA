@@ -127,7 +127,7 @@ fn map_work(v: &serde_json::Value) -> Record {
         }
     }
     r.abstract_ =
-        json_get(v, &["abstract_inverted_index"]).and_then(|x| abstract_from_inverted_index(x));
+        json_get(v, &["abstract_inverted_index"]).and_then(abstract_from_inverted_index);
     r.is_retracted = json_get(v, &["is_retracted"]).and_then(|x| x.as_bool());
     if r.is_retracted == Some(true) {
         r.retraction_info =

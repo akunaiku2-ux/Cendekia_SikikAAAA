@@ -231,7 +231,7 @@ pub async fn fetch(
                         });
                     }
                     let base = retry_after.unwrap_or(1 << retry).clamp(1, 30) * 1000;
-                    let jitter = (pseudo_jitter(url, retry) % 500);
+                    let jitter = pseudo_jitter(url, retry) % 500;
                     tokio::time::sleep(std::time::Duration::from_millis(base + jitter)).await;
                     retry += 1;
                     continue;

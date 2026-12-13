@@ -555,21 +555,20 @@ impl Provider for OaiHarvester {
             let set = set.clone();
             async move {
                 let mut out = Vec::new();
-                match harvest_search(&ctx, "oai", &repo.base_url, &text, 10, "oai_dc").await {
-                    Ok(recs) => {
-                        for mut r in recs {
-                            r.venue = Some(repo.name.clone());
-                            r.provenance[0].provider = "oai".into();
-                            r.extra_json = Some(format!(
-                                r#"{{"repo":"{}","province":"{}","university":"{}"}}"#,
-                                esc(&repo.name),
-                                esc(&repo.province),
-                                esc(&repo.university)
-                            ));
-                            out.push(r);
-                        }
+                if let Ok(recs) =
+                    harvest_search(&ctx, "oai", &repo.base_url, &text, 10, "oai_dc").await
+                {
+                    for mut r in recs {
+                        r.venue = Some(repo.name.clone());
+                        r.provenance[0].provider = "oai".into();
+                        r.extra_json = Some(format!(
+                            r#"{{"repo":"{}","province":"{}","university":"{}"}}"#,
+                            esc(&repo.name),
+                            esc(&repo.province),
+                            esc(&repo.university)
+                        ));
+                        out.push(r);
                     }
-                    Err(_) => {}
                 }
                 if let Some(s) = &set {
                     if let Ok(page) =

@@ -118,7 +118,7 @@ pub async fn search_articles(ctx: &Ctx, text: &str, lang: &str) -> Result<Vec<Re
                 lang,
                 title.replace(' ', "_")
             ));
-            r.abstract_ = json_str(s, &["snippet"]).map(|s| crate::rss::strip_html(s));
+            r.abstract_ = json_str(s, &["snippet"]).map(crate::rss::strip_html);
             r.lang = Some(lang.to_string());
             r.oa_status = OaStatus::Diamond;
             r.venue = Some("Wikipedia (pintu masuk, bukan sumber kutipan)".into());
