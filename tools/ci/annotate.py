@@ -107,7 +107,8 @@ def main() -> int:
             continue
 
     if count == 0:
-        tail = "\n".join(lines[-30:])
+        head = "\n".join(lines[:60])
+        tail = head + "\n...\n" + "\n".join(lines[-20:])
         emit("error", f"`{' '.join(argv)}` failed (exit {proc.returncode}); no parseable diagnostics. Tail:\n{tail}", title="command failed")
     else:
         # GitHub drops many annotations silently; also post one compact digest so
