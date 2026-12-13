@@ -76,12 +76,6 @@ def main() -> int:
         lines.append(line)
         print(line, flush=True)
 
-    with open(args.out, "w", encoding="utf-8") as fh:
-        fh.write("\n".join(lines) + "\n")
-    if args.json:
-        with open(args.json, "w", encoding="utf-8") as fh:
-            json.dump(rows, fh, indent=2)
-
     # Identify proves the endpoint is alive; it says nothing about whether metadata is
     # actually retrievable. Ask for one page of records from the survivors.
     lines.append("")
@@ -107,7 +101,17 @@ def main() -> int:
         print(line, flush=True)
 
     working = [r for r in rows if r["status"].startswith("OK")]
-    print(f"\n{len(working)}/{len(rows)} endpoints answered Identify", flush=True)
+    summary = f"{len(working)}/{len(rows)} endpoints answered Identify"
+    lines.append("")
+    lines.append(summary)
+
+    # Write once, at the end, so the comment carries the record sample too.
+    with open(args.out, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+    if args.json:
+        with open(args.json, "w", encoding="utf-8") as fh:
+            json.dump(rows, fh, indent=2)
+    print(f"\n{summary}", flush=True)
     return 0
 
 
