@@ -12,4 +12,3 @@ serde.workspace = true
 serde_json.workspace = true
 statrs.workspace = true
 strsim.workspace = true
-thiserror.workspace = true

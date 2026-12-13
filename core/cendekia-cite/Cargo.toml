@@ -13,5 +13,4 @@ serde_json.workspace = true
 zip.workspace = true
 quick-xml.workspace = true
 sha2.workspace = true
-thiserror.workspace = true
 strsim.workspace = true

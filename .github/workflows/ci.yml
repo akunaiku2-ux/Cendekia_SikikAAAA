@@ -24,6 +24,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
@@ -32,11 +34,22 @@ jobs:
         run: CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" python3 tools/ci/annotate.py -- cargo build --workspace --all-targets
       - name: Format
         run: |
-          cargo fmt --all -- --check || {
-            echo "::error title=rustfmt::cargo fmt --check failed; run 'cargo fmt --all' locally."
-            cargo fmt --all -- --check 2>&1 | head -200
-            exit 1
-          }
+          cargo fmt --all
+          if [ -n "$(git status --porcelain)" ]; then
+            if [ "${{ github.event_name }}" = "push" ] && [ "${{ startsWith(github.ref, 'refs/heads/') }}" = "true" ]; then
+              git config user.name "cendekia-fmt"
+              git config user.email "ci@users.noreply.github.com"
+              git add -A
+              git commit -m "style: cargo fmt --all (CI)"
+              git push
+              echo "::notice title=rustfmt::Formatting was applied and committed automatically."
+            else
+              echo "::error title=rustfmt::Formatting differs; run cargo fmt --all."
+              git diff --stat
+              exit 1
+            fi
+          fi
+          cargo fmt --all -- --check
       - name: Clippy
         run: CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" python3 tools/ci/annotate.py -- cargo clippy --workspace --all-targets -- -D warnings
       - name: Tests
@@ -108,7 +121,7 @@ jobs:
           export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$CC_aarch64_linux_android"
           mkdir -p app/src/main/jniLibs/arm64-v8a
           CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" python3 tools/ci/annotate.py -- cargo build -p cendekia-ffi --release --target aarch64-linux-android
-          cp target/aarch64-linux-android/release/libcendekia_ffi.so app/src/main/jniLibs/arm64-v8a/libcendekia.so
+          cp target/aarch64-linux-android/release/libcendekia.so app/src/main/jniLibs/arm64-v8a/libcendekia.so
       - name: Lint
         run: CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" python3 tools/ci/annotate.py -- gradle :app:lintRelease --no-daemon --console=plain
       - name: Assemble release

@@ -50,12 +50,10 @@ zip = { version = "2", default-features = false, features = ["deflate"] }
 zstd = "0.13"
 sha2 = "0.10"
 url = "2"
-time = { version = "0.3", features = ["formatting", "parsing", "macros"] }
 thiserror = "2"
 tracing = "0.1"
 pdfium-render = "0.9"
 async-trait = "0.1"
-rand = "0.8"
 base64 = "0.22"
 flate2 = "1"
 percent-encoding = "2"

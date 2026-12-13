@@ -276,10 +276,6 @@ fn record_json(r: &Record) -> Value {
     })
 }
 
-fn record_from_json(v: &Value) -> Option<Record> {
-    serde_json::from_value(v.clone()).ok()
-}
-
 fn persist(conn: &Connection, r: &Record) {
     let _ = cendekia_lib::records::upsert(conn, r);
 }
