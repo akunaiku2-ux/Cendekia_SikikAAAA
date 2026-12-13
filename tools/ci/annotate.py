@@ -111,7 +111,7 @@ def main() -> int:
     pending: tuple[str, str] | None = None
     snippet_until = -1
     for idx, raw in enumerate(lines):
-        if idx == snippet_until and raw.strip().startswith(("|", "=", "note:", "expected", "found", "help:")) and len(collected) < MAX_ANNOTATIONS:
+        if collected and idx == snippet_until and raw.strip().startswith(("|", "=", "note:", "expected", "found", "help:")) and len(collected) < MAX_ANNOTATIONS:
             collected[-1] += " | " + raw.strip()[:160]
             snippet_until = idx + 1
             continue
@@ -169,4 +169,10 @@ def main() -> int:
 if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "publish":
     raise SystemExit(publish(sys.argv[2] if len(sys.argv) > 2 else ""))
 elif __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except SystemExit:
+        raise
+    except Exception as exc:  # never mask the build's own failure
+        print(f"::error title=annotate.py crashed::{type(exc).__name__}: {exc}")
+        raise SystemExit(1)
