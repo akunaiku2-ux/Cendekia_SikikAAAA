@@ -19,6 +19,9 @@ MAX_ANNOTATIONS = 60
 MAX_MSG = 900
 
 
+ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+
+
 def esc(text: str) -> str:
     return text.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
 
@@ -47,7 +50,7 @@ def main() -> int:
         return 2
 
     proc = subprocess.run(argv, capture_output=True, text=True, errors="replace")
-    out = (proc.stdout or "") + (proc.stderr or "")
+    out = ANSI.sub("", (proc.stdout or "") + (proc.stderr or ""))
     sys.stdout.write(out)
     sys.stdout.flush()
     if proc.returncode == 0:

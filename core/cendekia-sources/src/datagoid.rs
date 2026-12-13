@@ -42,13 +42,14 @@ fn map_dataset(pkg: &Value) -> Record {
                     continue;
                 }
                 let fmt = json_str(rs, &["format"]).unwrap_or("").to_ascii_uppercase();
+                let is_pdf = fmt.contains("PDF");
                 r.urls.push(url.to_string());
                 r.oa_locations.push(OaLocation {
                     url: url.to_string(),
                     version: None,
                     license: json_str(rs, &["license"]).map(|s| crate::license::license_id_from_url(s)),
-                    host: Some(if fmt.is_empty() { "ckan".into() } else { fmt }),
-                    is_pdf: fmt.contains("PDF"),
+                    host: Some(if fmt.is_empty() { "ckan".to_string() } else { fmt }),
+                    is_pdf,
                 });
             }
         }

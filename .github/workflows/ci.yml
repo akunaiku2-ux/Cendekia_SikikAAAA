@@ -49,7 +49,8 @@ jobs:
           URL="https://github.com/bblanchon/pdfium-binaries/releases/latest/download/pdfium-android-arm64.tgz"
           curl -sSL --retry 3 "$URL" -o pdfium.tgz
           tar xzf pdfium.tgz
-          LIB=$(find . -name "libpdfium.so" -path "*arm64*" | head -1)
+          # the archive only ships arm64 binaries, so no path filter is needed
+          LIB=$(find . -name "libpdfium.so" | head -1)
           if [ -z "$LIB" ]; then
             echo "::error title=pdfium layout::libpdfium.so not found in pdfium-android-arm64.tgz"
             find . -name "*.so" | head -20
