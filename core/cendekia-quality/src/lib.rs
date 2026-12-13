@@ -36,10 +36,8 @@ pub fn severity_from_update_kinds(kinds: &[String]) -> RetractionSeverity {
         match k.to_ascii_lowercase().as_str() {
             "retraction" => return RetractionSeverity::Retracted,
             "expression_of_concern" | "concern" => sev = RetractionSeverity::Concern,
-            "correction" | "erratum" => {
-                if sev == RetractionSeverity::None {
-                    sev = RetractionSeverity::Corrected
-                }
+            "correction" | "erratum" if sev == RetractionSeverity::None => {
+                sev = RetractionSeverity::Corrected
             }
             _ => {}
         }

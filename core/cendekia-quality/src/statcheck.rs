@@ -119,7 +119,7 @@ pub fn ln_gamma(x: f64) -> f64 {
     const G: [f64; 9] = [
         0.999_999_999_999_809_9,
         676.520_368_121_885_1,
-        -1259.139_216_722_402_8,
+        -1259.139_216_722_402.8,
         771.323_428_777_653_1,
         -176.615_029_162_140_6,
         12.507_343_278_686_905,
@@ -294,7 +294,7 @@ fn parse_one(kind: &str, raw: &str) -> Option<Finding> {
     let open = raw.find('(')?;
     let close_rel = raw[open..].find(')')?;
     let args_str = &raw[open + 1..open + close_rel];
-    let args: Vec<f64> = args_str.split(',').filter_map(|a| number(a)).collect();
+    let args: Vec<f64> = args_str.split(',').filter_map(number).collect();
     // statistic value after "= "
     let after = &raw[open + close_rel + 1..];
     let eq = after.find('=')?;

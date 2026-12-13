@@ -56,9 +56,9 @@ pub fn audit(records: &[Record]) -> DiversityReport {
     }
     let total = records.len().max(1);
     let mut by_country: Vec<(String, usize)> = by_country.into_iter().collect();
-    by_country.sort_by(|a, b| b.1.cmp(&a.1));
+    by_country.sort_by_key(|b| std::cmp::Reverse(b.1));
     let mut by_lang: Vec<(String, usize)> = by_lang.into_iter().collect();
-    by_lang.sort_by(|a, b| b.1.cmp(&a.1));
+    by_lang.sort_by_key(|b| std::cmp::Reverse(b.1));
     let mut by_decade: Vec<(i32, usize)> = by_decade.into_iter().collect();
     by_decade.sort_by_key(|(d, _)| *d);
     DiversityReport {

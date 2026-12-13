@@ -48,38 +48,38 @@ use provider::Provider;
 
 /// Registry: each provider appears exactly once. Adding a source = module + this line.
 pub fn registry() -> Vec<Arc<dyn Provider>> {
-    let mut v: Vec<Arc<dyn Provider>> = Vec::new();
-    v.push(Arc::new(openalex::OpenAlex));
-    v.push(Arc::new(crossref::Crossref));
-    v.push(Arc::new(semantic_scholar::SemanticScholar));
-    v.push(Arc::new(core_api::CoreApi));
-    v.push(Arc::new(doaj::Doaj));
-    v.push(Arc::new(europe_pmc::EuropePmc));
-    v.push(Arc::new(arxiv::Arxiv));
-    v.push(Arc::new(openreview::OpenReview));
-    v.push(Arc::new(unpaywall::Unpaywall));
-    v.push(Arc::new(open_access_button::OpenAccessButton));
-    v.push(Arc::new(openlibrary::OpenLibrary));
-    v.push(Arc::new(internet_archive::InternetArchive));
-    v.push(Arc::new(doab::Doab));
-    v.push(Arc::new(oapen::Oapen));
-    v.push(Arc::new(gutenberg::Gutenberg));
-    v.push(Arc::new(google_books::GoogleBooks));
-    v.push(Arc::new(worldbank::WorldBank));
-    v.push(Arc::new(bps::Bps));
-    v.push(Arc::new(datagoid::DataGoId));
-    v.push(Arc::new(zenodo::Zenodo));
-    v.push(Arc::new(datacite::DataCite));
-    v.push(Arc::new(dataverse::Dataverse));
-    v.push(Arc::new(osf::Osf));
-    v.push(Arc::new(oai::OaiHarvester::new()));
-    v.push(Arc::new(wikimedia::Wikipedia));
-    v.push(Arc::new(wikimedia::Wikidata));
-    v.push(Arc::new(wayback::Wayback));
-    v.push(Arc::new(orcid::Orcid));
-    v.push(Arc::new(jdih::Jdih));
-    v.push(Arc::new(katadata::Katadata));
-    v
+    vec![
+        Arc::new(openalex::OpenAlex),
+        Arc::new(crossref::Crossref),
+        Arc::new(semantic_scholar::SemanticScholar),
+        Arc::new(core_api::CoreApi),
+        Arc::new(doaj::Doaj),
+        Arc::new(europe_pmc::EuropePmc),
+        Arc::new(arxiv::Arxiv),
+        Arc::new(openreview::OpenReview),
+        Arc::new(unpaywall::Unpaywall),
+        Arc::new(open_access_button::OpenAccessButton),
+        Arc::new(openlibrary::OpenLibrary),
+        Arc::new(internet_archive::InternetArchive),
+        Arc::new(doab::Doab),
+        Arc::new(oapen::Oapen),
+        Arc::new(gutenberg::Gutenberg),
+        Arc::new(google_books::GoogleBooks),
+        Arc::new(worldbank::WorldBank),
+        Arc::new(bps::Bps),
+        Arc::new(datagoid::DataGoId),
+        Arc::new(zenodo::Zenodo),
+        Arc::new(datacite::DataCite),
+        Arc::new(dataverse::Dataverse),
+        Arc::new(osf::Osf),
+        Arc::new(oai::OaiHarvester::new()),
+        Arc::new(wikimedia::Wikipedia),
+        Arc::new(wikimedia::Wikidata),
+        Arc::new(wayback::Wayback),
+        Arc::new(orcid::Orcid),
+        Arc::new(jdih::Jdih),
+        Arc::new(katadata::Katadata),
+    ]
 }
 
 /// Provider ids in a stable display order used by the UI.

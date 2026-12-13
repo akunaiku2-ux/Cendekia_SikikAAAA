@@ -320,7 +320,7 @@ mod tests {
             left: l,
             bottom: b,
             right: r,
-            top: top,
+            top,
         }
     }
 

@@ -48,7 +48,7 @@ fn map_doi_attrs(a: &Value) -> Record {
         .and_then(|x| x.as_array())
         .and_then(|a| a.first())
         .and_then(|l| str_at(l, &["rightsUri"]).or_else(|| str_at(l, &["rights"])))
-        .map(|s| crate::license::license_id_from_url(s));
+        .map(crate::license::license_id_from_url);
     if let Some(auths) = attrs.get("creators").and_then(|x| x.as_array()) {
         for c in auths {
             if let Some(name) = str_at(c, &["name"]) {

@@ -13,7 +13,6 @@ serde_json.workspace = true
 cendekia-sources.workspace = true
 cendekia-cite.workspace = true
 zstd.workspace = true
-thiserror.workspace = true
 zip.workspace = true
 sha2.workspace = true
 strsim.workspace = true

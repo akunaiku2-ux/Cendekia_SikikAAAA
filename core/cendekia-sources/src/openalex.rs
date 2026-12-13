@@ -267,7 +267,7 @@ pub async fn cited_by(ctx: &Ctx, work_id: &str, limit: u32) -> Result<Vec<WorkRe
     let openalex_id = work_id.rsplit('/').next().unwrap_or(work_id);
     let mut out = Vec::new();
     let per = 100u32.min(limit);
-    for page in 1..=((limit as u32).div_ceil(per.max(1)).min(2)) {
+    for page in 1..=((limit).div_ceil(per.max(1)).min(2)) {
         let url = format!(
             "{BASE}/works?filter=cites:{openalex_id}&per-page={per}&page={page}{}",
             mailto_param(ctx)

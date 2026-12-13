@@ -49,7 +49,7 @@ fn map_item(item: &Value) -> Record {
         })
         .or_else(|| num_at(item, &["created", "date-time"]).map(|f| f as i32));
     if r.year.is_none() {
-        r.year = str_at(item, &["issued", "date-parts", "0"]).and_then(|_| None);
+        r.year = str_at(item, &["issued", "date-parts", "0"]).and(None);
         if let Some(arr) = json_get(item, &["issued", "date-parts"])
             .and_then(|x| x.as_array())
             .and_then(|x| x.first())
@@ -115,7 +115,7 @@ fn map_item(item: &Value) -> Record {
         .and_then(|x| x.as_array())
         .and_then(|x| x.first())
         .and_then(|l| str_at(l, &["URL"]))
-        .map(|u| crate::license::license_id_from_url(u));
+        .map(crate::license::license_id_from_url);
     if let Some(links) = item.get("link").and_then(|x| x.as_array()) {
         for l in links {
             if let Some(url) = str_at(l, &["URL"]) {

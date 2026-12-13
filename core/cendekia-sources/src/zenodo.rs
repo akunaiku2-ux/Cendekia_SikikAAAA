@@ -37,7 +37,7 @@ fn map_record(hit: &Value) -> Record {
         .get("license")
         .and_then(|l| l.get("id"))
         .and_then(|x| x.as_str())
-        .map(|s| crate::license::license_id_from_url(s));
+        .map(crate::license::license_id_from_url);
     if let Some(arr) = md.get("creators").and_then(|x| x.as_array()) {
         for c in arr {
             if let Some(name) = str_at(c, &["name"]) {

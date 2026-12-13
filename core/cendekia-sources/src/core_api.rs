@@ -55,7 +55,7 @@ fn map_work(w: &Value) -> Record {
             r.oa_locations.push(OaLocation {
                 url: dl.to_string(),
                 version: Some("published".into()),
-                license: str_at(w, &["license"]).map(|s| crate::license::license_id_from_url(s)),
+                license: str_at(w, &["license"]).map(crate::license::license_id_from_url),
                 host: Some("core".into()),
                 is_pdf: dl.to_ascii_lowercase().contains(".pdf"),
             });

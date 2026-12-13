@@ -101,7 +101,7 @@ fn authors_vancouver(r: &Record) -> String {
         .authors
         .iter()
         .map(|a| {
-            let ini: String = initials(&a.name).replace(' ', "").replace('.', "");
+            let ini: String = initials(&a.name).replace([' ', '.'], "");
             format!("{}{}", surname(&a.name), ini)
         })
         .collect();
@@ -221,7 +221,7 @@ pub fn in_text(records: &[Record], style: &str) -> String {
     } else {
         let parts: Vec<String> = records
             .iter()
-            .filter_map(|r| {
+            .map(|r| {
                 let a = r
                     .authors
                     .first()
@@ -232,7 +232,7 @@ pub fn in_text(records: &[Record], style: &str) -> String {
                     .map(|y| y.to_string())
                     .unwrap_or_else(|| "n.d.".into());
                 let extra = if r.authors.len() > 2 { " et al." } else { "" };
-                Some(format!("{a}{extra}, {y}"))
+                format!("{a}{extra}, {y}")
             })
             .collect();
         format!("({})", parts.join("; "))

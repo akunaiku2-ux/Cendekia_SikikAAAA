@@ -48,7 +48,7 @@ pub async fn by_doi(ctx: &Ctx, doi: &str) -> Result<Option<UnpaywallData>> {
         year: v.get("year").and_then(|x| x.as_i64()).map(|y| y as i32),
         title: str_at(&v, &["title"]).map(|s| s.to_string()),
         license: str_at(&v, &["best_oa_location", "license"])
-            .map(|s| crate::license::license_id_from_url(s)),
+            .map(crate::license::license_id_from_url),
         ..Default::default()
     };
     if let Some(arr) = v.get("oa_locations").and_then(|x| x.as_array()) {
@@ -58,7 +58,7 @@ pub async fn by_doi(ctx: &Ctx, doi: &str) -> Result<Option<UnpaywallData>> {
             d.all.push(OaLocation {
                 url: url.to_string(),
                 version: str_at(l, &["version"]).map(|s| s.to_string()),
-                license: str_at(l, &["license"]).map(|s| crate::license::license_id_from_url(s)),
+                license: str_at(l, &["license"]).map(crate::license::license_id_from_url),
                 host: str_at(l, &["host_type"]).map(|s| s.to_string()),
                 is_pdf: str_at(l, &["url_for_pdf"])
                     .map(|u| u == url)
@@ -72,7 +72,7 @@ pub async fn by_doi(ctx: &Ctx, doi: &str) -> Result<Option<UnpaywallData>> {
             d.best = Some(OaLocation {
                 url: url.to_string(),
                 version: str_at(b, &["version"]).map(|s| s.to_string()),
-                license: str_at(b, &["license"]).map(|s| crate::license::license_id_from_url(s)),
+                license: str_at(b, &["license"]).map(crate::license::license_id_from_url),
                 host: str_at(b, &["host_type"]).map(|s| s.to_string()),
                 is_pdf: str_at(b, &["url_for_pdf"])
                     .map(|u| u == url)

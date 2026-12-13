@@ -39,7 +39,7 @@ fn map_note(n: &Value) -> Record {
             }
         }
     }
-    r.year = json_str(n, &["cdate"]).and_then(|_| None);
+    r.year = json_str(n, &["cdate"]).and(None);
     r.venue = json_str(&content, &["venue", "value"]).map(|s| s.to_string());
     r.subjects = content
         .get("keywords")

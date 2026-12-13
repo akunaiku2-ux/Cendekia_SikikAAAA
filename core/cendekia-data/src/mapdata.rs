@@ -182,8 +182,8 @@ pub fn classify(values: &[Option<f64>], classes: usize, kind: ScaleKind) -> Vec<
                 .map(|v| {
                     v.map(|x| {
                         let mut cls = 0;
-                        for i in 1..breaks.len() {
-                            if x > breaks[i] {
+                        for (i, b) in breaks.iter().enumerate().skip(1) {
+                            if x > *b {
                                 cls = i;
                             }
                         }

@@ -231,7 +231,7 @@ pub async fn fetch(
                         });
                     }
                     let base = retry_after.unwrap_or(1 << retry).clamp(1, 30) * 1000;
-                    let jitter = (pseudo_jitter(url, retry) % 500) as u64;
+                    let jitter = (pseudo_jitter(url, retry) % 500);
                     tokio::time::sleep(std::time::Duration::from_millis(base + jitter)).await;
                     retry += 1;
                     continue;
@@ -262,7 +262,7 @@ pub async fn fetch(
                 if retry >= 2 {
                     return Err(e.into());
                 }
-                let backoff = (1u64 << retry) * 500 + (pseudo_jitter(url, retry) % 300) as u64;
+                let backoff = (1u64 << retry) * 500 + (pseudo_jitter(url, retry) % 300);
                 tokio::time::sleep(std::time::Duration::from_millis(backoff)).await;
                 retry += 1;
             }

@@ -13,7 +13,7 @@ pub const BASE: &str = "https://api.semanticscholar.org/graph/v1";
 
 pub struct SemanticScholar;
 
-fn auth_headers<'a>(ctx: &'a Ctx) -> Vec<(&'static str, &'a str)> {
+fn auth_headers(ctx: &Ctx) -> Vec<(&'static str, &str)> {
     match ctx.keys.get("semantic_scholar") {
         Some(k) => vec![("x-api-key", k)],
         None => vec![],

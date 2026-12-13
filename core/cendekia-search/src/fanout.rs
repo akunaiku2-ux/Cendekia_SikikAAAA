@@ -47,7 +47,7 @@ pub async fn run<F>(
     let mut futs = FuturesUnordered::new();
     for p in providers {
         let id = p.id().to_string();
-        if !req.enabled.is_empty() && !req.enabled.iter().any(|e| *e == id) {
+        if !req.enabled.is_empty() && !req.enabled.contains(&id) {
             on_result(ProviderResult {
                 provider: id,
                 status: StatusEvent {

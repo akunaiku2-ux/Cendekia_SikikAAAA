@@ -2996,7 +2996,7 @@ fn op_map_render(args: &Value) -> Res<Value> {
                 cendekia_data::mapdata::ScaleKind::Quantile
             },
         );
-        let mut px = vec![248u8, 249u8, 251u8, 255u8].repeat(width * height);
+        let mut px = [248u8, 249u8, 251u8, 255u8].repeat(width * height);
         for (idx, shape) in shapes.iter().enumerate() {
             let color = match by_class.get(idx).copied().flatten() {
                 Some(0) => [253u8, 231, 37],
@@ -3045,6 +3045,7 @@ fn geo_bounds(shapes: &[cendekia_data::mapdata::RegionShape]) -> (f64, f64, f64,
     (minx, miny, maxx, maxy)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn draw_polygon(
     px: &mut [u8],
     w: usize,

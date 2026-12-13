@@ -235,6 +235,7 @@ pub fn tags(conn: &Connection) -> Vec<(i64, String)> {
 }
 
 /// Highlight with color + note; annotations live in the DB, never in the PDF file.
+#[allow(clippy::too_many_arguments)]
 pub fn add_highlight(
     conn: &Connection,
     item_id: i64,
@@ -254,10 +255,10 @@ pub fn add_highlight(
     Ok(id)
 }
 
-pub fn highlights(
-    conn: &Connection,
-    item_id: i64,
-) -> Vec<(i64, i64, String, String, Option<String>, Option<String>)> {
+/// One stored highlight: (id, page, quote, color, note, tag).
+pub type HighlightRow = (i64, i64, String, String, Option<String>, Option<String>);
+
+pub fn highlights(conn: &Connection, item_id: i64) -> Vec<HighlightRow> {
     conn.prepare(
         "SELECT id, page, quote, color, note, tag FROM highlights WHERE item_id = ?1 ORDER BY page",
     )

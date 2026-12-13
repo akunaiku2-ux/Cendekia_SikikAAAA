@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Kind {
     Article,
@@ -16,6 +16,7 @@ pub enum Kind {
     ConferencePaper,
     Software,
     PreprintServer,
+    #[default]
     Other,
 }
 
@@ -67,7 +68,7 @@ impl Kind {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum OaStatus {
     Gold,
@@ -76,6 +77,7 @@ pub enum OaStatus {
     Bronze,
     Diamond,
     Closed,
+    #[default]
     Unknown,
 }
 
@@ -159,18 +161,6 @@ pub struct Provenance {
     pub provider: String,
     pub external_id: String,
     pub fetched_at: i64,
-}
-
-impl Default for Kind {
-    fn default() -> Self {
-        Kind::Other
-    }
-}
-
-impl Default for OaStatus {
-    fn default() -> Self {
-        OaStatus::Unknown
-    }
 }
 
 impl Record {

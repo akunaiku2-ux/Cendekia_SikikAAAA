@@ -11,4 +11,3 @@ serde.workspace = true
 serde_json.workspace = true
 csv.workspace = true
 statrs.workspace = true
-quick-xml.workspace = true
