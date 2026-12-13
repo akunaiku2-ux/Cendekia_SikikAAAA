@@ -50,7 +50,14 @@ jobs:
             fi
           fi
           cargo fmt --all -- --check
-      - name: Clippy
+      # Full `-D warnings` campaign: record every clippy diagnostic (style included)
+      # into the failure log without letting it gate the build, so the fixes can be
+      # driven from the published commit comment.
+      - name: Clippy (style inventory, non-gating)
+        run: |
+          CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" python3 tools/ci/annotate.py -- \
+            cargo clippy --workspace --all-targets --message-format=short
+      - name: "Clippy (gating: correctness + suspicious)"
         run: CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" python3 tools/ci/annotate.py -- cargo clippy --workspace --all-targets -- -D clippy::correctness -D clippy::suspicious
       - name: Tests
         run: CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" python3 tools/ci/annotate.py -- cargo test --workspace --no-fail-fast
