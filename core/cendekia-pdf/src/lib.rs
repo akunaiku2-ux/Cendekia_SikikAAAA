@@ -75,22 +75,29 @@ impl PdfEngine {
 
     pub fn page_count(&self, data: &[u8]) -> Result<u16, PdfError> {
         let doc = self.pdfium.load_pdf_from_byte_slice(data, None).map_err(|e| PdfError::Open(e.to_string()))?;
-        Ok(doc.pages().len())
+        Ok(doc.pages().len().clamp(0, u16::MAX as i32) as u16)
     }
 
     /// Render one page at `scale` to RGB8 bytes plus dimensions.
     pub fn render_page(&self, data: &[u8], page: u16, scale: f32) -> Result<RenderResult, PdfError> {
         let doc = self.pdfium.load_pdf_from_byte_slice(data, None).map_err(|e| PdfError::Open(e.to_string()))?;
         let pages = doc.pages();
-        let p = pages.get(page).map_err(|e| PdfError::Page(e.to_string()))?;
+        let p = pages.get(page as i32).map_err(|e| PdfError::Page(e.to_string()))?;
         let cfg = PdfRenderConfig::new().scale_page_by_factor(scale.max(0.1));
         let img = p
             .render_with_config(&cfg)
             .map_err(|e| PdfError::Render(e.to_string()))?;
         let width = img.width() as u32;
         let height = img.height() as u32;
-        let bytes = img.as_rgb8().map_err(|e| PdfError::Render(e.to_string()))?;
-        Ok(RenderResult { width, height, rgb: bytes.to_vec() })
+        // pdfium-render 0.9 renders BGRA by default; convert to RGB for the UI.
+        let raw = img.as_raw_bytes();
+        let mut rgb = Vec::with_capacity((width * height * 3) as usize);
+        for px in raw.chunks_exact(4) {
+            rgb.push(px[2]);
+            rgb.push(px[1]);
+            rgb.push(px[0]);
+        }
+        Ok(RenderResult { width, height, rgb })
     }
 
     /// Text layer with word bounds for selection and highlights.
@@ -98,12 +105,12 @@ impl PdfEngine {
         let _guard = self.text_mutex.lock().map_err(|_| PdfError::Render("text lock".into()))?;
         let doc = self.pdfium.load_pdf_from_byte_slice(data, None).map_err(|e| PdfError::Open(e.to_string()))?;
         let pages = doc.pages();
-        let p = pages.get(page).map_err(|e| PdfError::Page(e.to_string()))?;
+        let p = pages.get(page as i32).map_err(|e| PdfError::Page(e.to_string()))?;
         let text = p.text().map_err(|e| PdfError::Render(e.to_string()))?;
         let mut chunks = Vec::new();
         for ch in text.chars().iter() {
             let s = ch.unicode_string().unwrap_or_default();
-            let bounds = ch.loose_bounds();
+            let bounds = ch.bounds();
             let (l, b, r, t) = match bounds {
                 Ok(rect) => (rect.left().value, rect.bottom().value, rect.right().value, rect.top().value),
                 Err(_) => (0.0, 0.0, 0.0, 0.0),
@@ -122,7 +129,7 @@ impl PdfEngine {
     pub fn outline(&self, data: &[u8]) -> Result<Vec<OutlineNode>, PdfError> {
         let doc = self.pdfium.load_pdf_from_byte_slice(data, None).map_err(|e| PdfError::Open(e.to_string()))?;
         let mut out = Vec::new();
-        if let Ok(root) = doc.bookmarks().root() {
+        if let Some(root) = doc.bookmarks().root() {
             collect_outline(&root, &mut out, 0);
         }
         Ok(out)
@@ -141,7 +148,7 @@ impl PdfEngine {
             if let Ok(p) = doc.pages().get(i) {
                 if let Ok(t) = p.text() {
                     if t.all().to_lowercase().contains(&needle_lower) {
-                        hits.push(i);
+                        hits.push(i.clamp(0, u16::MAX as i32) as u16);
                     }
                 }
             }
@@ -154,13 +161,11 @@ fn collect_outline(node: &PdfBookmark, out: &mut Vec<OutlineNode>, depth: u8) {
     if depth > 6 {
         return;
     }
-    for i in 0..node.len() {
-        if let Ok(child) = node.get(i) {
-            let title = child.title().unwrap_or_default();
-            let page = child.destination().and_then(|d| d.page_index().ok()).map(|p| p as u16);
-            out.push(OutlineNode { title, page, depth });
-            collect_outline(&child, out, depth + 1);
-        }
+    for child in node.children().iter() {
+        let title = child.title().unwrap_or_default();
+        let page = child.destination().and_then(|d| d.page_index().ok()).map(|p| p.clamp(0, u16::MAX as i32) as u16);
+        out.push(OutlineNode { title, page, depth });
+        collect_outline(&child, out, depth + 1);
     }
 }
 
