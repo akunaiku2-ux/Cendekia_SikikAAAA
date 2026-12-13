@@ -42,6 +42,39 @@ def emit(level: str, message: str, file: str | None = None, line: int | None = N
     print("".join(parts), flush=True)
 
 
+def publish(log_path: str) -> int:
+    """Publish the tail of a build log: step summary + commit comment (best effort)."""
+    import json
+
+    if not log_path or not os.path.exists(log_path):
+        print("no build log to publish")
+        return 0
+    with open(log_path, encoding="utf-8", errors="replace") as fh:
+        fh.seek(0, os.SEEK_END)
+        size = fh.tell()
+        fh.seek(max(0, size - 60_000))
+        tail = fh.read()
+    body = "### Build failure log (tail)\n```\n" + tail[-55_000:] + "\n```\n"
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        try:
+            with open(summary, "a", encoding="utf-8") as fh:
+                fh.write(body)
+        except OSError as exc:
+            print("summary failed:", exc)
+    repo = os.environ.get("GITHUB_REPOSITORY", "")
+    sha = os.environ.get("GITHUB_SHA", "")
+    if repo and sha:
+        proc = subprocess.run(
+            ["gh", "api", "--method", "POST", f"repos/{repo}/commits/{sha}/comments", "--input", "-"],
+            input=json.dumps({"body": body}),
+            text=True,
+            capture_output=True,
+        )
+        print("comment:", proc.returncode, proc.stdout[:200], proc.stderr[:400])
+    return 0
+
+
 def main() -> int:
     argv = sys.argv[1:]
     if argv and argv[0] == "--":
@@ -133,5 +166,7 @@ def main() -> int:
     return proc.returncode
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "publish":
+    raise SystemExit(publish(sys.argv[2] if len(sys.argv) > 2 else ""))
+elif __name__ == "__main__":
     raise SystemExit(main())
