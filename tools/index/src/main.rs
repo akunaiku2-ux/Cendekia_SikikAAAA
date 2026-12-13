@@ -75,17 +75,17 @@ fn main() {
         records: 0,
         shards: Vec::new(),
     };
-    // Hard cap per shard (~100 MB uncompressed DB) so the app can download and swap
-    // shards piecemeal; oversized provinces are split into <name>-2, -3, ...
-    const SHARD_CAP: usize = 100 * 1024 * 1024;
+    // A shard must stay comfortably inside one phone download over mobile data, so the
+    // split is by count, not by the (unmeasurable before writing) database size.
+    const SHARD_ROWS: usize = 25_000;
     let groups: BTreeMap<String, Vec<ShardRecord>> = groups
         .into_iter()
         .flat_map(|(name, rows)| {
-            if rows.len() <= 40_000 {
+            if rows.len() <= SHARD_ROWS {
                 return vec![(name, rows)];
             }
             let chunks: Vec<(String, Vec<ShardRecord>)> = rows
-                .chunks(40_000)
+                .chunks(SHARD_ROWS)
                 .enumerate()
                 .map(|(i, chunk)| {
                     let key = if i == 0 {
@@ -106,12 +106,6 @@ fn main() {
             continue;
         }
         let raw = std::fs::read(&db_path).expect("read shard");
-        if raw.len() > SHARD_CAP {
-            eprintln!(
-                "shard {name}: {} bytes exceeds cap, still publishing",
-                raw.len()
-            );
-        }
         let packed = zstd::stream::encode_all(raw.as_slice(), 19).expect("zstd");
         let file = out.join(format!("{name}.db.zst"));
         std::fs::write(&file, &packed).expect("write shard");

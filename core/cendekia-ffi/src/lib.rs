@@ -3238,7 +3238,8 @@ fn op_index_download(args: &Value) -> Res<Value> {
             let Some(url) = shard.url.clone() else {
                 continue;
             };
-            let bytes = block_on(cendekia_sources::ctx::fetch(&ctx, &url, 0, &[]))
+            // Shards are multi-megabyte assets: bypass the API cache and its size cap.
+            let bytes = block_on(cendekia_sources::ctx::fetch_asset(&ctx, &url))
                 .map_err(AppError::from_src)?;
             if !cendekia_index::verify_sha256(&bytes, &shard.sha256) {
                 return Err(AppError::new(
