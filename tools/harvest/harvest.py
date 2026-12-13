@@ -59,7 +59,7 @@ PROVINCE_HINTS = {
     # "Universitas Syiah Kuala", almost never "Banda Aceh".
     "syiah kuala": "Aceh", "unsyiah": "Aceh", "ar-raniry": "Aceh", "arraniry": "Aceh",
     "malikussaleh": "Aceh", "unimal": "Aceh", "samudra": "Aceh",
-    "universitas sumatera utara": "Sumatera Utara", "usu ": "Sumatera Utara",
+    "universitas sumatera utara": "Sumatera Utara", "usu": "Sumatera Utara",
     "negeri medan": "Sumatera Utara", "nommensen": "Sumatera Utara",
     "andalas": "Sumatera Barat", "unand": "Sumatera Barat", "padang": "Sumatera Barat",
     "negeri padang": "Sumatera Barat", "bengkulu": "Bengkulu",
@@ -69,10 +69,10 @@ PROVINCE_HINTS = {
     "uin jakarta": "DKI Jakarta", "pajajaran": "Jawa Barat", "padjadjaran": "Jawa Barat",
     "itb": "Jawa Barat", "bandung": "Jawa Barat", "bogor": "Jawa Barat",
     "diponegoro": "Jawa Tengah", "undip": "Jawa Tengah", "negeri semarang": "Jawa Tengah",
-    "sebelas maret": "Jawa Tengah", "uns ": "Jawa Tengah", "gadjah mada": "DI Yogyakarta",
+    "sebelas maret": "Jawa Tengah", "uns": "Jawa Tengah", "gadjah mada": "DI Yogyakarta",
     "ugm": "DI Yogyakarta", "yogyakarta": "DI Yogyakarta", "sunankalijaga": "DI Yogyakarta",
     "islam negeri sunan kalijaga": "DI Yogyakarta", "airlangga": "Jawa Timur",
-    "unair": "Jawa Timur", "brawijaya": "Jawa Timur", "its ": "Jawa Timur",
+    "unair": "Jawa Timur", "brawijaya": "Jawa Timur", "its": "Jawa Timur",
     "negeri malang": "Jawa Timur", "jember": "Jawa Timur", "surabaya": "Jawa Timur",
     "udayana": "Bali", "unud": "Bali", "bali": "Bali",
     "mataram": "Nusa Tenggara Barat", "ntb": "Nusa Tenggara Barat",
@@ -89,12 +89,21 @@ PROVINCE_HINTS = {
 }
 
 
+# Matching must be on word boundaries: a plain substring test put a Spanish journal in
+# "Bali" because one author happened to be named Bali, and would do the same for any
+# name containing "riau" or "bali".
+_PROVINCE_RX = [
+    (re.compile(r"\b" + re.escape(needle.strip()) + r"\b"), province)
+    for needle, province in sorted(PROVINCE_HINTS.items(), key=lambda kv: -len(kv[0]))
+]
+
+
 def guess_province(text: str) -> str:
     low = (text or "").lower()
     # Longest needle first: "universitas indonesia" must win over the bare "indonesia".
-    for needle in sorted(PROVINCE_HINTS, key=len, reverse=True):
-        if needle in low:
-            return PROVINCE_HINTS[needle]
+    for pattern, province in _PROVINCE_RX:
+        if pattern.search(low):
+            return province
     return ""
 
 

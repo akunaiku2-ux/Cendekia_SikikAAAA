@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import urllib.error
 import urllib.request
 
@@ -101,7 +102,10 @@ def main() -> int:
             # Keep the head of the payload so a parser failure is diagnosable from the
             # comment alone -- the run log endpoint is not always available.
             head = body[:300].replace("\n", " ").replace("`", "'")
-            detail = f"records={n} dc={has_dc}{err} | {head}"
+            # Show every distinct dc element in the payload: that is what tells a journal
+            # record (publisher, issn, volume) from an article record (title+creator).
+            tags = sorted(set(re.findall(r"<dc:([a-zA-Z]+)", body)))
+            detail = f"records={n} dc={has_dc} tags={','.join(tags)}{err} | {head}"
         except Exception as exc:  # noqa: BLE001
             detail = f"ERR {type(exc).__name__}: {str(exc)[:80]}"
         line = f"{name:14} {detail}"
