@@ -3333,10 +3333,12 @@ fn op_index_info() -> Res<Value> {
     with_inner(|i| {
         let dir = index_dir(i);
         let mut records = 0u64;
+        let mut generated_at = String::new();
         let mut shards = vec![];
         if let Ok(text) = std::fs::read_to_string(dir.join("manifest.json")) {
             if let Ok(m) = serde_json::from_str::<cendekia_index::Manifest>(&text) {
                 records = m.records;
+                generated_at = m.generated_at.clone();
                 for s in &m.shards {
                     shards.push(json!({"name": s.name, "records": s.records, "scope": s.scope, "bytes": s.bytes}));
                 }
@@ -3350,7 +3352,12 @@ fn op_index_info() -> Res<Value> {
                 }
             }
         }
-        Ok(json!({"records": records, "shards": shards, "bytes": bytes}))
+        Ok(json!({
+            "records": records,
+            "generated_at": generated_at,
+            "shards": shards,
+            "bytes": bytes,
+        }))
     })
 }
 
