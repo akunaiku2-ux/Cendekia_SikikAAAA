@@ -150,22 +150,71 @@ def harvest_endpoint(name: str, endpoint: str, limit: int, delay: float):
         time.sleep(delay)
 
 
+def load_doaj_endpoints(limit: int = 40) -> list[tuple[str, str]]:
+    """Discover Indonesian journal OAI-PMH endpoints from DOAJ.
+
+    The payload shape is not contractual, so instead of trusting field names we scan
+    the raw text for OAI-looking URLs. A shape change degrades to zero endpoints
+    rather than crashing the weekly run.
+    """
+    url = "https://doaj.org/api/search/journals/country%3AIndonesia?pageSize=100&page=1"
+    try:
+        with urllib.request.urlopen(url, timeout=45) as resp:
+            text = resp.read().decode("utf-8", "replace")
+    except Exception as exc:  # noqa: BLE001 - discovery is best effort
+        print(f"[doaj] discovery failed: {exc}", file=sys.stderr)
+        return []
+    found: list[tuple[str, str]] = []
+    seen = {u for _n, u in DEFAULT_ENDPOINTS}
+    for match in re.finditer(r"https?://[^\s\"'<>\\]+", text):
+        link = match.group(0).rstrip(".,)\"'")
+        low = link.lower()
+        if not (low.endswith(("/oai", "/oai/", "/oai2.php", "/oai.php")) or "/oai" in low):
+            continue
+        if link in seen:
+            continue
+        seen.add(link)
+        slug = re.sub(r"[^a-z0-9]+", "-", low.split("//", 1)[-1]).strip("-")[:40]
+        found.append((slug or f"doaj-{len(found)}", link))
+        if len(found) >= limit:
+            break
+    print(f"[doaj] discovered {len(found)} OAI-PMH endpoints", file=sys.stderr)
+    return found
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default="data/theses.jsonl")
     parser.add_argument("--limit", type=int, default=5000, help="records per endpoint")
     parser.add_argument("--endpoint", action="append", default=[], help="extra endpoint (name=url)")
     parser.add_argument("--delay", type=float, default=1.0)
+    parser.add_argument(
+        "--discover-doaj",
+        action="store_true",
+        help="add Indonesian journal OAI-PMH endpoints discovered from DOAJ",
+    )
     args = parser.parse_args()
 
-    endpoints = list(DEFAULT_ENDPOINTS)
+    # Built-ins stay: the config file *adds* and overrides by name, it does not replace
+    # the list (otherwise one small file silently drops the largest portals).
+    endpoints: list[tuple[str, str]] = list(DEFAULT_ENDPOINTS)
     cfg = os.path.join(os.path.dirname(__file__), "..", "..", "data", "oai_repositories.json")
     if os.path.exists(cfg):
         try:
             with open(cfg, encoding="utf-8") as fh:
-                endpoints = [(row["name"], row["url"]) for row in json.load(fh) if row.get("url")]
+                extra = [(row["name"], row["url"]) for row in json.load(fh) if row.get("url")]
         except (ValueError, KeyError, TypeError) as exc:
             print(f"[config] data/oai_repositories.json ignored: {exc}", file=sys.stderr)
+        else:
+            names = {n for n, _u in endpoints}
+            for name, url in extra:
+                if name in names:
+                    endpoints = [(n, url if n == name else u) for n, u in endpoints]
+                else:
+                    endpoints.append((name, url))
+                    names.add(name)
+    if args.discover_doaj:
+        endpoints.extend(load_doaj_endpoints())
     for spec in args.endpoint:
         if "=" in spec:
             n, u = spec.split("=", 1)
