@@ -106,7 +106,10 @@ mod tests {
     fn user_agent_advertises_the_crate_version() {
         let ua = NetPolicy::default().user_agent;
         assert!(ua.starts_with(&format!("Cendekia/{VERSION}")), "got {ua:?}");
-        assert!(ua.contains(REPO), "the repository is part of the politeness contract");
+        assert!(
+            ua.contains(REPO),
+            "the repository is part of the politeness contract"
+        );
         assert!(
             VERSION.split('.').count() == 3,
             "VERSION should have three components, got {VERSION:?}"
