@@ -65,6 +65,7 @@ import app.cendekia.ui.Routes
 import app.cendekia.ui.components.CendekiaTopBar
 import app.cendekia.ui.components.EmptyState
 import app.cendekia.ui.components.ErrorText
+import app.cendekia.ui.components.LoadingBox
 import app.cendekia.ui.components.SectionTitle
 import app.cendekia.ui.components.snackbar
 import com.google.mlkit.vision.barcode.BarcodeScanning
@@ -81,6 +82,7 @@ private val toolTabs = listOf(
     R.string.tool_alerts,
     R.string.tool_opps,
     R.string.tool_storage,
+    R.string.ai_title,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -108,7 +110,8 @@ fun ToolsScreen(nav: NavController, vm: AppViewModel) {
                 1 -> QualityTab()
                 2 -> AlertsTab()
                 3 -> OpportunitiesScreen(nav, embedded = true)
-                else -> StorageTab()
+                4 -> StorageTab()
+                else -> AiTab()
             }
         }
     }
@@ -537,6 +540,91 @@ private fun StorageTab() {
                 }
             }
         }) { Text(stringResource(R.string.tool_queue_run)) }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+/**
+ * BYOK assistant (spec F41).
+ *
+ * Runs only when the user presses the button: no background calls, no key, nothing is
+ * sent anywhere unless asked. The disclaimer is not decoration -- AI output is
+ * unverified, and this app's whole point is verifiable sources.
+ */
+@Composable
+private fun AiTab() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    var prompt by remember { mutableStateOf("") }
+    var answer by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    // stringResource is @Composable: hoist every label used inside scope.launch.
+    val titleLabel = stringResource(R.string.ai_title)
+    val insertedLabel = stringResource(R.string.ai_insert_note)
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+        Text(stringResource(R.string.ai_note), style = MaterialTheme.typography.bodySmall)
+        OutlinedTextField(
+            prompt,
+            { prompt = it },
+            label = { Text(stringResource(R.string.ai_prompt)) },
+            modifier = Modifier.fillMaxWidth(),
+            minLines = 3,
+        )
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Button(
+                enabled = prompt.isNotBlank() && !busy,
+                onClick = {
+                    error = null
+                    busy = true
+                    answer = null
+                    scope.launch {
+                        Repository.aiComplete(
+                            system = "Anda asisten akademik. Jawab ringkas dalam bahasa Indonesia " +
+                                "dan sebutkan bila suatu klaim butuh verifikasi.",
+                            prompt = prompt,
+                        )
+                            .onSuccess { answer = it }
+                            .onFailure { error = ErrorText.of(context, it) }
+                        busy = false
+                    }
+                },
+            ) { Text(stringResource(R.string.ai_prompt)) }
+            OutlinedButton(
+                enabled = !answer.isNullOrBlank(),
+                onClick = {
+                    val text = answer ?: return@OutlinedButton
+                    scope.launch {
+                        Repository.createNote(titleLabel, text)
+                            .onSuccess {
+                                answer = null
+                                prompt = ""
+                                snackbar(scope, snackbarHostState, insertedLabel)
+                            }
+                            .onFailure {
+                                snackbar(scope, snackbarHostState, ErrorText.of(context, it))
+                            }
+                    }
+                },
+            ) { Text(stringResource(R.string.ai_insert_note)) }
+        }
+        if (busy) LoadingBox()
+        error?.let { ErrorText(it) }
+        answer?.let { text ->
+            Spacer(Modifier.height(8.dp))
+            androidx.compose.material3.Surface(tonalElevation = 1.dp) {
+                Text(text, modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                stringResource(R.string.ai_disclaimer),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline,
+            )
+        }
         Spacer(Modifier.height(24.dp))
     }
 }
