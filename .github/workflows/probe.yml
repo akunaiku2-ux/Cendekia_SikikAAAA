@@ -5,12 +5,18 @@ name: OAI endpoint probe
 # Results are published as a commit comment because it must not depend on repo
 # write permissions or on the (occasionally unavailable) Actions log endpoint.
 
+# The probe only earns runner minutes when the endpoint list changes, and it has no
+# business running on every branch push.
 on:
   push:
+    branches: [main]
     paths:
       - "tools/harvest/probe.py"
-      - ".github/workflows/probe.yml"
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write

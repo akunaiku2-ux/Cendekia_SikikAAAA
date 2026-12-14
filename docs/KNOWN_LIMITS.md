@@ -32,10 +32,12 @@
 - **Scanning** needs camera permission; the library/manual paths work without it.
 - **Verification is CI-only.** There is no local Rust/Android toolchain in the build
   sandbox, so every change is validated by GitHub Actions: the Rust job runs
-  `cargo build --workspace --all-targets`, `cargo fmt --check`, `clippy -D warnings`
-  (zero warnings, style included) and the full test suite; the Android job runs
-  `lintRelease` and `assembleRelease`. A separate non-gating clippy pass still records
-  the style inventory into the published log so regressions are visible.
+  `cargo fmt --check`, `cargo build --workspace --all-targets`, `clippy -D warnings`
+  (zero warnings, style included) and the full test suite. The Android job runs
+  `lintRelease` + `assembleRelease` **only on pushes to main and on tags**; a pull
+  request gets a cached `assembleDebug` instead, which is roughly a third of the runner
+  minutes. Formatting is never auto-committed any more — a PR with unformatted Rust fails
+  with a diff, so run `cargo fmt --all` locally before pushing.
 - **The shipped artefact is signed only if keystore secrets exist.** `release.yml`
   uses `KEYSTORE_B64`/`KEYSTORE_PASSWORD`/`KEY_ALIAS`/`KEY_PASSWORD`; without them the
   release APK is the debug-signed build produced by Gradle's default config, which is

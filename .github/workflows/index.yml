@@ -5,6 +5,12 @@ on:
     - cron: "17 3 * * 1"
   workflow_dispatch:
 
+# A manual re-run and the weekly schedule must never publish into the same release at
+# once; serialise rather than cancel, because a cancelled publish leaves stale shards.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
@@ -112,7 +118,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -uo pipefail
-          python3 -m pip install --quiet zstandard
+          # zstandard is the only third-party dependency in this pipeline; installing it
+          # on every run costs a PyPI round trip. Use the runner's copy when present, and
+          # let the verifier degrade to "SKIP" rather than failing when it is not.
+          python3 -c "import zstandard" 2>/dev/null \
+            || python3 -m pip install --quiet --disable-pip-version-check --no-input zstandard \
+            || echo "zstandard unavailable; zstd checks will be skipped"
           python3 tools/index/verify_release.py \
             --repo "${{ github.repository }}" --tag index-latest --shards 3 \
             2>&1 | tee verify.log
