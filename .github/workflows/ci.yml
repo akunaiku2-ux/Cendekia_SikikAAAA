@@ -39,16 +39,12 @@ jobs:
       android: ${{ steps.filter.outputs.android }}
       pdfium: ${{ steps.filter.outputs.pdfium }}
     steps:
-      - uses: actions/checkout@v4
-      # Path filter, not a cache: it skips whole jobs when nothing they touch changed.
-      # `dorny/paths-filter` was avoided on purpose -- an unrunnable third-party
-      # dependency would fail the one job every other job waits on.
+      # No checkout: the file list comes from the compare API, so this job needs no
+      # workspace and cannot break on a shallow clone.
       - uses: actions/github-script@v7
         id: filter
         with:
           script: |
-            const { execSync } = require('child_process');
-            const out = {};
             const globs = {
               rust: ['core/**', 'tools/**', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain*'],
               android: ['app/**', 'gradle/**', 'build.gradle.kts', 'settings.gradle.kts',
@@ -58,32 +54,48 @@ jobs:
             // Glob -> RegExp, one character at a time. A regex-replace chain gets this
             // wrong: `**` becomes `.*`, then a later `*` pass rewrites that dot-star.
             function globToRx(g) {
-              let out = "";
+              let rx = "";
               for (let i = 0; i < g.length; i++) {
                 const c = g[i];
-                if (c === "*" && g[i + 1] === "*") { out += ".*"; i++; }
-                else if (c === "*") { out += "[^/]*"; }
-                else if ("\\^$+?.()|{}[]".includes(c)) { out += "\\" + c; }
-                else { out += c; }
+                if (c === "*" && g[i + 1] === "*") { rx += ".*"; i++; }
+                else if (c === "*") { rx += "[^/]*"; }
+                else if ("\\^$+?.()|{}[]".includes(c)) { rx += "\\" + c; }
+                else { rx += c; }
               }
-              return new RegExp("^" + out + "$");
+              return new RegExp("^" + rx + "$");
             }
+            const pr = context.payload.pull_request;
+            const base = pr?.base?.sha || context.payload.before;
+            const head = pr?.head?.sha || context.sha;
+            let files = null;
+            let note = "";
+            if (!base || /^0+$/.test(base)) {
+              note = "no usable base commit; treating everything as changed";
+            } else {
+              try {
+                const res = await github.rest.repos.compareCommits({
+                  owner: context.repo.owner, repo: context.repo.repo,
+                  base, head, per_page: 100,
+                });
+                if ((res.data.files || []).length >= 300) {
+                  note = "diff exceeded 300 files (API cap); assuming all changed";
+                } else {
+                  files = (res.data.files || []).map((f) => f.filename);
+                }
+              } catch (e) {
+                // Fail open: a broken compare must never gate every other job.
+                note = `compare failed (${e.message}); assuming all changed`;
+              }
+            }
+            if (files) core.info(`comparing ${base.slice(0, 7)}...${String(head).slice(0, 7)}: ${files.length} file(s)`);
+            if (note) core.warning(note);
             for (const [key, paths] of Object.entries(globs)) {
-              const base = context.payload.pull_request?.base?.sha || context.payload.before;
-              // A brand-new branch has no usable base; treat everything as changed.
-              let changed = true;
-              if (base && !/^0+$/.test(base)) {
-                const diff = execSync(
-                  `git diff --name-only ${base}...HEAD`, { encoding: 'utf8' }
-                ).trim();
-                changed = diff.length === 0
-                  ? false
-                  : diff.split("\n").some((f) => paths.some((p) => globToRx(p).test(f)));
-              }
-              out[key] = changed ? "true" : "false";
-              core.info(`${key}: ${out[key]}`);
+              const hit = files
+                ? files.some((f) => paths.some((p) => globToRx(p).test(f)))
+                : true;
+              core.setOutput(key, hit ? "true" : "false");
+              core.info(`${key}: ${hit}`);
             }
-            for (const [k, v] of Object.entries(out)) core.setOutput(k, v);
 
   rust:
     name: Rust core (fmt, clippy, tests)
@@ -148,7 +160,8 @@ jobs:
           retention-days: 3
 
   android:
-    name: Android (${{ github.event_name == 'pull_request' && 'debug APK' || 'lint + release APK' }})
+    # Static name: an expression here is not reliably rendered in the checks UI.
+    name: Android
     needs: [changes, pdfium]
     # `always() &&` keeps this job alive when pdfium is skipped by the path filter.
     if: |
