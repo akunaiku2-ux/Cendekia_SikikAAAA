@@ -195,6 +195,18 @@
     <string name="tool_novelty">Title novelty check</string>
     <string name="tool_novelty_hint">Enter your planned thesis/article title.</string>
     <string name="tool_diversity">Citation diversity audit</string>
+    <string name="tool_claim">Check a statistic</string>
+
+    <string name="tool_claim_hint">Paste a sentence containing a number; the app matches it against official BPS data.</string>
+
+    <string name="tool_claim_text">Claim sentence</string>
+
+    <string name="tool_claim_check">Match against BPS</string>
+
+    <string name="tool_claim_none">No matching BPS data. Include the number and the region, e.g. “Aceh poverty 14.5 in 2023”.</string>
+
+    <string name="tool_claim_delta">Difference from the official figure: %1$.2f</string>
+
     <string name="tool_journal">Journal check</string>
     <string name="tool_journal_hint">Check journal suitability: ISSN, DOAJ and quality indicators.</string>
     <string name="tool_sinta_missing">SINTA data unavailable (no public API)</string>

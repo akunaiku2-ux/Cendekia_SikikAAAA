@@ -280,6 +280,8 @@ private fun QualityTab() {
     var journalQuery by remember { mutableStateOf("") }
     var isIssn by remember { mutableStateOf(false) }
     var journal by remember { mutableStateOf<JSONObject?>(null) }
+    var claimText by remember { mutableStateOf("") }
+    var claim by remember { mutableStateOf<JSONObject?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
@@ -346,6 +348,45 @@ private fun QualityTab() {
                 style = MaterialTheme.typography.bodySmall,
                 maxLines = 2,
             )
+        }
+
+        SectionTitle(stringResource(R.string.tool_claim))
+        Text(stringResource(R.string.tool_claim_hint), style = MaterialTheme.typography.bodySmall)
+        OutlinedTextField(
+            claimText,
+            { claimText = it },
+            label = { Text(stringResource(R.string.tool_claim_text)) },
+            modifier = Modifier.fillMaxWidth(),
+            minLines = 2,
+        )
+        OutlinedButton(onClick = {
+            error = null
+            scope.launch {
+                Repository.claimCheck(claimText).onSuccess { claim = it }.onFailure { error = it.message }
+            }
+        }) { Text(stringResource(R.string.tool_claim_check)) }
+        claim?.let { c ->
+            val official = c.optJSONArray("official")
+            if (official == null || official.length() == 0) {
+                Text(stringResource(R.string.tool_claim_none), style = MaterialTheme.typography.bodySmall)
+            } else {
+                for (k in 0 until official.length()) {
+                    val row = official.optJSONObject(k) ?: continue
+                    Text(
+                        "${row.optString("variable")} · ${row.optString("region")} ${row.optString("period")} · ${row.optDouble("value")}",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                // Never present this as a verdict: the core deliberately says "suggested
+                // match, not right/wrong" because BPS variable naming is fuzzy.
+                if (!c.isNull("delta")) {
+                    Text(
+                        stringResource(R.string.tool_claim_delta, c.optDouble("delta")),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                Text(c.optString("note"), style = MaterialTheme.typography.bodySmall)
+            }
         }
 
         SectionTitle(stringResource(R.string.tool_journal))

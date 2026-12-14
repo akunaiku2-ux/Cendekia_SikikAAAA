@@ -391,6 +391,12 @@
 
     <string name="tool_diversity">Audit keragaman sitasi</string>
 
+    <string name="tool_claim">Cek klaim statistik</string>
+    <string name="tool_claim_hint">Tempel kalimat berangka; aplikasi mencocokkannya dengan data resmi BPS.</string>
+    <string name="tool_claim_text">Kalimat klaim</string>
+    <string name="tool_claim_check">Cocokkan dengan BPS</string>
+    <string name="tool_claim_none">Tidak ada data BPS yang cocok. Sertakan angka dan nama daerah, misalnya “kemiskinan Aceh 14,5 pada 2023”.</string>
+    <string name="tool_claim_delta">Selisih terhadap data resmi: %1$.2f</string>
     <string name="tool_journal">Cek jurnal</string>
 
     <string name="tool_journal_hint">Periksa kelayakan jurnal: ISSN, DOAJ, dan indikator kualitas.</string>
@@ -552,8 +558,6 @@
     <string name="index_missing">Indeks belum diunduh</string>
 
     <string name="index_records">%1$d catatan</string>
-
-
     <string name="index_age">Indeks berumur %1$d hari</string>
 
     <string name="index_gap">Peta celah</string>
