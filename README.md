@@ -6,8 +6,8 @@ menyusun skripsi, dan memeriksa kualitas sitasi — semua data pengguna tinggal 
 **Tanpa akun. Tanpa backend. Tanpa analitik.** Satu-satunya infrastruktur adalah GitHub
 Actions + GitHub Releases milik repo ini (indeks statis skripsi, F56).
 
-Rilis terbaru: **[v1.0.1](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/v1.0.1)**
-— APK arm64 bertanda tangan (`cendekia-v1.0.1.apk`) + `cendekia-release.sha256`.
+Rilis terbaru: **[v1.0.2](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/v1.0.2)**
+— APK arm64 bertanda tangan (`cendekia-v1.0.2.apk`) + `cendekia-release.sha256`.
 
 ## Isi repo
 
