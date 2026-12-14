@@ -99,6 +99,32 @@ pub fn looks_like_html(bytes: &[u8]) -> bool {
 mod tests {
     use super::*;
 
+    /// Every provider request identifies itself with this string. If `VERSION` lags the
+    /// release, remote servers see a version that does not exist -- and the polite-pool
+    /// operators that ask for an honest User-Agent have no way to tell.
+    #[test]
+    fn user_agent_advertises_the_crate_version() {
+        let ua = NetPolicy::default().user_agent;
+        assert!(ua.starts_with(&format!("Cendekia/{VERSION}")), "got {ua:?}");
+        assert!(ua.contains(REPO), "the repository is part of the politeness contract");
+        assert!(
+            VERSION.split('.').count() == 3,
+            "VERSION should have three components, got {VERSION:?}"
+        );
+        assert!(
+            VERSION.chars().all(|c| c.is_ascii_digit() || c == '.'),
+            "VERSION should be a bare semver with no suffix, got {VERSION:?}"
+        );
+    }
+
+    /// A user-supplied UA replaces the default entirely, but must not lose the mailto.
+    #[test]
+    fn custom_user_agent_still_gets_the_contact() {
+        let p = NetPolicy::default().with_contact(Some("a@b.id"), Some("MyClient/9"));
+        assert!(p.user_agent.starts_with("MyClient/9"));
+        assert!(p.user_agent.contains("mailto:a@b.id"));
+    }
+
     #[test]
     fn user_agent_adds_mailto_only_when_valid() {
         let p = NetPolicy::default().with_contact(Some("a@b.id"), None);
