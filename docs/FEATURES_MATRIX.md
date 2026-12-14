@@ -53,7 +53,7 @@ Status legend: **done** = wired UI + Rust core; **partial** = core done, UI limi
 | F46 | Sample-size calculator | done | `sample_*`, `power_required` |
 | F47 | Statistical test chooser | done | `choose_test` |
 | F48 | On-device CSV analysis | done | `csv_*` |
-| F49 | Offline choropleth map | partial | `map_render`; requires `tools/geo` output in assets |
+| F49 | Offline choropleth map | partial | `map_render` + `map_regions` in place and wired to `DataScreen`; the only missing input is a geoBoundaries ADM2 file (not committed: licence + size). `Core.init` extracts a bundled `geo_asset_b64` if one ever ships |
 | F50 | Thesis progress tracker | done | `thesis_*`, `ThesisScreen` |
 | F51 | Structure checklists | done | `checklists`, `ChecklistsScreen` |
 | F52 | Zettelkasten notes | done | `notes`, `NotesScreen` |

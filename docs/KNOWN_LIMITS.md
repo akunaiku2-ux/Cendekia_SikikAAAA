@@ -8,8 +8,12 @@
   into `jniLibs/arm64-v8a`. If that asset layout changes the CI step fails loudly; the
   app then reports `pdf_missing` and PDF features stay offline-disabled.
 - **Choropleth map is empty by default.** `tools/geo/build_geo.py` must be run once with a
-  legally obtained geoBoundaries ADM2 file to produce `assets/geo/indonesia_adm2.cndm`
-  (not committed: size + licensing). Until then `map_render` answers `available:false`.
+  legally obtained geoBoundaries ADM2 file to produce `indonesia_adm2.cndm` (not
+  committed: size + licensing). Until then `map_render` answers
+  `available:false, reason:geo_missing` together with the exact `path` it looked for, so
+  the failure is diagnosable rather than silent. If the app is ever built with the file as
+  an asset, `Core.init` accepts it as `geo_asset_b64`, validates the `CNDM` magic and
+  writes it next to the index; nothing else needs to change.
 - **The static index is thin, not empty.** `index-latest` ships ~20.6k Indonesian thesis
   and article records, but they come from the two OAI-PMH endpoints that answer from
   GitHub runners (DOAJ, Neliti). Indonesian campus repositories are unreachable from CI

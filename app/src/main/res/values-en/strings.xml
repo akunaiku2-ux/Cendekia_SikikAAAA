@@ -238,7 +238,7 @@
     <string name="data_pick">Pick indicator</string>
     <string name="data_series">Data series</string>
     <string name="data_map">Map</string>
-    <string name="data_map_missing">Map data not on device (download from index release)</string>
+    <string name="data_map_missing">No boundary data on this device. The map needs a geoBoundaries (CC-BY 4.0) file that is not bundled, for licensing and size; see docs/KNOWN_LIMITS.md.</string>
     <string name="data_map_scale">Scale</string>
     <string name="data_map_quantile">Quantile</string>
     <string name="data_map_equal">Equal interval</string>

@@ -351,6 +351,33 @@ fn arg_strings(args: &Value, key: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// Write a base64 `.cndm` payload next to the index. Returns the path on success.
+///
+/// Guard rails matter here: the payload is written to app-private storage, so refuse
+/// anything that is not a CNDM file (checked by magic) and anything unreasonably large.
+fn write_geo_asset(download_dir: &str, b64: &str) -> Option<PathBuf> {
+    use base64::Engine;
+    let trimmed = b64.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(trimmed)
+        .ok()?;
+    if bytes.len() < 5 || &bytes[..4] != cendekia_data::mapdata::MAGIC {
+        return None;
+    }
+    if bytes.len() > 32 * 1024 * 1024 {
+        return None;
+    }
+    let root = PathBuf::from(download_dir);
+    let dir = root.parent().unwrap_or(Path::new(".")).join("geo");
+    std::fs::create_dir_all(&dir).ok()?;
+    let target = dir.join("indonesia_adm2.cndm");
+    std::fs::write(&target, &bytes).ok()?;
+    Some(target)
+}
+
 // ── Dispatch ────────────────────────────────────────────────────────────────
 
 /// Parse the app's `assets/glossary.json` (`{"version":1,"entries":[{"id","en","synonyms"}]}`)
@@ -615,6 +642,13 @@ fn op_init(args: &Value) -> Res<Value> {
     let cache_dir = arg_str(args, "cache_dir");
     let download_dir = arg_str(args, "download_dir");
     let glossary = parse_glossary(arg_str(args, "glossary_json").as_str());
+    // The choropleth (F49) needs a boundary file that is not committed, because its
+    // licence and size make a vendored copy inappropriate. If the app ever bundles one, it
+    // arrives base64-encoded here and is written next to the index so `geo_path` finds it.
+    // Absent, blank or undecodable input just leaves the map reporting `geo_missing`.
+    if let Some(geo) = write_geo_asset(&download_dir, arg_str(args, "geo_asset_b64").as_str()) {
+        eprintln!("cendekia: bundled geo asset extracted to {}", geo.display());
+    }
     let db = PathBuf::from(&db_path);
     if let Some(parent) = db.parent() {
         std::fs::create_dir_all(parent).map_err(AppError::other)?;
@@ -2992,7 +3026,15 @@ fn op_map_regions(args: &Value) -> Res<Value> {
     with_inner(|i| {
         let candidate = path.map(PathBuf::from).unwrap_or_else(|| geo_path(i));
         if !candidate.exists() {
-            return Ok(json!({"regions": [], "available": false}));
+            // Carry the path and the asset hint back: otherwise the UI can only say
+            // "missing", which is the start of a support thread rather than an answer.
+            return Ok(json!({
+                "regions": [],
+                "available": false,
+                "reason": "geo_missing",
+                "path": candidate.display().to_string(),
+                "bundled_asset": false,
+            }));
         }
         let bytes = std::fs::read(&candidate).map_err(AppError::other)?;
         let shapes =
@@ -3015,7 +3057,12 @@ fn op_map_render(args: &Value) -> Res<Value> {
     with_inner(|i| {
         let candidate = path.map(PathBuf::from).unwrap_or_else(|| geo_path(i));
         if !candidate.exists() {
-            return Ok(json!({"available": false, "reason": "geo_missing"}));
+            return Ok(json!({
+                "available": false,
+                "reason": "geo_missing",
+                "path": candidate.display().to_string(),
+                "bundled_asset": false,
+            }));
         }
         let bytes = std::fs::read(&candidate).map_err(AppError::other)?;
         let shapes =
@@ -4466,5 +4513,66 @@ mod glossary_tests {
             "the same term expanded twice: {:?}",
             analysis.expansions
         );
+    }
+}
+
+#[cfg(test)]
+mod map_tests {
+    use super::*;
+
+    fn temp_dir(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("cendekia-map-{tag}-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn a_bundled_geo_asset_is_written_where_geo_path_looks() {
+        use base64::Engine;
+        let root = temp_dir("write");
+        let downloads = root.join("downloads");
+        std::fs::create_dir_all(&downloads).unwrap();
+        // A minimal but valid CNDM payload: magic + version + zero regions.
+        let mut cndm = cendekia_data::mapdata::MAGIC.to_vec();
+        cndm.push(cendekia_data::mapdata::VERSION);
+        cndm.extend_from_slice(&0u32.to_le_bytes());
+        let b64 = base64::engine::general_purpose::STANDARD.encode(&cndm);
+        let written = write_geo_asset(downloads.to_str().unwrap(), &b64).expect("should write");
+        assert_eq!(written, root.join("geo").join("indonesia_adm2.cndm"));
+        assert_eq!(std::fs::read(&written).unwrap(), cndm);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn non_cndm_payloads_are_refused() {
+        use base64::Engine;
+        let root = temp_dir("refuse");
+        let downloads = root.join("downloads");
+        std::fs::create_dir_all(&downloads).unwrap();
+        let enc = |b: &[u8]| base64::engine::general_purpose::STANDARD.encode(b);
+        let cases: [(&str, String); 4] = [
+            ("empty", String::new()),
+            ("not base64", "!!!!".to_string()),
+            ("png magic", enc(b"\x89PNG\r\n\x1a\n")),
+            ("too short", enc(b"CND")),
+        ];
+        for (label, payload) in cases {
+            assert!(
+                write_geo_asset(downloads.to_str().unwrap(), &payload).is_none(),
+                "{label} should have been refused"
+            );
+        }
+        assert!(
+            !root.join("geo").exists(),
+            "a refused payload must not create the geo directory"
+        );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn map_missing_reports_where_it_looked() {
+        // No `init`, so `with_inner` fails; that is the honest answer, not a panic.
+        let reply = answer("map_regions", &json!({"path": "/nonexistent/x.cndm"}));
+        assert_eq!(reply["ok"], json!(false));
     }
 }

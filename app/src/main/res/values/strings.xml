@@ -457,7 +457,7 @@
 
     <string name="data_map">Peta</string>
 
-    <string name="data_map_missing">Data peta belum tersedia di perangkat (unduh dari rilis index)</string>
+    <string name="data_map_missing">Data batas wilayah belum ada di perangkat. Peta memerlukan berkas geoBoundaries (CC-BY 4.0) yang tidak ikut dipaketkan karena lisensi dan ukurannya; lihat docs/KNOWN_LIMITS.md.</string>
 
     <string name="data_map_scale">Skala</string>
 
