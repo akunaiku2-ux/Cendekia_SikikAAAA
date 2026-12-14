@@ -49,6 +49,10 @@ jobs:
               rust: ['core/**', 'tools/**', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain*'],
               android: ['app/**', 'gradle/**', 'build.gradle.kts', 'settings.gradle.kts',
                         'gradle.properties', 'core/**', 'Cargo.toml', 'Cargo.lock'],
+              // The build scripts themselves are code: a wrong NDK path, Gradle version or
+              // toolchain pin breaks the Android build without touching app/.
+              buildscripts: ['build.gradle.kts', 'settings.gradle.kts', 'gradle.properties',
+                             'gradle/**', '.github/workflows/**'],
               pdfium: ['app/build.gradle.kts', 'app/src/main/cpp/**', '.github/workflows/ci.yml'],
             };
             // Glob -> RegExp, one character at a time. A regex-replace chain gets this
@@ -89,12 +93,19 @@ jobs:
             }
             if (files) core.info(`comparing ${base.slice(0, 7)}...${String(head).slice(0, 7)}: ${files.length} file(s)`);
             if (note) core.warning(note);
+            const hits = {};
             for (const [key, paths] of Object.entries(globs)) {
-              const hit = files
+              hits[key] = files
                 ? files.some((f) => paths.some((p) => globToRx(p).test(f)))
                 : true;
-              core.setOutput(key, hit ? "true" : "false");
-              core.info(`${key}: ${hit}`);
+              core.info(`${key}: ${hits[key]}`);
+            }
+            // A build-script or workflow edit must still build the app: previously a PR
+            // touching only ci.yml reported android=false, so Android was skipped and the
+            // workflow change was never exercised.
+            hits.android = hits.android || hits.buildscripts;
+            for (const key of ["rust", "android", "pdfium"]) {
+              core.setOutput(key, hits[key] ? "true" : "false");
             }
 
   guards:
