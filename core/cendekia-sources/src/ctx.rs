@@ -301,6 +301,62 @@ pub fn cache_key_for(url: &str, headers: &[(&str, &str)]) -> String {
 }
 
 /// JSON fetch with tolerant parsing: returns Value, callers pick fields with defaults.
+/// Download a large asset (an index shard) that must not enter the HTTP cache.
+///
+/// `fetch` is built for API payloads: it caps bodies at `max_response_bytes` and
+/// stores every success in `http_cache`. A shard is both too large and pointless to
+/// cache -- the caller writes it to its own file -- so caching it would double the
+/// on-device footprint. Here the body is only checked against GitHub's own size limit.
+pub async fn fetch_asset(ctx: &Ctx, url: &str) -> Result<Vec<u8>> {
+    const MAX_ASSET_BYTES: usize = 256 * 1024 * 1024;
+    let host = Ctx::host(url);
+    if host.is_empty() {
+        return Err(Error::Config(format!("bad url: {url}")));
+    }
+    match ctx.limits.acquire(&host, now_millis()) {
+        Ok(()) => {}
+        Err(Waited::Wait(ms)) => {
+            if ms > 3_000 {
+                return Err(Error::RateLimited {
+                    retry_after_secs: Some(ms / 1000),
+                });
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(ms)).await;
+        }
+        Err(Waited::Open { until_ms }) => {
+            return Err(Error::CircuitOpen {
+                host: host.clone(),
+                until_unix: until_ms / 1000,
+            })
+        }
+    }
+    let resp = ctx.client.get(url).send().await?;
+    let status = resp.status();
+    if !status.is_success() {
+        ctx.limits.record_failure(&host, now_millis());
+        return Err(Error::Http {
+            status: status.as_u16(),
+            body_excerpt: String::new(),
+        });
+    }
+    if let Some(len) = resp.content_length() {
+        if len as usize > MAX_ASSET_BYTES {
+            return Err(Error::TooLarge);
+        }
+    }
+    let bytes = resp.bytes().await?;
+    if bytes.len() > MAX_ASSET_BYTES {
+        return Err(Error::TooLarge);
+    }
+    // A GitHub 404 for a missing shard is served as HTML; never hand that to zstd.
+    if looks_like_html(&bytes) {
+        ctx.limits.record_failure(&host, now_millis());
+        return Err(Error::Parse("unexpected HTML response".into()));
+    }
+    ctx.limits.record_success(&host);
+    Ok(bytes.to_vec())
+}
+
 pub async fn fetch_json(ctx: &Ctx, url: &str, ttl_secs: i64) -> Result<serde_json::Value> {
     let bytes = fetch(ctx, url, ttl_secs, &[]).await?;
     serde_json::from_slice(&bytes).map_err(|e| Error::Parse(format!("json: {e}")))

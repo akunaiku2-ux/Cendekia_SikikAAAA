@@ -473,16 +473,29 @@ private fun IndexTab(nav: NavController) {
         Text(stringResource(R.string.index_hint), style = MaterialTheme.typography.bodySmall)
         info?.let { i ->
             Text(stringResource(R.string.index_records, i.optLong("records")), style = MaterialTheme.typography.titleMedium)
+            // generated_at is a unix-seconds stamp (see build-index). Showing how old the
+            // copy is matters more than the exact moment: the index refreshes weekly.
+            val stamp = i.optString("generated_at").toLongOrNull() ?: 0L
+            if (stamp > 0L) {
+                val days = ((System.currentTimeMillis() / 1000L - stamp) / 86_400L).coerceAtLeast(0L)
+                Text(
+                    stringResource(R.string.index_age, days),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedButton(onClick = {
                 scope.launch {
+                    error = null
                     // The manifest ships with the index-latest release; fetch it through
                     // the native stack so the app's UA, cache and rate limits apply.
                     Repository.indexManifest().onFailure { error = it.message }
                         .onSuccess { m ->
                             Repository.indexDownload(m.optString("manifest"))
-                                .onSuccess { info = it }
+                                // index_download answers {"shards": n}; the record count
+                                // and per-shard detail come from index_info afterwards.
+                                .onSuccess { Repository.indexInfo().onSuccess { info = it } }
                                 .onFailure { error = it.message }
                         }
                 }

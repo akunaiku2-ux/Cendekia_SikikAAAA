@@ -16,23 +16,49 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
 
+      - name: Restore the accumulated corpus
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          mkdir -p data
+          # The corpus accumulates as a release asset: a repository having a bad day must
+          # never shrink what users can already search.
+          gh release download index-corpus --pattern theses.jsonl \
+            --dir data --clobber 2>/dev/null \
+            && wc -l data/theses.jsonl \
+            || echo "no cached corpus yet"
+
       - name: Harvest OAI-PMH metadata (incremental)
         run: |
           set -uo pipefail
           mkdir -p data
-          # Harvesting is best effort: a dead endpoint must not fail the run, because the
-          # build step below re-uses the committed corpus as a fallback.
+          # Walk a different slice of each repository every run so the accumulated
+          # corpus actually grows instead of re-reading the same first page.
+          WINDOW=$(( ( $(date -u +%j) % 12 ) * 90 + 90 ))
+          echo "harvest window: last ${WINDOW} days" | tee harvest.log
           python3 tools/harvest/harvest.py \
-            --out data/theses.weekly.jsonl --limit 20000 2>&1 | tee harvest.log || true
-          if [ -s data/theses.weekly.jsonl ]; then
-            wc -l data/theses.weekly.jsonl
-            cat data/theses.weekly.jsonl >> data/theses.jsonl
-          fi
+            --out data/theses.weekly.jsonl --limit 20000 --from-days "$WINDOW" \
+            2>&1 | tee -a harvest.log || true
+          python3 tools/harvest/merge.py \
+            --old data/theses.jsonl --new data/theses.weekly.jsonl --out data/theses.jsonl \
+            2>&1 | tee -a harvest.log
           if [ ! -s data/theses.jsonl ]; then
             echo "no thesis metadata available to index" | tee -a harvest.log
             exit 1
           fi
-          wc -l data/theses.jsonl | tee -a harvest.log
+
+      - name: Save the accumulated corpus
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          [ -s data/theses.jsonl ] || exit 0
+          gh release view index-corpus >/dev/null 2>&1 || \
+            gh release create index-corpus --title "Harvested thesis corpus" \
+              --notes "Accumulated OAI-PMH metadata used to build the searchable index. Append-only."
+          gh release upload index-corpus data/theses.jsonl --clobber
 
       - name: Build shards
         run: |
@@ -80,3 +106,33 @@ jobs:
           gh release create "index-$(date -u +%Y%m%d)" --title "Index snapshot $(date -u +%F)" --notes "Dated archive of the weekly index." 2>/dev/null || true
           find build/index -name '*.db.zst' -print0 | xargs -0 gh release upload "index-$(date -u +%Y%m%d)" --clobber
           gh release upload "index-$(date -u +%Y%m%d)" build/index/manifest.json --clobber
+
+      - name: Verify the published shards
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          python3 -m pip install --quiet zstandard
+          python3 tools/index/verify_release.py \
+            --repo "${{ github.repository }}" --tag index-latest --shards 3 \
+            2>&1 | tee verify.log
+
+      - name: Attach the verification result to the report
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -uo pipefail
+          # The run log endpoint is not always reachable; the commit comment is.
+          [ -s verify.log ] || exit 0
+          {
+            echo ""
+            echo "### Shard verification"
+            echo ""
+            echo '```'
+            tail -n 12 verify.log
+            echo '```'
+          } > verify.md
+          gh api "repos/${{ github.repository }}/commits/$SHA/comments" \
+            -F body=@verify.md >/dev/null || true

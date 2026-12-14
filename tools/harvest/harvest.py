@@ -59,7 +59,7 @@ PROVINCE_HINTS = {
     # "Universitas Syiah Kuala", almost never "Banda Aceh".
     "syiah kuala": "Aceh", "unsyiah": "Aceh", "ar-raniry": "Aceh", "arraniry": "Aceh",
     "malikussaleh": "Aceh", "unimal": "Aceh", "samudra": "Aceh",
-    "universitas sumatera utara": "Sumatera Utara", "usu ": "Sumatera Utara",
+    "universitas sumatera utara": "Sumatera Utara", "usu": "Sumatera Utara",
     "negeri medan": "Sumatera Utara", "nommensen": "Sumatera Utara",
     "andalas": "Sumatera Barat", "unand": "Sumatera Barat", "padang": "Sumatera Barat",
     "negeri padang": "Sumatera Barat", "bengkulu": "Bengkulu",
@@ -69,10 +69,10 @@ PROVINCE_HINTS = {
     "uin jakarta": "DKI Jakarta", "pajajaran": "Jawa Barat", "padjadjaran": "Jawa Barat",
     "itb": "Jawa Barat", "bandung": "Jawa Barat", "bogor": "Jawa Barat",
     "diponegoro": "Jawa Tengah", "undip": "Jawa Tengah", "negeri semarang": "Jawa Tengah",
-    "sebelas maret": "Jawa Tengah", "uns ": "Jawa Tengah", "gadjah mada": "DI Yogyakarta",
+    "sebelas maret": "Jawa Tengah", "uns": "Jawa Tengah", "gadjah mada": "DI Yogyakarta",
     "ugm": "DI Yogyakarta", "yogyakarta": "DI Yogyakarta", "sunankalijaga": "DI Yogyakarta",
     "islam negeri sunan kalijaga": "DI Yogyakarta", "airlangga": "Jawa Timur",
-    "unair": "Jawa Timur", "brawijaya": "Jawa Timur", "its ": "Jawa Timur",
+    "unair": "Jawa Timur", "brawijaya": "Jawa Timur", "its": "Jawa Timur",
     "negeri malang": "Jawa Timur", "jember": "Jawa Timur", "surabaya": "Jawa Timur",
     "udayana": "Bali", "unud": "Bali", "bali": "Bali",
     "mataram": "Nusa Tenggara Barat", "ntb": "Nusa Tenggara Barat",
@@ -89,12 +89,21 @@ PROVINCE_HINTS = {
 }
 
 
+# Matching must be on word boundaries: a plain substring test put a Spanish journal in
+# "Bali" because one author happened to be named Bali, and would do the same for any
+# name containing "riau" or "bali".
+_PROVINCE_RX = [
+    (re.compile(r"\b" + re.escape(needle.strip()) + r"\b"), province)
+    for needle, province in sorted(PROVINCE_HINTS.items(), key=lambda kv: -len(kv[0]))
+]
+
+
 def guess_province(text: str) -> str:
     low = (text or "").lower()
     # Longest needle first: "universitas indonesia" must win over the bare "indonesia".
-    for needle in sorted(PROVINCE_HINTS, key=len, reverse=True):
-        if needle in low:
-            return PROVINCE_HINTS[needle]
+    for pattern, province in _PROVINCE_RX:
+        if pattern.search(low):
+            return province
     return ""
 
 
@@ -145,7 +154,15 @@ def record_digest(identifier: str, title: str) -> str:
     return str(int(digest[:15], 16) % (10 ** 12))
 
 
-def harvest_endpoint(name: str, endpoint: str, limit: int, delay: float):
+def _iso_date(ts: float) -> str:
+    return time.strftime("%Y-%m-%d", time.gmtime(ts))
+
+
+def days_ago(days: int) -> float:
+    return time.time() - days * 86400
+
+
+def harvest_endpoint(name: str, endpoint: str, limit: int, delay: float, start_from: int = 0):
     token = None
     yielded = 0
     stats = {"pages": 0, "records": 0, "untitled": 0}
@@ -153,20 +170,48 @@ def harvest_endpoint(name: str, endpoint: str, limit: int, delay: float):
         params = {"verb": "ListRecords", "metadataPrefix": "oai_dc"}
         if token:
             params = {"verb": "ListRecords", "resumptionToken": token}
+        elif start_from > 0:
+            # OAI-PMH has no offset, but `from` is a date, so a weekly run that always
+            # starts at the beginning would only ever see the same first page. Walking
+            # the window backwards gives each run fresh material.
+            params["from"] = _iso_date(days_ago(start_from))
         url = endpoint + ("&" if "?" in endpoint else "?") + urllib.parse.urlencode(params)
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": UA})
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                body = resp.read()
-        except Exception as exc:  # noqa: BLE001 - network best effort
-            print(f"[{name}] fetch failed: {exc}", file=sys.stderr)
+        body = None
+        last = None
+        # A single timeout used to cost the whole repository; retry twice with backoff
+        # so one slow page does not silently drop thousands of records.
+        for attempt in range(3):
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": UA})
+                with urllib.request.urlopen(req, timeout=60) as resp:
+                    body = resp.read()
+                break
+            except Exception as exc:  # noqa: BLE001 - network best effort
+                last = exc
+                time.sleep(2 * (attempt + 1))
+        if body is None:
+            print(f"[{name}] fetch failed: {last}", file=sys.stderr)
             # A dead or empty repository must not stop the remaining endpoints.
             return
         try:
             root = ET.fromstring(body)
-        except ET.ParseError as exc:
-            print(f"[{name}] bad XML: {exc}", file=sys.stderr)
-            return
+        except ET.ParseError:
+            # Some repositories emit one malformed page mid-stream. Salvage what parses
+            # rather than discarding every record harvested so far.
+            salvaged = re.sub(rb"&(?![a-zA-Z]+;|#\d+;)", b"&amp;", body)
+            try:
+                root = ET.fromstring(salvaged)
+                print(f"[{name}] recovered a malformed page", file=sys.stderr)
+            except ET.ParseError:
+                # XML declarations can also disagree with the payload's real namespace
+                # usage; strip the declaration and retry once, then give up quietly.
+                try:
+                    root = ET.fromstring(salvaged.decode("utf-8", "replace")
+                                         .split("?>", 1)[-1])
+                    print(f"[{name}] recovered without the declaration", file=sys.stderr)
+                except ET.ParseError as exc:
+                    print(f"[{name}] bad XML: {exc}", file=sys.stderr)
+                    return
         records = root.findall(".//oai:record", NS)
         if not records:
             # Namespace prefix drift is the other silent-zero failure mode.
@@ -188,7 +233,15 @@ def harvest_endpoint(name: str, endpoint: str, limit: int, delay: float):
             m = re.search(r"(19|20)\d{2}", date)
             if m:
                 year = m.group(0)
-            kind = "thesis" if re.search(r"skripsi|thesis|tesis|disertasi", (title + subjects).lower()) else "article"
+            # Being honest about what a row *is* matters: DOAJ's OAI layer serves journal
+            # records, and calling those "article" would overstate the index.
+            haystack = (title + " " + subjects).lower()
+            if re.search(r"skripsi|thesis|tesis|disertasi|disertasi|tugas akhir", haystack):
+                kind = "thesis"
+            elif re.search(r"\bjournal\b|\bjurnal\b", haystack) or first_dc(record, "type").lower() == "journal":
+                kind = "journal"
+            else:
+                kind = "article"
             url = ""
             for ident in all_dc(record, "identifier"):
                 if ident.startswith("http"):
@@ -200,19 +253,32 @@ def harvest_endpoint(name: str, endpoint: str, limit: int, delay: float):
                 if m2:
                     doi = m2.group(0).rstrip(".")
                     break
+            # DOAJ emits no dc:creator or dc:description: its records are *journals*,
+            # so the publisher is the only attribution there is and dc:relation points at
+            # the journal landing page. Datacite and Neliti do carry creators.
+            publisher = first_dc(record, "publisher")
+            relation = first_dc(record, "relation")
+            if not creators:
+                creators = publisher
+            if not url:
+                url = relation
+            lang = first_dc(record, "language").lower()
+            # "en" journals are indexed by Indonesian publishers but are not Indonesian
+            # scholarship; keep the explicit language so a search can filter it.
+            lang = "en" if lang.startswith("en") else "id"
             yield {
                 "record_id": f"{name}:{record_digest(identifier, title)}",
                 "title": re.sub(r"\s+", " ", title),
                 "authors": creators,
                 "abstract_": re.sub(r"\s+", " ", first_dc(record, "description"))[:2000],
                 "subjects": subjects,
-                "repository": name,
+                "repository": publisher or name,
                 "province": guess_province(creators + " " + subjects + " " + title),
                 "year": year,
                 "kind": kind,
                 "url": url,
                 "doi": doi,
-                "lang": "id",
+                "lang": lang,
             }
             yielded += 1
         token_el = root.find(".//oai:resumptionToken", NS)
@@ -269,6 +335,12 @@ def main() -> int:
     parser.add_argument("--endpoint", action="append", default=[], help="extra endpoint (name=url)")
     parser.add_argument("--delay", type=float, default=1.0)
     parser.add_argument(
+        "--from-days",
+        type=int,
+        default=0,
+        help="ask each endpoint for records modified in the last N days (0 = from the start)",
+    )
+    parser.add_argument(
         "--discover-doaj",
         action="store_true",
         help="add Indonesian journal OAI-PMH endpoints discovered from DOAJ",
@@ -305,7 +377,7 @@ def main() -> int:
     with open(args.out, "w", encoding="utf-8") as out:
         for name, url in endpoints:
             kept = 0
-            for row in harvest_endpoint(name, url, args.limit, args.delay):
+            for row in harvest_endpoint(name, url, args.limit, args.delay, args.from_days):
                 # DOAJ, Neliti and the campus repositories overlap; one row per work.
                 if row["record_id"] in seen:
                     continue

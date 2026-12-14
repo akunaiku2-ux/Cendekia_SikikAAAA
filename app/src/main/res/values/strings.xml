@@ -553,6 +553,9 @@
 
     <string name="index_records">%1$d catatan</string>
 
+
+    <string name="index_age">Indeks berumur %1$d hari</string>
+
     <string name="index_gap">Peta celah</string>
 
     <string name="index_gap_province">Menurut provinsi</string>
