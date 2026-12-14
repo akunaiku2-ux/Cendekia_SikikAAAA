@@ -241,8 +241,13 @@ fun ThesisScreen(nav: NavController, projectId: Long) {
 @Composable
 fun ChecklistScreen(nav: NavController, checklistId: Long) {
     val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val failedLabel = stringResource(R.string.common_failed)
     var items by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var name by remember { mutableStateOf("") }
+    fun report(message: String?) {
+        scope.launch { snackbarHostState.showSnackbar(message ?: failedLabel) }
+    }
     fun refresh() {
         scope.launch {
             Repository.checklistItems(checklistId).onSuccess { items = it }.onFailure { report(it.message) }
@@ -254,7 +259,10 @@ fun ChecklistScreen(nav: NavController, checklistId: Long) {
             .onFailure { report(it.message) }
         refresh()
     }
-    Scaffold(topBar = { CendekiaTopBar(name.ifBlank { stringResource(R.string.checklist_title) }, null, onBack = { nav.popBackStack() }) }) { padding ->
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        topBar = { CendekiaTopBar(name.ifBlank { stringResource(R.string.checklist_title) }, null, onBack = { nav.popBackStack() }) },
+    ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             items.forEach { item ->
                 val done = item.optBoolean("done", false) || item.optInt("done") == 1
