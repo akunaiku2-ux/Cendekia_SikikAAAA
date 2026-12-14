@@ -60,7 +60,8 @@ object Core {
                 .put("db_path", File(files, "cendekia.db").absolutePath)
                 .put("cache_dir", File(context.cacheDir, "http").absolutePath)
                 .put("download_dir", File(files, "downloads").absolutePath)
-                .put("glossary_json", readAsset(context, "glossary.json")),
+                .put("glossary_json", readAsset(context, "glossary.json"))
+                .put("sinta_json", readAsset(context, "sinta_journals.json")),
         )
     }
 

@@ -81,6 +81,10 @@ struct Inner {
     /// Terms layered over `cendekia_search::expand::DEFAULT_GLOSSARY`, rebuilt from the
     /// pasted JSON on every `init`. Empty when the app has no asset.
     glossary: Vec<(String, String)>,
+    /// Optional ISSN -> SINTA level table (F14), supplied by the app when it ships one.
+    /// The project has no reuse-permitting source, so this is normally empty and the badge
+    /// reports "unavailable" rather than a level nobody can verify.
+    sinta: Vec<(String, u8)>,
 }
 
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
@@ -380,6 +384,27 @@ fn write_geo_asset(download_dir: &str, b64: &str) -> Option<PathBuf> {
 
 // ── Dispatch ────────────────────────────────────────────────────────────────
 
+/// Parse an optional SINTA table: `[{"issn":"1234-5678","level":2}]`, or `[]`.
+///
+/// An empty array is the shipped state and is not an error. Anything malformed also yields
+/// an empty table, so a bad dataset degrades to "unavailable" instead of failing startup or
+/// inventing a level. Levels outside 1..=6 are dropped: SINTA only defines S1..S6.
+fn parse_sinta(text: &str) -> Vec<(String, u8)> {
+    let Ok(Value::Array(rows)) = serde_json::from_str::<Value>(text) else {
+        return Vec::new();
+    };
+    rows.iter()
+        .filter_map(|row| {
+            let issn = row.get("issn").and_then(|v| v.as_str())?.trim();
+            let level = row.get("level").and_then(|v| v.as_u64())?;
+            if issn.is_empty() || !(1..=6).contains(&level) {
+                return None;
+            }
+            Some((issn.to_string(), level as u8))
+        })
+        .collect()
+}
+
 /// Parse the app's `assets/glossary.json` (`{"version":1,"entries":[{"id","en","synonyms"}]}`)
 /// into `(id_term, en_term)` pairs for `cendekia_search::expand::analyze`.
 ///
@@ -642,6 +667,7 @@ fn op_init(args: &Value) -> Res<Value> {
     let cache_dir = arg_str(args, "cache_dir");
     let download_dir = arg_str(args, "download_dir");
     let glossary = parse_glossary(arg_str(args, "glossary_json").as_str());
+    let sinta = parse_sinta(arg_str(args, "sinta_json").as_str());
     // The choropleth (F49) needs a boundary file that is not committed, because its
     // licence and size make a vendored copy inappropriate. If the app ever bundles one, it
     // arrives base64-encoded here and is written next to the index so `geo_path` finds it.
@@ -713,6 +739,7 @@ fn op_init(args: &Value) -> Res<Value> {
         queue_paused: Mutex::new(false),
         night: Mutex::new(night),
         glossary,
+        sinta,
     };
     *state_lock().lock().map_err(|_| AppError::other("lock"))? = Some(inner);
     Ok(json!({"version": VERSION, "db": db_path}))
@@ -1337,10 +1364,16 @@ fn op_badges(args: &Value) -> Res<Value> {
             if let Ok(found) = block_on(cendekia_sources::doaj::by_issn(&ctx, issn)) {
                 badges.in_doaj = Some(found);
             }
+            // Was never called: the field was always null even when a table existed.
+            badges.sinta_level = cendekia_quality::journal::sinta_level(issn, &i.sinta);
         }
         Ok(json!({
             "in_doaj": badges.in_doaj,
             "sinta_level": badges.sinta_level,
+            // Whether a SINTA table was supplied at all. Without this the UI cannot
+            // distinguish "journal is not ranked" from "we have no ranking data", and the
+            // string tool_sinta_missing exists precisely to say the latter.
+            "sinta_available": !i.sinta.is_empty(),
             "citations": badges.citation_count,
             "oa": badges.oa,
             "kind": badges.kind,
@@ -4574,5 +4607,76 @@ mod map_tests {
         // No `init`, so `with_inner` fails; that is the honest answer, not a panic.
         let reply = answer("map_regions", &json!({"path": "/nonexistent/x.cndm"}));
         assert_eq!(reply["ok"], json!(false));
+    }
+}
+
+#[cfg(test)]
+mod sinta_tests {
+    use super::*;
+
+    #[test]
+    fn empty_table_is_the_shipped_state_and_is_not_an_error() {
+        assert!(parse_sinta("[]").is_empty());
+        assert!(parse_sinta("").is_empty());
+    }
+
+    #[test]
+    fn parses_a_normal_table() {
+        let json = r#"[{"issn":"1234-5678","level":2},{"issn":"8765-4321","level":6}]"#;
+        let table = parse_sinta(json);
+        assert_eq!(table.len(), 2);
+        assert_eq!(table[0], ("1234-5678".into(), 2));
+        assert_eq!(table[1], ("8765-4321".into(), 6));
+    }
+
+    #[test]
+    fn out_of_range_levels_and_bad_rows_are_dropped() {
+        // SINTA only defines S1..S6; a 0 or a 9 is not a level, it is a data error.
+        let json = r#"[
+            {"issn":"1234-5678","level":0},
+            {"issn":"1234-5678","level":7},
+            {"issn":"","level":3},
+            {"level":3},
+            {"issn":"9999-0000"},
+            "not an object",
+            {"issn":"1111-2222","level":3}
+        ]"#;
+        let table = parse_sinta(json);
+        assert_eq!(table, vec![("1111-2222".into(), 3)]);
+    }
+
+    #[test]
+    fn issn_whitespace_is_trimmed_so_lookups_match() {
+        // The record's ISSN comes from a provider; the table's comes from a human-edited
+        // file. Normalising on the table side keeps the exact-match lookup working.
+        let table = parse_sinta(r#"[{"issn":"  1234-5678\t","level":4}]"#);
+        assert_eq!(table, vec![("1234-5678".into(), 4)]);
+    }
+
+    #[test]
+    fn malformed_json_degrades_to_empty() {
+        for bad in ["{", "null", r#"{"issn":"x"}"#, "42"] {
+            assert!(parse_sinta(bad).is_empty(), "should reject {bad:?}");
+        }
+    }
+
+    /// The lookup the badge now uses. It was defined in `cendekia-quality` and called by
+    /// nothing, so this is the first test that exercises it through the real path.
+    #[test]
+    fn badge_lookup_matches_on_issn() {
+        let table = parse_sinta(r#"[{"issn":"1234-5678","level":2}]"#);
+        assert_eq!(
+            cendekia_quality::journal::sinta_level("1234-5678", &table),
+            Some(2)
+        );
+        assert_eq!(
+            cendekia_quality::journal::sinta_level("0000-0000", &table),
+            None
+        );
+        assert_eq!(
+            cendekia_quality::journal::sinta_level("1234-5678", &[]),
+            None,
+            "an empty table must answer None, not invent a level"
+        );
     }
 }

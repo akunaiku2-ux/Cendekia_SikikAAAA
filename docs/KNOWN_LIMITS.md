@@ -20,8 +20,13 @@
   (404, expired certificate, NXDOMAIN), so provincial coverage is uneven — `nasional`
   dominates, and provinces with few records have genuinely few. Until a campus endpoint
   becomes reachable, treat per-province counts as a floor, not a census.
-- **SINTA badges absent** — no reuse-permitting source found; `data/sinta_journals.json`
-  ships empty (spec §5).
+- **SINTA badges are wired but have no data.** No reuse-permitting source was found, so
+  `data/sinta_journals.json` ships empty (spec §5) and is bundled as an asset. The path is
+  complete: `parse_sinta` reads `[{"issn","level"}]`, `Core.init` passes it, and
+  `badges` returns both `sinta_level` and `sinta_available`. With the shipped empty table
+  the UI shows "SINTA data unavailable" for records that carry an ISSN, rather than a
+  level nobody can verify. Drop a table into `data/sinta_journals.json`, copy it to the
+  asset, and the badge starts appearing; no code change is needed.
 - **Open peer review coverage is thin**: Crossref `peer-review` types and OpenReview are
   the only routes; absence shows "no open reviews found" rather than an error.
 - **Translation and OCR require ML Kit models** downloaded on first use (network); the
