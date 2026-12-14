@@ -77,7 +77,9 @@ pub fn build_export(conn: &Connection) -> ExportBundle {
     ExportBundle {
         schema_version: SCHEMA_VERSION,
         exported_at: cendekia_sources::model::cendekia_time_now(),
-        app_version: "1.0.0".into(),
+        // Same constant the HTTP User-Agent and JNI `version` op report, so an exported
+        // bundle can never claim a version the app is not running.
+        app_version: cendekia_sources::http::VERSION.into(),
         records: dump_table(conn, "records"),
         library_items: dump_table(conn, "library_items"),
         collections: dump_table(conn, "collections"),

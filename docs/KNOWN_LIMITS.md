@@ -22,6 +22,9 @@
   the only routes; absence shows "no open reviews found" rather than an error.
 - **Translation and OCR require ML Kit models** downloaded on first use (network); the
   app works without them, showing the original text.
+- **A number of UI strings are unused.** ~190 `strings.xml` entries describe wording the
+  screens no longer render (older tab labels, unused badges). They are harmless but they
+  inflate the translation surface; treat the string file as partially aspirational.
 - **BYOK AI** calls an OpenAI-compatible endpoint only; providers with other schemas need
   a custom base URL that speaks the same protocol.
 - **Google Books** works without a key at low rate; set a key for stable throughput.
@@ -29,10 +32,19 @@
 - **Scanning** needs camera permission; the library/manual paths work without it.
 - **Verification is CI-only.** There is no local Rust/Android toolchain in the build
   sandbox, so every change is validated by GitHub Actions: the Rust job runs
-  `cargo build --workspace --all-targets`, `cargo fmt --check`, `clippy -D warnings`
-  (zero warnings, style included) and the full test suite; the Android job runs
-  `lintRelease` and `assembleRelease`. A separate non-gating clippy pass still records
-  the style inventory into the published log so regressions are visible.
+  `cargo fmt --check`, `cargo build --workspace --all-targets`, `clippy -D warnings`
+  (zero warnings, style included) and the full test suite. The Android job runs
+  `lintRelease` + `assembleRelease` **only on pushes to main and on tags**; a pull
+  request gets a cached `assembleDebug` instead, which is roughly a third of the runner
+  minutes. Formatting is never auto-committed any more — a PR with unformatted Rust fails
+  with a diff, so run `cargo fmt --all` locally before pushing.
+- **Version numbers have one source of truth: the git tag.** `app/build.gradle.kts`
+  derives `versionName`/`versionCode` from `CENDEKIA_VERSION` (set by `release.yml` from
+  the tag), falling back to the newest version named in `README.md`. The Rust constants
+  (`cendekia-ffi` `VERSION`, the HTTP `User-Agent` in `cendekia-sources`) are checked
+  against the same value by `tools/ci/check_version.py`, which runs on every PR and again
+  before a tagged release builds. 1.0.2 shipped while every surface still said 1.0.0 and
+  `versionCode` was still 1, which would have made Android refuse the upgrade.
 - **The shipped artefact is signed only if keystore secrets exist.** `release.yml`
   uses `KEYSTORE_B64`/`KEYSTORE_PASSWORD`/`KEY_ALIAS`/`KEY_PASSWORD`; without them the
   release APK is the debug-signed build produced by Gradle's default config, which is

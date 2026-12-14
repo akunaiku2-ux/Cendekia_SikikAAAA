@@ -45,6 +45,7 @@ import androidx.navigation.NavController
 import app.cendekia.AppViewModel
 import app.cendekia.BuildConfig
 import app.cendekia.R
+import app.cendekia.data.ErrorText
 import app.cendekia.data.AppSettings
 import app.cendekia.data.Provider
 import app.cendekia.data.Repository
@@ -221,7 +222,7 @@ fun SettingsScreen(nav: NavController, vm: AppViewModel) {
                 scope.launch {
                     val target = java.io.File(context.filesDir, "exports/cendekia-${System.currentTimeMillis()}.zip")
                     target.parentFile?.mkdirs()
-                    Repository.exportAll(target).onSuccess { snackbar(scope, snackbarHostState, target.absolutePath) }.onFailure { error = it.message }
+                    Repository.exportAll(target).onSuccess { snackbar(scope, snackbarHostState, target.absolutePath) }.onFailure { error = ErrorText.of(context, it) }
                 }
             }) { Text(stringResource(R.string.export_full)) }
             TextButton(onClick = { wipeConfirm = true }) {

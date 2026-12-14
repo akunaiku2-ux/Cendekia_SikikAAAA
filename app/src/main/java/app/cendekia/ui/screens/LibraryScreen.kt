@@ -81,6 +81,7 @@ fun LibraryScreen(nav: NavController, vm: AppViewModel) {
     var selectedCollection by remember { mutableStateOf<String?>(null) }
     var deadLinks by remember { mutableStateOf<List<org.json.JSONObject>>(emptyList()) }
     var showDead by remember { mutableStateOf(false) }
+    var showExport by remember { mutableStateOf(false) }
 
     fun refresh() {
         scope.launch {
@@ -130,6 +131,11 @@ fun LibraryScreen(nav: NavController, vm: AppViewModel) {
                         Repository.deadLinks().onSuccess { deadLinks = it; showDead = true }
                     }
                 }) { Icon(Icons.Outlined.Link, null, Modifier.width(16.dp)); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.library_dead_links)) }
+                TextButton(onClick = { showExport = true }) {
+                    Icon(Icons.Outlined.Share, null, Modifier.width(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(stringResource(R.string.library_export))
+                }
             }
             if (items.isEmpty()) {
                 EmptyState(stringResource(R.string.library_empty))
@@ -178,6 +184,58 @@ fun LibraryScreen(nav: NavController, vm: AppViewModel) {
                     Text(link.optString("url"), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (deadLinks.isEmpty()) EmptyState(stringResource(R.string.common_none))
+                Spacer(Modifier.height(20.dp))
+            }
+        }
+    }
+    if (showExport) {
+        // The Rust core can emit BibTeX, RIS, CSL-JSON and a DOCX reference list, but
+        // nothing in the app ever asked it to; the whole library was unexportable.
+        val formats = listOf(
+            Triple("bibtex", R.string.cite_export_bibtex, "bib"),
+            Triple("ris", R.string.cite_export_ris, "ris"),
+            Triple("csl", R.string.cite_export_csl, "json"),
+            Triple("docx", R.string.cite_export_docx, "docx"),
+        )
+        androidx.compose.material3.ModalBottomSheet(onDismissRequest = { showExport = false }) {
+            Column(Modifier.padding(20.dp)) {
+                Text(stringResource(R.string.library_export), style = MaterialTheme.typography.titleLarge)
+                Text(
+                    stringResource(R.string.library_export_hint, items.size),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Spacer(Modifier.height(8.dp))
+                formats.forEach { (format, label, ext) ->
+                    TextButton(
+                        onClick = {
+                            // export_* resolves records by their record_id, not the
+                            // library row id, so passing `it.id` would export nothing.
+                            val ids = items.map { it.recordId }
+                            val target = java.io.File(context.filesDir, "exports/pustaka.$ext")
+                            target.parentFile?.mkdirs()
+                            scope.launch {
+                                Repository.exportCitations(
+                                    ids = ids,
+                                    style = "apa",
+                                    target = target,
+                                    format = format,
+                                )
+                                    .onSuccess {
+                                        showExport = false
+                                        snackbar(scope, snackbarHostState, target.absolutePath)
+                                    }
+                                    .onFailure {
+                                        snackbar(
+                                            scope,
+                                            snackbarHostState,
+                                            it.message ?: context.getString(R.string.common_failed),
+                                        )
+                                    }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(stringResource(label)) }
+                }
                 Spacer(Modifier.height(20.dp))
             }
         }

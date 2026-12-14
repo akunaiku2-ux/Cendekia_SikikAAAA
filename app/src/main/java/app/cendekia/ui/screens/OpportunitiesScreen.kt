@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import app.cendekia.R
+import app.cendekia.data.ErrorText
 import app.cendekia.data.Opportunity
 import app.cendekia.data.Repository
 import app.cendekia.ui.components.CendekiaTopBar
@@ -61,6 +62,7 @@ private val kinds = listOf("" to R.string.opps_kind_all, "scholarship" to R.stri
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OpportunitiesScreen(nav: NavController, embedded: Boolean = false) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val uriHandler = LocalUriHandler.current
@@ -76,7 +78,7 @@ fun OpportunitiesScreen(nav: NavController, embedded: Boolean = false) {
 
     fun refresh() {
         scope.launch {
-            Repository.opportunities(keyword.ifBlank { null }, kind).onSuccess { items = it }.onFailure { error = it.message }
+            Repository.opportunities(keyword.ifBlank { null }, kind).onSuccess { items = it }.onFailure { error = ErrorText.of(context, it) }
             Repository.opportunityFeeds().onSuccess { feeds = it }
         }
     }
@@ -99,7 +101,7 @@ fun OpportunitiesScreen(nav: NavController, embedded: Boolean = false) {
                         Repository.refreshOpportunities().onSuccess { result ->
                             snackbar(scope, snackbarHostState, result.optInt("added").toString())
                             refresh()
-                        }.onFailure { error = it.message }
+                        }.onFailure { error = ErrorText.of(context, it) }
                     }
                 }) { Text(stringResource(R.string.opps_refresh)) }
                 TextButton(onClick = { showFeeds = true }) { Text(stringResource(R.string.opps_feeds)) }
@@ -161,7 +163,7 @@ fun OpportunitiesScreen(nav: NavController, embedded: Boolean = false) {
                             feedName = ""
                             feedUrl = ""
                             Repository.opportunityFeeds().onSuccess { feeds = it }
-                        }.onFailure { error = it.message }
+                        }.onFailure { error = ErrorText.of(context, it) }
                     }
                 }) { Text(stringResource(R.string.common_add)) }
                 Spacer(Modifier.height(24.dp))

@@ -148,8 +148,8 @@ def main() -> int:
             continue
 
     if count == 0:
-        head = "\n".join(lines[:50])
-        emit("error", f"`{' '.join(argv)}` failed (exit {proc.returncode}); no parseable diagnostics. First 50 lines:\n{head}", title="command failed")
+        head = "\n".join(lines[:200])
+        emit("error", f"`{' '.join(argv)}` failed (exit {proc.returncode}); no parseable diagnostics. First 200 lines:\n{head}", title="command failed")
     else:
         # GitHub silently drops very large annotations, so post small numbered chunks.
         chunks: list[str] = []

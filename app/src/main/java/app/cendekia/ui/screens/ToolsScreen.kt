@@ -59,11 +59,13 @@ import androidx.core.content.ContextCompat
 import androidx.navigation.NavController
 import app.cendekia.AppViewModel
 import app.cendekia.R
+import app.cendekia.data.ErrorText
 import app.cendekia.data.Repository
 import app.cendekia.ui.Routes
 import app.cendekia.ui.components.CendekiaTopBar
 import app.cendekia.ui.components.EmptyState
 import app.cendekia.ui.components.ErrorText
+import app.cendekia.ui.components.LoadingBox
 import app.cendekia.ui.components.SectionTitle
 import app.cendekia.ui.components.snackbar
 import com.google.mlkit.vision.barcode.BarcodeScanning
@@ -80,6 +82,7 @@ private val toolTabs = listOf(
     R.string.tool_alerts,
     R.string.tool_opps,
     R.string.tool_storage,
+    R.string.ai_title,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -107,7 +110,8 @@ fun ToolsScreen(nav: NavController, vm: AppViewModel) {
                 1 -> QualityTab()
                 2 -> AlertsTab()
                 3 -> OpportunitiesScreen(nav, embedded = true)
-                else -> StorageTab()
+                4 -> StorageTab()
+                else -> AiTab()
             }
         }
     }
@@ -269,6 +273,7 @@ private suspend fun translateText(context: android.content.Context, text: String
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun QualityTab() {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     var text by remember { mutableStateOf("") }
     var paraphrase by remember { mutableStateOf("") }
@@ -280,16 +285,18 @@ private fun QualityTab() {
     var journalQuery by remember { mutableStateOf("") }
     var isIssn by remember { mutableStateOf(false) }
     var journal by remember { mutableStateOf<JSONObject?>(null) }
+    var claimText by remember { mutableStateOf("") }
+    var claim by remember { mutableStateOf<JSONObject?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         OutlinedTextField(text, { text = it }, label = { Text(stringResource(R.string.tool_quality_text)) }, modifier = Modifier.fillMaxWidth(), minLines = 4)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Button(onClick = {
-                scope.launch { Repository.statcheck(text).onSuccess { statResult = it }.onFailure { error = it.message } }
+                scope.launch { Repository.statcheck(text).onSuccess { statResult = it }.onFailure { error = ErrorText.of(context, it) } }
             }) { Text(stringResource(R.string.tool_quality_statcheck)) }
             OutlinedButton(onClick = {
-                scope.launch { Repository.grim(text).onSuccess { grimResult = it }.onFailure { error = it.message } }
+                scope.launch { Repository.grim(text).onSuccess { grimResult = it }.onFailure { error = ErrorText.of(context, it) } }
             }) { Text(stringResource(R.string.tool_quality_grim)) }
         }
         statResult?.let { r ->
@@ -323,7 +330,7 @@ private fun QualityTab() {
         SectionTitle(stringResource(R.string.tool_quality_overlap))
         OutlinedTextField(paraphrase, { paraphrase = it }, label = { Text(stringResource(R.string.tool_quality_paraphrase)) }, modifier = Modifier.fillMaxWidth(), minLines = 3)
         OutlinedButton(onClick = {
-            scope.launch { Repository.overlap(text, paraphrase).onSuccess { overlap = it }.onFailure { error = it.message } }
+            scope.launch { Repository.overlap(text, paraphrase).onSuccess { overlap = it }.onFailure { error = ErrorText.of(context, it) } }
         }) { Text(stringResource(R.string.tool_quality_overlap)) }
         overlap?.let { o ->
             Text(
@@ -338,7 +345,7 @@ private fun QualityTab() {
         SectionTitle(stringResource(R.string.tool_quality_novelty))
         OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.tool_quality_title)) }, modifier = Modifier.fillMaxWidth())
         OutlinedButton(onClick = {
-            scope.launch { Repository.novelty(title).onSuccess { novelty = it }.onFailure { error = it.message } }
+            scope.launch { Repository.novelty(title).onSuccess { novelty = it }.onFailure { error = ErrorText.of(context, it) } }
         }) { Text(stringResource(R.string.tool_quality_novelty)) }
         novelty.take(8).forEach { c ->
             Text(
@@ -348,6 +355,45 @@ private fun QualityTab() {
             )
         }
 
+        SectionTitle(stringResource(R.string.tool_claim))
+        Text(stringResource(R.string.tool_claim_hint), style = MaterialTheme.typography.bodySmall)
+        OutlinedTextField(
+            claimText,
+            { claimText = it },
+            label = { Text(stringResource(R.string.tool_claim_text)) },
+            modifier = Modifier.fillMaxWidth(),
+            minLines = 2,
+        )
+        OutlinedButton(onClick = {
+            error = null
+            scope.launch {
+                Repository.claimCheck(claimText).onSuccess { claim = it }.onFailure { error = ErrorText.of(context, it) }
+            }
+        }) { Text(stringResource(R.string.tool_claim_check)) }
+        claim?.let { c ->
+            val official = c.optJSONArray("official")
+            if (official == null || official.length() == 0) {
+                Text(stringResource(R.string.tool_claim_none), style = MaterialTheme.typography.bodySmall)
+            } else {
+                for (k in 0 until official.length()) {
+                    val row = official.optJSONObject(k) ?: continue
+                    Text(
+                        "${row.optString("variable")} · ${row.optString("region")} ${row.optString("period")} · ${row.optDouble("value")}",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                // Never present this as a verdict: the core deliberately says "suggested
+                // match, not right/wrong" because BPS variable naming is fuzzy.
+                if (!c.isNull("delta")) {
+                    Text(
+                        stringResource(R.string.tool_claim_delta, c.optDouble("delta")),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                Text(c.optString("note"), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+
         SectionTitle(stringResource(R.string.tool_journal))
         Text(stringResource(R.string.tool_journal_hint), style = MaterialTheme.typography.bodySmall)
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -355,7 +401,7 @@ private fun QualityTab() {
             TextButton(onClick = { isIssn = !isIssn }) { Text(if (isIssn) "ISSN" else stringResource(R.string.tool_journal_name)) }
         }
         OutlinedButton(onClick = {
-            scope.launch { Repository.journal(journalQuery, isIssn).onSuccess { journal = it }.onFailure { error = it.message } }
+            scope.launch { Repository.journal(journalQuery, isIssn).onSuccess { journal = it }.onFailure { error = ErrorText.of(context, it) } }
         }) { Text(stringResource(R.string.tool_journal_query)) }
         journal?.let { r ->
             Text(r.optString("query").ifBlank { journalQuery }, style = MaterialTheme.typography.titleMedium)
@@ -390,6 +436,7 @@ private fun objsOf(o: JSONObject, key: String): List<JSONObject> {
 
 @Composable
 private fun AlertsTab() {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     var alerts by remember { mutableStateOf<List<app.cendekia.data.Alert>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -401,7 +448,7 @@ private fun AlertsTab() {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Button(onClick = {
                 scope.launch {
-                    Repository.checkAlerts().onSuccess { refresh() }.onFailure { error = it.message }
+                    Repository.checkAlerts().onSuccess { refresh() }.onFailure { error = ErrorText.of(context, it) }
                 }
             }) { Text(stringResource(R.string.tool_alerts_check)) }
             OutlinedButton(onClick = { refresh() }) { Text(stringResource(R.string.common_refresh)) }
@@ -429,6 +476,7 @@ private fun AlertsTab() {
 @Composable
 private fun StorageTab() {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     var cache by remember { mutableStateOf<Pair<Long, Long>?>(null) }
     var night by remember { mutableStateOf<JSONObject?>(null) }
@@ -450,7 +498,19 @@ private fun StorageTab() {
             Text(stringResource(R.string.tool_cache_bytes, bytes / 1024) + " · $entries", style = MaterialTheme.typography.bodyMedium)
         }
         OutlinedButton(onClick = {
-            scope.launch { Repository.clearCache().onSuccess { Repository.cacheStats().onSuccess { cache = it } } }
+            scope.launch {
+                Repository.clearCache()
+                    // A silent failure here is the worst kind: the dialog closes and the
+                    // megabytes are still on disk, so the user believes they are gone.
+                    .onFailure {
+                        snackbar(
+                            scope,
+                            snackbarHostState,
+                            it.message ?: context.getString(R.string.common_failed),
+                        )
+                    }
+                    .onSuccess { Repository.cacheStats().onSuccess { cache = it } }
+            }
         }) { Text(stringResource(R.string.tool_storage_clear)) }
 
         SectionTitle(stringResource(R.string.tool_night))
@@ -480,6 +540,91 @@ private fun StorageTab() {
                 }
             }
         }) { Text(stringResource(R.string.tool_queue_run)) }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+/**
+ * BYOK assistant (spec F41).
+ *
+ * Runs only when the user presses the button: no background calls, no key, nothing is
+ * sent anywhere unless asked. The disclaimer is not decoration -- AI output is
+ * unverified, and this app's whole point is verifiable sources.
+ */
+@Composable
+private fun AiTab() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+    var prompt by remember { mutableStateOf("") }
+    var answer by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    // stringResource is @Composable: hoist every label used inside scope.launch.
+    val titleLabel = stringResource(R.string.ai_title)
+    val insertedLabel = stringResource(R.string.ai_insert_note)
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+        Text(stringResource(R.string.ai_note), style = MaterialTheme.typography.bodySmall)
+        OutlinedTextField(
+            prompt,
+            { prompt = it },
+            label = { Text(stringResource(R.string.ai_prompt)) },
+            modifier = Modifier.fillMaxWidth(),
+            minLines = 3,
+        )
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Button(
+                enabled = prompt.isNotBlank() && !busy,
+                onClick = {
+                    error = null
+                    busy = true
+                    answer = null
+                    scope.launch {
+                        Repository.aiComplete(
+                            system = "Anda asisten akademik. Jawab ringkas dalam bahasa Indonesia " +
+                                "dan sebutkan bila suatu klaim butuh verifikasi.",
+                            prompt = prompt,
+                        )
+                            .onSuccess { answer = it }
+                            .onFailure { error = ErrorText.of(context, it) }
+                        busy = false
+                    }
+                },
+            ) { Text(stringResource(R.string.ai_prompt)) }
+            OutlinedButton(
+                enabled = !answer.isNullOrBlank(),
+                onClick = {
+                    val text = answer ?: return@OutlinedButton
+                    scope.launch {
+                        Repository.createNote(titleLabel, text)
+                            .onSuccess {
+                                answer = null
+                                prompt = ""
+                                snackbar(scope, snackbarHostState, insertedLabel)
+                            }
+                            .onFailure {
+                                snackbar(scope, snackbarHostState, ErrorText.of(context, it))
+                            }
+                    }
+                },
+            ) { Text(stringResource(R.string.ai_insert_note)) }
+        }
+        if (busy) LoadingBox()
+        error?.let { ErrorText(it) }
+        answer?.let { text ->
+            Spacer(Modifier.height(8.dp))
+            androidx.compose.material3.Surface(tonalElevation = 1.dp) {
+                Text(text, modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                stringResource(R.string.ai_disclaimer),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.outline,
+            )
+        }
         Spacer(Modifier.height(24.dp))
     }
 }

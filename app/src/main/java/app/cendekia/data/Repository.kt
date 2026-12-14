@@ -538,6 +538,9 @@ object Repository {
     suspend fun overlap(source: String, paraphrase: String): Result<OverlapResult> =
         call("overlap_check", JSONObject().put("source", source).put("paraphrase", paraphrase)) { Dto.overlap(it) }
 
+    /** Fact-check a cited statistic against official BPS data (F30). */
+    suspend fun claimCheck(text: String): Result<JSONObject> = call("claim_check", JSONObject().put("text", text)) { it }
+
     suspend fun novelty(title: String): Result<List<JSONObject>> = callArray("novelty_check", JSONObject().put("title", title)) { arr ->
         (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
     }

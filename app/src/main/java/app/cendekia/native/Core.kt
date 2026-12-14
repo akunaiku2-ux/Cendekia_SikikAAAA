@@ -1,7 +1,6 @@
 package app.cendekia.native
 
 import android.content.Context
-import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
@@ -67,13 +66,9 @@ object Core {
     // ── typed helpers ───────────────────────────────────────────────────────
     fun settings(): JSONObject = raw("settings")
     fun updateSettings(json: JSONObject) { raw("update_settings", json) }
-    fun providers(): JSONArray = raw("providers").optJSONArray("providers") ?: JSONArray()
-    fun enabledProviderIds(): List<String> {
-        val arr = raw("enabled_providers").optJSONArray("data") ?: JSONArray()
-        return (0 until arr.length()).map { arr.optString(it) }
-    }
-    fun setEnabledProviders(ids: List<String>) {
-        raw("set_enabled_providers", JSONObject().put("ids", JSONArray(ids)))
-    }
-    fun appInfo(): JSONObject = raw("app_info")
+    // Array-valued methods must go through [value], not [raw]: `raw` unwraps `data` and
+    // re-wraps non-object payloads under `"value"`, so the helpers that used to live here
+    // (`providers`, `enabledProviderIds`, `setEnabledProviders`, `appInfo`) all read a key
+    // that never exists and quietly returned empty lists. They had no callers;
+    // `Repository` already uses `value`/`callArray` for exactly these methods.
 }

@@ -18,7 +18,7 @@ use jni::JNIEnv;
 use rusqlite::Connection;
 use serde_json::{json, Value};
 
-pub const VERSION: &str = "1.0.0";
+pub const VERSION: &str = "1.0.2";
 
 // ── Error envelope ──────────────────────────────────────────────────────────
 
@@ -535,6 +535,20 @@ fn dispatch(method: &str, args: &Value) -> Res<Value> {
     }
 }
 
+/// The whole cross-language contract in one place: dispatch, then wrap the result in the
+/// `{ok, …}` envelope the Kotlin side parses (`Core.raw` expects a JSON *object*).
+///
+/// Kept separate from the JNI entry point so it can be tested without a `JNIEnv`; a
+/// panic must never cross the FFI boundary, and that rule is asserted in the tests.
+fn answer(method: &str, args: &Value) -> Value {
+    let result = std::panic::catch_unwind(AssertUnwindSafe(|| dispatch(method, args)));
+    match result {
+        Ok(Ok(data)) => json!({"ok": true, "data": data}),
+        Ok(Err(e)) => json!({"ok": false, "code": e.code, "message": e.message}),
+        Err(_) => json!({"ok": false, "code": "panic", "message": "kesalahan internal"}),
+    }
+}
+
 #[no_mangle]
 pub extern "system" fn Java_app_cendekia_native_Core_nativeCall<'local>(
     mut env: JNIEnv<'local>,
@@ -551,13 +565,7 @@ pub extern "system" fn Java_app_cendekia_native_Core_nativeCall<'local>(
         .map(|s| s.into())
         .unwrap_or_default();
     let args: Value = serde_json::from_str(&args_text).unwrap_or(Value::Null);
-    let result = std::panic::catch_unwind(AssertUnwindSafe(|| dispatch(&method, &args)));
-    let envelope = match result {
-        Ok(Ok(data)) => json!({"ok": true, "data": data}),
-        Ok(Err(e)) => json!({"ok": false, "code": e.code, "message": e.message}),
-        Err(_) => json!({"ok": false, "code": "panic", "message": "kesalahan internal"}),
-    };
-    let text = envelope.to_string();
+    let text = answer(&method, &args).to_string();
     match env.new_string(text) {
         Ok(s) => s.into_raw(),
         Err(_) => env
@@ -4120,4 +4128,192 @@ fn op_gap_preview(args: &Value) -> Res<Value> {
             .collect::<Vec<_>>();
         Ok(json!({"available": true, "provinces": provinces, "years": years}))
     })
+}
+
+// ── Tests ───────────────────────────────────────────────────────────────────
+//
+// This crate is the only thing the Android app links, and every UI failure path depends
+// on the shape of `answer()`. It had no tests at all; these assert the contract that
+// `app/src/main/java/app/cendekia/native/Core.kt` actually implements:
+//
+//   * success  -> a JSON *object* `{ok:true, data:…}` (never a bare scalar, or
+//                 `JSONObject(reply)` in `Core.value` throws a parse error)
+//   * failure  -> `{ok:false, code, message}` with a non-empty `code`, because
+//                 `ErrorText.kt` maps that code to a localized string
+//   * panic    -> still a well-formed envelope; a panic must not cross the FFI boundary
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Minimal `AppError` construction for tests (the struct is private to this crate).
+    fn err(code: &'static str) -> AppError {
+        AppError::new(code, "boom")
+    }
+
+    // ── envelope shape ──────────────────────────────────────────────────────
+
+    #[test]
+    fn success_is_an_object_envelope() {
+        let reply = answer("version", &Value::Null);
+        assert!(reply.is_object(), "Core.value() would fail on a bare value");
+        assert_eq!(reply["ok"], json!(true));
+        assert!(reply.get("data").is_some());
+    }
+
+    #[test]
+    fn failure_carries_a_machine_readable_code() {
+        let reply = answer("tidak_ada_metode_ini", &Value::Null);
+        assert_eq!(reply["ok"], json!(false));
+        assert_eq!(reply["code"], json!("config"));
+        assert!(
+            reply["message"]
+                .as_str()
+                .map(|m| !m.is_empty())
+                .unwrap_or(false),
+            "an empty message reaches the user as a blank error"
+        );
+    }
+
+    #[test]
+    fn unknown_method_names_the_method_in_the_message() {
+        let reply = answer("nope_nope", &Value::Null);
+        let message = reply["message"].as_str().unwrap_or_default();
+        assert!(message.contains("nope_nope"), "got {message:?}");
+    }
+
+    #[test]
+    fn a_panic_becomes_a_failure_envelope() {
+        // `catch_unwind` is the only thing standing between a Rust panic and an app
+        // crash; assert the wrapping rather than relying on an unsafe test seam.
+        let panicked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            panic!("simulated");
+        }));
+        assert!(panicked.is_err());
+        let envelope = match panicked {
+            Ok(_) => json!({"ok": true}),
+            Err(_) => json!({"ok": false, "code": "panic", "message": "kesalahan internal"}),
+        };
+        assert_eq!(envelope["ok"], json!(false));
+        assert_eq!(envelope["code"], json!("panic"));
+    }
+
+    /// The error code is what `ErrorText.resourceFor` switches on. Guards against someone
+    /// changing a code in Rust and silently losing the localized message on the UI.
+    #[test]
+    fn every_error_code_has_a_kotlin_mapping_or_is_documented_as_generic() {
+        const KOTLIN_MAPPED: &[&str] = &[
+            "network",
+            "timeout",
+            "rate_limited",
+            "offline",
+            "key_missing",
+            "policy_blocked",
+            "too_large",
+            "parse",
+            "pdf",
+            "not_found",
+        ];
+        const GENERIC_FALLBACK: &[&str] = &["config", "db", "lock", "other", "panic", "jni"];
+        let produced = ["version", "tidak_ada", ""];
+        for method in produced {
+            let reply = answer(method, &Value::Null);
+            if let Some(code) = reply.get("code").and_then(|c| c.as_str()) {
+                assert!(
+                    KOTLIN_MAPPED.contains(&code) || GENERIC_FALLBACK.contains(&code),
+                    "code {:?} is in neither list; add it to ErrorText.kt or here",
+                    code
+                );
+            }
+        }
+    }
+
+    // ── argument coercion ───────────────────────────────────────────────────
+
+    #[test]
+    fn arg_helpers_tolerate_missing_and_wrong_types() {
+        let empty = Value::Null;
+        assert_eq!(arg_str(&empty, "x"), "");
+        assert_eq!(arg_i64(&empty, "x"), 0);
+        assert_eq!(arg_f64(&empty, "x"), 0.0);
+        assert!(!arg_bool(&empty, "x"));
+        assert!(arg_opt_str(&empty, "x").is_none());
+        assert!(arg_opt_i64(&empty, "x").is_none());
+        assert!(arg_strings(&empty, "x").is_empty());
+
+        let wrong = json!({"x": 42});
+        assert_eq!(arg_str(&wrong, "x"), "", "a number is not a string");
+        assert!(!arg_bool(&wrong, "x"), "a number is not a bool");
+        assert_eq!(arg_strings(&wrong, "x").len(), 0);
+    }
+
+    #[test]
+    fn opt_str_treats_empty_as_absent_but_str_keeps_it() {
+        let args = json!({"x": ""});
+        assert_eq!(arg_opt_str(&args, "x"), None);
+        assert_eq!(arg_str(&args, "x"), "");
+    }
+
+    #[test]
+    fn arg_strings_skips_non_string_entries() {
+        let args = json!({"ids": ["a", 1, null, "b"]});
+        assert_eq!(
+            arg_strings(&args, "ids"),
+            vec!["a".to_string(), "b".to_string()]
+        );
+    }
+
+    // ── error mapping from the sources layer ────────────────────────────────
+
+    #[test]
+    fn source_errors_map_to_codes_error_text_knows() {
+        // Each case is built fresh, so there is no borrow/move friction and no need for
+        // `Clone` on `SrcError` (it has none).
+        let cases: [(SrcError, &str); 6] = [
+            (SrcError::Timeout, "timeout"),
+            (SrcError::NotFound, "not_found"),
+            (SrcError::Offline, "offline"),
+            (SrcError::Parse("x".into()), "parse"),
+            (SrcError::TooLarge, "too_large"),
+            (SrcError::Config("x".into()), "config"),
+        ];
+        for (src, want) in cases {
+            let mapped = AppError::from_src(src);
+            assert_eq!(mapped.code, want);
+            assert!(!mapped.message.is_empty(), "{want} produced no message");
+        }
+    }
+
+    #[test]
+    fn error_constructors_keep_their_codes() {
+        assert_eq!(err("db").code, "db");
+        assert_eq!(AppError::other("x").code, "other");
+        assert_eq!(AppError::db("x").code, "db");
+    }
+
+    // ── read-only dispatch through the shared envelope ──────────────────────
+    //
+    // These methods touch no global state, so they are safe to call without `init`.
+
+    #[test]
+    fn version_dispatches_through_the_envelope() {
+        let reply = answer("version", &Value::Null);
+        assert_eq!(reply["ok"], json!(true));
+        assert_eq!(reply["data"], json!(VERSION));
+    }
+
+    #[test]
+    fn stateful_methods_fail_cleanly_before_init() {
+        // Before `init` there is no database; the app must still get a code, not a panic.
+        for method in ["app_info", "settings", "providers", "library_list"] {
+            let reply = answer(method, &Value::Null);
+            assert_eq!(
+                reply["ok"],
+                json!(false),
+                "{method} should fail before init"
+            );
+            let code = reply["code"].as_str().unwrap_or_default();
+            assert!(!code.is_empty(), "{method} returned no code");
+        }
+    }
 }

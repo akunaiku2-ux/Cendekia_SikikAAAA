@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import app.cendekia.R
+import app.cendekia.data.ErrorText
 import app.cendekia.data.Repository
 import app.cendekia.ui.Routes
 import app.cendekia.ui.components.CendekiaTopBar
@@ -231,13 +232,13 @@ private fun CiteTab() {
             Button(onClick = {
                 scope.launch {
                     val ids = items.filter { selected.contains(it.id) }.map { it.recordId }
-                    Repository.bibliography(ids, style).onSuccess { bibliography = it }.onFailure { error = it.message }
+                    Repository.bibliography(ids, style).onSuccess { bibliography = it }.onFailure { error = ErrorText.of(context, it) }
                 }
             }) { Text(stringResource(R.string.write_cite_generate)) }
             OutlinedButton(onClick = {
                 scope.launch {
                     val ids = items.filter { selected.contains(it.id) }.map { it.recordId }
-                    Repository.inText(ids, style).onSuccess { inText = it }.onFailure { error = it.message }
+                    Repository.inText(ids, style).onSuccess { inText = it }.onFailure { error = ErrorText.of(context, it) }
                 }
             }) { Text(stringResource(R.string.write_cite_intext)) }
         }
@@ -263,7 +264,7 @@ private fun CiteTab() {
                     target.parentFile?.mkdirs()
                     Repository.exportCitations(ids, style, target, format).onSuccess {
                         snackbar(scope, snackbarHostState, target.absolutePath)
-                    }.onFailure { error = it.message }
+                    }.onFailure { error = ErrorText.of(context, it) }
                 }
             }) { Text(stringResource(R.string.common_export)) }
         }
@@ -287,7 +288,7 @@ private fun CheckTab() {
             context.contentResolver.openInputStream(uri)?.use { input ->
                 target.outputStream().use { output -> input.copyTo(output, 512 * 1024) }
             }
-            Repository.checkDocx(target).onSuccess { check = it }.onFailure { error = it.message }
+            Repository.checkDocx(target).onSuccess { check = it }.onFailure { error = ErrorText.of(context, it) }
             Repository.fitness(target).onSuccess { fitness = it }
         }
     }
@@ -363,7 +364,7 @@ fun ExportTab(raw: Boolean) {
             scope.launch {
                 val target = File(context.filesDir, "exports/cendekia-${System.currentTimeMillis()}.zip")
                 target.parentFile?.mkdirs()
-                Repository.exportAll(target).onSuccess { snackbar(scope, snackbarHostState, target.absolutePath) }.onFailure { error = it.message }
+                Repository.exportAll(target).onSuccess { snackbar(scope, snackbarHostState, target.absolutePath) }.onFailure { error = ErrorText.of(context, it) }
             }
         }) { Text(stringResource(R.string.export_full)) }
 
@@ -376,7 +377,7 @@ fun ExportTab(raw: Boolean) {
                     Repository.shareBundle(items.map { it.recordId }, target).onSuccess {
                         bundle = target
                         Repository.previewBundle(target).onSuccess { preview = it }
-                    }.onFailure { error = it.message }
+                    }.onFailure { error = ErrorText.of(context, it) }
                 }
             }
         }) { Text(stringResource(R.string.export_bundle_create)) }
@@ -409,7 +410,7 @@ fun ExportTab(raw: Boolean) {
                 Repository.libraryList().onSuccess { items ->
                     Repository.zoteroPush(items.map { it.recordId }).onSuccess {
                         snackbar(scope, snackbarHostState, "$it")
-                    }.onFailure { error = it.message }
+                    }.onFailure { error = ErrorText.of(context, it) }
                 }
             }
         }) { Text(stringResource(R.string.export_zotero)) }
