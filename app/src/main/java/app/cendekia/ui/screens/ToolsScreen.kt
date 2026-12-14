@@ -59,6 +59,7 @@ import androidx.core.content.ContextCompat
 import androidx.navigation.NavController
 import app.cendekia.AppViewModel
 import app.cendekia.R
+import app.cendekia.data.ErrorText
 import app.cendekia.data.Repository
 import app.cendekia.ui.Routes
 import app.cendekia.ui.components.CendekiaTopBar
@@ -269,6 +270,7 @@ private suspend fun translateText(context: android.content.Context, text: String
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun QualityTab() {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     var text by remember { mutableStateOf("") }
     var paraphrase by remember { mutableStateOf("") }
@@ -288,10 +290,10 @@ private fun QualityTab() {
         OutlinedTextField(text, { text = it }, label = { Text(stringResource(R.string.tool_quality_text)) }, modifier = Modifier.fillMaxWidth(), minLines = 4)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Button(onClick = {
-                scope.launch { Repository.statcheck(text).onSuccess { statResult = it }.onFailure { error = it.message } }
+                scope.launch { Repository.statcheck(text).onSuccess { statResult = it }.onFailure { error = ErrorText.of(context, it) } }
             }) { Text(stringResource(R.string.tool_quality_statcheck)) }
             OutlinedButton(onClick = {
-                scope.launch { Repository.grim(text).onSuccess { grimResult = it }.onFailure { error = it.message } }
+                scope.launch { Repository.grim(text).onSuccess { grimResult = it }.onFailure { error = ErrorText.of(context, it) } }
             }) { Text(stringResource(R.string.tool_quality_grim)) }
         }
         statResult?.let { r ->
@@ -325,7 +327,7 @@ private fun QualityTab() {
         SectionTitle(stringResource(R.string.tool_quality_overlap))
         OutlinedTextField(paraphrase, { paraphrase = it }, label = { Text(stringResource(R.string.tool_quality_paraphrase)) }, modifier = Modifier.fillMaxWidth(), minLines = 3)
         OutlinedButton(onClick = {
-            scope.launch { Repository.overlap(text, paraphrase).onSuccess { overlap = it }.onFailure { error = it.message } }
+            scope.launch { Repository.overlap(text, paraphrase).onSuccess { overlap = it }.onFailure { error = ErrorText.of(context, it) } }
         }) { Text(stringResource(R.string.tool_quality_overlap)) }
         overlap?.let { o ->
             Text(
@@ -340,7 +342,7 @@ private fun QualityTab() {
         SectionTitle(stringResource(R.string.tool_quality_novelty))
         OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.tool_quality_title)) }, modifier = Modifier.fillMaxWidth())
         OutlinedButton(onClick = {
-            scope.launch { Repository.novelty(title).onSuccess { novelty = it }.onFailure { error = it.message } }
+            scope.launch { Repository.novelty(title).onSuccess { novelty = it }.onFailure { error = ErrorText.of(context, it) } }
         }) { Text(stringResource(R.string.tool_quality_novelty)) }
         novelty.take(8).forEach { c ->
             Text(
@@ -362,7 +364,7 @@ private fun QualityTab() {
         OutlinedButton(onClick = {
             error = null
             scope.launch {
-                Repository.claimCheck(claimText).onSuccess { claim = it }.onFailure { error = it.message }
+                Repository.claimCheck(claimText).onSuccess { claim = it }.onFailure { error = ErrorText.of(context, it) }
             }
         }) { Text(stringResource(R.string.tool_claim_check)) }
         claim?.let { c ->
@@ -396,7 +398,7 @@ private fun QualityTab() {
             TextButton(onClick = { isIssn = !isIssn }) { Text(if (isIssn) "ISSN" else stringResource(R.string.tool_journal_name)) }
         }
         OutlinedButton(onClick = {
-            scope.launch { Repository.journal(journalQuery, isIssn).onSuccess { journal = it }.onFailure { error = it.message } }
+            scope.launch { Repository.journal(journalQuery, isIssn).onSuccess { journal = it }.onFailure { error = ErrorText.of(context, it) } }
         }) { Text(stringResource(R.string.tool_journal_query)) }
         journal?.let { r ->
             Text(r.optString("query").ifBlank { journalQuery }, style = MaterialTheme.typography.titleMedium)
@@ -431,6 +433,7 @@ private fun objsOf(o: JSONObject, key: String): List<JSONObject> {
 
 @Composable
 private fun AlertsTab() {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     var alerts by remember { mutableStateOf<List<app.cendekia.data.Alert>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -442,7 +445,7 @@ private fun AlertsTab() {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Button(onClick = {
                 scope.launch {
-                    Repository.checkAlerts().onSuccess { refresh() }.onFailure { error = it.message }
+                    Repository.checkAlerts().onSuccess { refresh() }.onFailure { error = ErrorText.of(context, it) }
                 }
             }) { Text(stringResource(R.string.tool_alerts_check)) }
             OutlinedButton(onClick = { refresh() }) { Text(stringResource(R.string.common_refresh)) }

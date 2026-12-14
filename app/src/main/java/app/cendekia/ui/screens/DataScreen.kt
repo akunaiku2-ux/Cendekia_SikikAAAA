@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import app.cendekia.R
+import app.cendekia.data.ErrorText
 import app.cendekia.data.Repository
 import app.cendekia.ui.components.CendekiaTopBar
 import app.cendekia.ui.components.EmptyState
@@ -120,7 +121,7 @@ private fun SeriesTab() {
                 error = null
                 Repository.dataCandidates(query)
                     .onSuccess { (cands, p) -> candidates = cands; parsed = p }
-                    .onFailure { error = it.message }
+                    .onFailure { error = ErrorText.of(context, it) }
                 loading = false
             }
         }) { Text(stringResource(R.string.data_candidates)) }
@@ -140,7 +141,7 @@ private fun SeriesTab() {
                             region = parsed.optString("region_name").ifBlank { "Indonesia" },
                             from = parsed.optInt("year_from").takeIf { it > 1900 },
                             to = parsed.optInt("year_to").takeIf { it > 1900 },
-                        ).onSuccess { series = it }.onFailure { error = it.message }
+                        ).onSuccess { series = it }.onFailure { error = ErrorText.of(context, it) }
                         loading = false
                     }
                 },
@@ -166,7 +167,7 @@ private fun SeriesTab() {
                     target.parentFile?.mkdirs()
                     Repository.exportSeries(s, target).onSuccess {
                         snackbar(scope, snackbarHostState, target.absolutePath)
-                    }.onFailure { error = it.message }
+                    }.onFailure { error = ErrorText.of(context, it) }
                 }
             }) { Text(stringResource(R.string.data_export_csv)) }
         }
@@ -201,7 +202,7 @@ private fun CsvTab() {
                 file = target
                 loading = true
                 error = null
-                Repository.csvDescribe(target).onSuccess { describe = it }.onFailure { error = it.message }
+                Repository.csvDescribe(target).onSuccess { describe = it }.onFailure { error = ErrorText.of(context, it) }
                 loading = false
             }
         }
@@ -239,7 +240,7 @@ private fun CsvTab() {
                         loading = true
                         Repository.csvAnalyze(f, op, column, columnB.ifBlank { null }, group.ifBlank { null })
                             .onSuccess { result = it }
-                            .onFailure { error = it.message }
+                            .onFailure { error = ErrorText.of(context, it) }
                         loading = false
                     }
                 }, label = { Text(stringResource(label)) })
@@ -255,6 +256,7 @@ private fun CsvTab() {
 
 @Composable
 private fun SampleTab() {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     var population by remember { mutableStateOf("1000") }
     var margin by remember { mutableStateOf("0.05") }
@@ -291,19 +293,19 @@ private fun SampleTab() {
             AssistChip(onClick = {
                 scope.launch {
                     Repository.sampleSlovin(population.toDoubleOrNull() ?: 0.0, margin.toDoubleOrNull() ?: 0.05)
-                        .onSuccess { show(it) }.onFailure { error = it.message }
+                        .onSuccess { show(it) }.onFailure { error = ErrorText.of(context, it) }
                 }
             }, label = { Text(stringResource(R.string.data_sample_slovin)) })
             AssistChip(onClick = {
                 scope.launch {
                     Repository.sampleCochran(0.5, margin.toDoubleOrNull() ?: 0.05, population.toDoubleOrNull())
-                        .onSuccess { show(it) }.onFailure { error = it.message }
+                        .onSuccess { show(it) }.onFailure { error = ErrorText.of(context, it) }
                 }
             }, label = { Text(stringResource(R.string.data_sample_cochran)) })
             AssistChip(onClick = {
                 scope.launch {
                     Repository.sampleKrejcie(population.toDoubleOrNull() ?: 0.0)
-                        .onSuccess { show(it) }.onFailure { error = it.message }
+                        .onSuccess { show(it) }.onFailure { error = ErrorText.of(context, it) }
                 }
             }, label = { Text(stringResource(R.string.data_sample_krejcie)) })
         }
@@ -321,7 +323,7 @@ private fun SampleTab() {
         Button(onClick = {
             scope.launch {
                 Repository.power(testKind, effect.toDoubleOrNull() ?: 0.5, alpha.toDoubleOrNull() ?: 0.05, power.toDoubleOrNull() ?: 0.8)
-                    .onSuccess { show(it) }.onFailure { error = it.message }
+                    .onSuccess { show(it) }.onFailure { error = ErrorText.of(context, it) }
             }
         }) { Text(stringResource(R.string.data_sample_power)) }
         error?.let { ErrorText(it) }
@@ -345,6 +347,7 @@ private fun SampleTab() {
 
 @Composable
 private fun TestChooserTab() {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     var purpose by remember { mutableStateOf("compare") }
     var dependent by remember { mutableStateOf("numeric") }
@@ -380,7 +383,7 @@ private fun TestChooserTab() {
         Button(onClick = {
             scope.launch {
                 Repository.chooseTest(purpose, dependent, independent, groups, groups == "two_paired", normality)
-                    .onSuccess { result = it }.onFailure { error = it.message }
+                    .onSuccess { result = it }.onFailure { error = ErrorText.of(context, it) }
             }
         }) { Text(stringResource(R.string.data_test_chooser)) }
         error?.let { ErrorText(it) }
@@ -403,6 +406,7 @@ private fun TestChooserTab() {
 
 @Composable
 private fun MapTab() {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     var regions by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var unavailable by remember { mutableStateOf(false) }
@@ -448,7 +452,7 @@ private fun MapTab() {
                         val bytes = Base64.decode(b64, Base64.DEFAULT)
                         bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                     }
-                }.onFailure { error = it.message }
+                }.onFailure { error = ErrorText.of(context, it) }
             }
         }) { Text(stringResource(R.string.data_map)) }
         error?.let { ErrorText(it) }
@@ -461,6 +465,7 @@ private fun MapTab() {
 
 @Composable
 private fun IndexTab(nav: NavController) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     var info by remember { mutableStateOf<JSONObject?>(null) }
@@ -490,13 +495,13 @@ private fun IndexTab(nav: NavController) {
                     error = null
                     // The manifest ships with the index-latest release; fetch it through
                     // the native stack so the app's UA, cache and rate limits apply.
-                    Repository.indexManifest().onFailure { error = it.message }
+                    Repository.indexManifest().onFailure { error = ErrorText.of(context, it) }
                         .onSuccess { m ->
                             Repository.indexDownload(m.optString("manifest"))
                                 // index_download answers {"shards": n}; the record count
                                 // and per-shard detail come from index_info afterwards.
                                 .onSuccess { Repository.indexInfo().onSuccess { info = it } }
-                                .onFailure { error = it.message }
+                                .onFailure { error = ErrorText.of(context, it) }
                         }
                 }
             }) { Text(stringResource(R.string.index_download)) }
@@ -508,7 +513,7 @@ private fun IndexTab(nav: NavController) {
             OutlinedTextField(query, { query = it }, modifier = Modifier.weight(1f), singleLine = true)
             TextButton(onClick = {
                 scope.launch {
-                    Repository.indexSearch(query).onSuccess { hits = it }.onFailure { error = it.message }
+                    Repository.indexSearch(query).onSuccess { hits = it }.onFailure { error = ErrorText.of(context, it) }
                 }
             }) { Text(stringResource(R.string.common_search)) }
         }

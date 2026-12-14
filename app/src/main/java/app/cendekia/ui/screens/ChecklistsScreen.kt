@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import app.cendekia.R
+import app.cendekia.data.ErrorText
 import app.cendekia.data.Checklist
 import app.cendekia.data.Repository
 import app.cendekia.ui.Routes
@@ -45,6 +46,7 @@ import org.json.JSONObject
 
 @Composable
 fun ChecklistsScreen(nav: NavController) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     var templates by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var lists by remember { mutableStateOf<List<Checklist>>(emptyList()) }
@@ -56,10 +58,10 @@ fun ChecklistsScreen(nav: NavController) {
             error = null
             Repository.checklistTemplates()
                 .onSuccess { templates = it }
-                .onFailure { error = it.message }
+                .onFailure { error = ErrorText.of(context, it) }
             Repository.checklists()
                 .onSuccess { lists = it }
-                .onFailure { error = it.message ?: error }
+                .onFailure { error = ErrorText.of(context, it) ?: error }
         }
     }
     LaunchedEffect(Unit) { refresh() }
@@ -74,7 +76,7 @@ fun ChecklistsScreen(nav: NavController) {
                             scope.launch {
                                 Repository.instantiateChecklist(t.optString("key"))
                                     .onSuccess { refresh() }
-                                    .onFailure { error = it.message }
+                                    .onFailure { error = ErrorText.of(context, it) }
                             }
                         },
                         label = { Text(t.optString("name"), maxLines = 1) },

@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import app.cendekia.AppViewModel
 import app.cendekia.R
+import app.cendekia.data.ErrorText
 import app.cendekia.data.Record
 import app.cendekia.data.Repository
 import app.cendekia.ui.Routes
@@ -98,7 +99,7 @@ fun DetailScreen(nav: NavController, recordId: String, vm: AppViewModel) {
                 Repository.badges(rec.id).onSuccess { badges = it }
                 Repository.threeMinute(rec.id).onSuccess { threeMinute = it }
             }
-        }.onFailure { error = it.message }
+        }.onFailure { error = ErrorText.of(context, it) }
         loading = false
     }
 

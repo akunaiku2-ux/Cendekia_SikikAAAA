@@ -58,6 +58,7 @@ import app.cendekia.AppViewModel
 import app.cendekia.R
 import app.cendekia.data.ProviderStatus
 import app.cendekia.data.Record
+import app.cendekia.data.ErrorText
 import app.cendekia.data.Repository
 import app.cendekia.ui.Routes
 import app.cendekia.ui.components.CendekiaTopBar
@@ -84,6 +85,7 @@ private val kindFilters = listOf(
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SearchScreen(nav: NavController, vm: AppViewModel) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val settingsFlow by vm.settings.collectAsState()
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -124,7 +126,7 @@ fun SearchScreen(nav: NavController, vm: AppViewModel) {
                 statuses = result.statuses
                 expansions = result.expansions
                 page = p
-            }.onFailure { error = it.message }
+            }.onFailure { error = ErrorText.of(context, it) }
             loading = false
         }
     }
