@@ -355,6 +355,27 @@ mod tests {
         assert!(archive.by_name("files/a.pdf").is_ok());
     }
 
+    /// An exported bundle is a durable artifact: someone can open it a year later. It has
+    /// to name the version that actually wrote it, and that version has to be the same one
+    /// the UI and the User-Agent report. Nothing compared these before, and they drifted
+    /// through two releases.
+    #[test]
+    fn exported_bundle_names_the_running_version() {
+        let c = cendekia_store::open_memory().unwrap();
+        let bundle = build_export(&c);
+        assert_eq!(bundle.app_version, cendekia_sources::http::VERSION);
+        assert!(
+            !bundle.app_version.is_empty(),
+            "an unversioned export cannot be diagnosed later"
+        );
+        assert_eq!(
+            bundle.app_version.split('.').count(),
+            3,
+            "expected a semver, got {:?}",
+            bundle.app_version
+        );
+    }
+
     #[test]
     fn wipe_removes_library_but_keeps_settings_when_asked() {
         let c = cendekia_store::open_memory().unwrap();

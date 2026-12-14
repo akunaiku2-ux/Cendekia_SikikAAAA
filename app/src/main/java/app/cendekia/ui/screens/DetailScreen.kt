@@ -138,6 +138,16 @@ fun DetailScreen(nav: NavController, recordId: String, vm: AppViewModel) {
                     badges?.let { b ->
                         if (b.optBoolean("in_doaj", false)) AssistChip(onClick = {}, label = { Text(stringResource(R.string.badge_doaj)) })
                         if (b.optBoolean("preprint", false)) AssistChip(onClick = {}, label = { Text(stringResource(R.string.badge_preprint)) })
+                        // `sinta_level` is null both when a journal is unranked and when no
+                        // table shipped, so the two cases use different wording: a level
+                        // chip when known, the "unavailable" string when there is no data
+                        // at all. `tool_sinta_missing` existed for this and was never shown.
+                        when {
+                            b.optInt("sinta_level", 0) > 0 ->
+                                AssistChip(onClick = {}, label = { Text(stringResource(R.string.badge_sinta, b.optInt("sinta_level"))) })
+                            !b.optBoolean("sinta_available", false) && rec.issn.isNotEmpty() ->
+                                AssistChip(onClick = {}, label = { Text(stringResource(R.string.tool_sinta_missing)) })
+                        }
                     }
                     rec.citationCount?.let { AssistChip(onClick = {}, label = { Text("${stringResource(R.string.detail_citations)}: $it") }) }
                     rec.license?.let { AssistChip(onClick = {}, label = { Text(it) }) }

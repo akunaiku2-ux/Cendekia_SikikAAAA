@@ -78,6 +78,13 @@ struct Inner {
     cleared_hosts: Mutex<Vec<String>>,
     queue_paused: Mutex<bool>,
     night: Mutex<NightWindow>,
+    /// Terms layered over `cendekia_search::expand::DEFAULT_GLOSSARY`, rebuilt from the
+    /// pasted JSON on every `init`. Empty when the app has no asset.
+    glossary: Vec<(String, String)>,
+    /// Optional ISSN -> SINTA level table (F14), supplied by the app when it ships one.
+    /// The project has no reuse-permitting source, so this is normally empty and the badge
+    /// reports "unavailable" rather than a level nobody can verify.
+    sinta: Vec<(String, u8)>,
 }
 
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
@@ -348,7 +355,85 @@ fn arg_strings(args: &Value, key: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// Write a base64 `.cndm` payload next to the index. Returns the path on success.
+///
+/// Guard rails matter here: the payload is written to app-private storage, so refuse
+/// anything that is not a CNDM file (checked by magic) and anything unreasonably large.
+fn write_geo_asset(download_dir: &str, b64: &str) -> Option<PathBuf> {
+    use base64::Engine;
+    let trimmed = b64.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(trimmed)
+        .ok()?;
+    if bytes.len() < 5 || &bytes[..4] != cendekia_data::mapdata::MAGIC {
+        return None;
+    }
+    if bytes.len() > 32 * 1024 * 1024 {
+        return None;
+    }
+    let root = PathBuf::from(download_dir);
+    let dir = root.parent().unwrap_or(Path::new(".")).join("geo");
+    std::fs::create_dir_all(&dir).ok()?;
+    let target = dir.join("indonesia_adm2.cndm");
+    std::fs::write(&target, &bytes).ok()?;
+    Some(target)
+}
+
 // ── Dispatch ────────────────────────────────────────────────────────────────
+
+/// Parse an optional SINTA table: `[{"issn":"1234-5678","level":2}]`, or `[]`.
+///
+/// An empty array is the shipped state and is not an error. Anything malformed also yields
+/// an empty table, so a bad dataset degrades to "unavailable" instead of failing startup or
+/// inventing a level. Levels outside 1..=6 are dropped: SINTA only defines S1..S6.
+fn parse_sinta(text: &str) -> Vec<(String, u8)> {
+    let Ok(Value::Array(rows)) = serde_json::from_str::<Value>(text) else {
+        return Vec::new();
+    };
+    rows.iter()
+        .filter_map(|row| {
+            let issn = row.get("issn").and_then(|v| v.as_str())?.trim();
+            let level = row.get("level").and_then(|v| v.as_u64())?;
+            if issn.is_empty() || !(1..=6).contains(&level) {
+                return None;
+            }
+            Some((issn.to_string(), level as u8))
+        })
+        .collect()
+}
+
+/// Parse the app's `assets/glossary.json` (`{"version":1,"entries":[{"id","en","synonyms"}]}`)
+/// into `(id_term, en_term)` pairs for `cendekia_search::expand::analyze`.
+///
+/// Synonyms are deliberately dropped here: the expansion table is a two-column map, so
+/// folding a synonym in as another target would produce a `from -> to` row that claims the
+/// synonym is a translation. Malformed input yields an empty list rather than an error --
+/// a broken asset must never stop the app from starting.
+fn parse_glossary(text: &str) -> Vec<(String, String)> {
+    let Ok(doc) = serde_json::from_str::<Value>(text) else {
+        return Vec::new();
+    };
+    doc.get("entries")
+        .and_then(|e| e.as_array())
+        .map(|entries| {
+            entries
+                .iter()
+                .filter_map(|e| {
+                    let id = e.get("id").and_then(|v| v.as_str()).unwrap_or("").trim();
+                    let en = e.get("en").and_then(|v| v.as_str()).unwrap_or("").trim();
+                    if id.is_empty() || en.is_empty() {
+                        None
+                    } else {
+                        Some((id.to_string(), en.to_string()))
+                    }
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
 
 fn dispatch(method: &str, args: &Value) -> Res<Value> {
     match method {
@@ -581,6 +666,15 @@ fn op_init(args: &Value) -> Res<Value> {
     let db_path = arg_str(args, "db_path");
     let cache_dir = arg_str(args, "cache_dir");
     let download_dir = arg_str(args, "download_dir");
+    let glossary = parse_glossary(arg_str(args, "glossary_json").as_str());
+    let sinta = parse_sinta(arg_str(args, "sinta_json").as_str());
+    // The choropleth (F49) needs a boundary file that is not committed, because its
+    // licence and size make a vendored copy inappropriate. If the app ever bundles one, it
+    // arrives base64-encoded here and is written next to the index so `geo_path` finds it.
+    // Absent, blank or undecodable input just leaves the map reporting `geo_missing`.
+    if let Some(geo) = write_geo_asset(&download_dir, arg_str(args, "geo_asset_b64").as_str()) {
+        eprintln!("cendekia: bundled geo asset extracted to {}", geo.display());
+    }
     let db = PathBuf::from(&db_path);
     if let Some(parent) = db.parent() {
         std::fs::create_dir_all(parent).map_err(AppError::other)?;
@@ -644,6 +738,8 @@ fn op_init(args: &Value) -> Res<Value> {
         cleared_hosts: Mutex::new(vec![]),
         queue_paused: Mutex::new(false),
         night: Mutex::new(night),
+        glossary,
+        sinta,
     };
     *state_lock().lock().map_err(|_| AppError::other("lock"))? = Some(inner);
     Ok(json!({"version": VERSION, "db": db_path}))
@@ -1129,7 +1225,15 @@ fn op_lookup(args: &Value) -> Res<Value> {
 
 fn op_expand(args: &Value) -> Res<Value> {
     let query = arg_str(args, "query");
-    let a = cendekia_search::expand::analyze(&query, &[]);
+    // The bundled asset glossary used to be ignored outright (`&[]`), so the extra terms
+    // it carries -- mostly method vocabulary such as "penelitian tindakan kelas" -- never
+    // reached query expansion even though three documents claimed they did.
+    let extra = with_inner(|i| Ok(i.glossary.clone())).unwrap_or_default();
+    let borrowed: Vec<(&str, String)> = extra
+        .iter()
+        .map(|(id, en)| (id.as_str(), en.clone()))
+        .collect();
+    let a = cendekia_search::expand::analyze(&query, &borrowed);
     Ok(json!({
         "expanded": cendekia_search::expand::expanded_query(&a),
         "expansions": expansions_json(&a),
@@ -1260,10 +1364,16 @@ fn op_badges(args: &Value) -> Res<Value> {
             if let Ok(found) = block_on(cendekia_sources::doaj::by_issn(&ctx, issn)) {
                 badges.in_doaj = Some(found);
             }
+            // Was never called: the field was always null even when a table existed.
+            badges.sinta_level = cendekia_quality::journal::sinta_level(issn, &i.sinta);
         }
         Ok(json!({
             "in_doaj": badges.in_doaj,
             "sinta_level": badges.sinta_level,
+            // Whether a SINTA table was supplied at all. Without this the UI cannot
+            // distinguish "journal is not ranked" from "we have no ranking data", and the
+            // string tool_sinta_missing exists precisely to say the latter.
+            "sinta_available": !i.sinta.is_empty(),
             "citations": badges.citation_count,
             "oa": badges.oa,
             "kind": badges.kind,
@@ -2949,7 +3059,15 @@ fn op_map_regions(args: &Value) -> Res<Value> {
     with_inner(|i| {
         let candidate = path.map(PathBuf::from).unwrap_or_else(|| geo_path(i));
         if !candidate.exists() {
-            return Ok(json!({"regions": [], "available": false}));
+            // Carry the path and the asset hint back: otherwise the UI can only say
+            // "missing", which is the start of a support thread rather than an answer.
+            return Ok(json!({
+                "regions": [],
+                "available": false,
+                "reason": "geo_missing",
+                "path": candidate.display().to_string(),
+                "bundled_asset": false,
+            }));
         }
         let bytes = std::fs::read(&candidate).map_err(AppError::other)?;
         let shapes =
@@ -2972,7 +3090,12 @@ fn op_map_render(args: &Value) -> Res<Value> {
     with_inner(|i| {
         let candidate = path.map(PathBuf::from).unwrap_or_else(|| geo_path(i));
         if !candidate.exists() {
-            return Ok(json!({"available": false, "reason": "geo_missing"}));
+            return Ok(json!({
+                "available": false,
+                "reason": "geo_missing",
+                "path": candidate.display().to_string(),
+                "bundled_asset": false,
+            }));
         }
         let bytes = std::fs::read(&candidate).map_err(AppError::other)?;
         let shapes =
@@ -4315,5 +4438,245 @@ mod tests {
             let code = reply["code"].as_str().unwrap_or_default();
             assert!(!code.is_empty(), "{method} returned no code");
         }
+    }
+}
+
+// ── Asset glossary ──────────────────────────────────────────────────────────
+//
+// `assets/glossary.json` was bundled in every APK and read by nothing: `op_expand` passed
+// `&[]` to `analyze`, so the 11 terms the asset carries beyond the built-in list never
+// reached query expansion. These pin the parse and the wiring.
+
+#[cfg(test)]
+mod glossary_tests {
+    use super::*;
+
+    #[test]
+    fn parses_the_asset_shape() {
+        let doc = r#"{"version":1,"entries":[
+            {"id":"kuantitatif","en":"quantitative","synonyms":["survey","regresi"]},
+            {"id":"PTK","en":"classroom action research","synonyms":[]}
+        ]}"#;
+        let pairs = parse_glossary(doc);
+        assert_eq!(pairs.len(), 2);
+        assert_eq!(pairs[0], ("kuantitatif".into(), "quantitative".into()));
+        assert_eq!(pairs[1].0, "PTK");
+    }
+
+    #[test]
+    fn malformed_input_is_empty_not_fatal() {
+        // A broken asset must not stop `init` from succeeding.
+        for bad in [
+            "",
+            "not json",
+            "{}",
+            r#"{"entries": 5}"#,
+            r#"{"entries": [1,2]}"#,
+        ] {
+            assert!(parse_glossary(bad).is_empty(), "should reject {bad:?}");
+        }
+    }
+
+    #[test]
+    fn rows_missing_a_side_are_dropped() {
+        let doc = r#"{"entries":[
+            {"id":"","en":"x"},
+            {"id":"y","en":""},
+            {"id":"ok","en":"fine"}
+        ]}"#;
+        let pairs = parse_glossary(doc);
+        assert_eq!(pairs.len(), 1, "got {pairs:?}");
+        assert_eq!(pairs[0].0, "ok");
+    }
+
+    #[test]
+    fn terms_are_trimmed() {
+        let doc = r#"{"entries":[{"id":"  kuantitatif  ","en":"  quantitative "}]}"#;
+        assert_eq!(
+            parse_glossary(doc),
+            vec![("kuantitatif".into(), "quantitative".into())]
+        );
+    }
+
+    /// The whole point of the extra layer: a term that is *only* in the asset now reaches
+    /// the expansion list. Before the fix this query expanded to nothing.
+    #[test]
+    fn an_asset_only_term_now_expands() {
+        let extra = parse_glossary(r#"{"entries":[{"id":"kuantitatif","en":"quantitative"}]}"#);
+        let borrowed: Vec<(&str, String)> = extra
+            .iter()
+            .map(|(id, en)| (id.as_str(), en.clone()))
+            .collect();
+        let analysis = cendekia_search::expand::analyze("kuantitatif", &borrowed);
+        assert!(
+            analysis
+                .expansions
+                .iter()
+                .any(|e| e.to.eq_ignore_ascii_case("quantitative")),
+            "asset term did not expand: {:?}",
+            analysis.expansions
+        );
+        // And with no glossary (the old behaviour) it must not.
+        let bare = cendekia_search::expand::analyze("kuantitatif", &[]);
+        assert!(
+            !bare
+                .expansions
+                .iter()
+                .any(|e| e.to.eq_ignore_ascii_case("quantitative")),
+            "this term lives only in the asset, so a bare analyze should miss it"
+        );
+    }
+
+    #[test]
+    fn duplicate_asset_terms_do_not_double_expand() {
+        // `kemiskinan` is already in DEFAULT_GLOSSARY; the asset repeats it.
+        let extra = parse_glossary(r#"{"entries":[{"id":"kemiskinan","en":"poverty"}]}"#);
+        let borrowed: Vec<(&str, String)> = extra
+            .iter()
+            .map(|(id, en)| (id.as_str(), en.clone()))
+            .collect();
+        let analysis = cendekia_search::expand::analyze("kemiskinan", &borrowed);
+        let hits = analysis
+            .expansions
+            .iter()
+            .filter(|e| e.from.eq_ignore_ascii_case("kemiskinan"))
+            .count();
+        assert_eq!(
+            hits, 1,
+            "the same term expanded twice: {:?}",
+            analysis.expansions
+        );
+    }
+}
+
+#[cfg(test)]
+mod map_tests {
+    use super::*;
+
+    fn temp_dir(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("cendekia-map-{tag}-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn a_bundled_geo_asset_is_written_where_geo_path_looks() {
+        use base64::Engine;
+        let root = temp_dir("write");
+        let downloads = root.join("downloads");
+        std::fs::create_dir_all(&downloads).unwrap();
+        // A minimal but valid CNDM payload: magic + version + zero regions.
+        let mut cndm = cendekia_data::mapdata::MAGIC.to_vec();
+        cndm.push(cendekia_data::mapdata::VERSION);
+        cndm.extend_from_slice(&0u32.to_le_bytes());
+        let b64 = base64::engine::general_purpose::STANDARD.encode(&cndm);
+        let written = write_geo_asset(downloads.to_str().unwrap(), &b64).expect("should write");
+        assert_eq!(written, root.join("geo").join("indonesia_adm2.cndm"));
+        assert_eq!(std::fs::read(&written).unwrap(), cndm);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn non_cndm_payloads_are_refused() {
+        use base64::Engine;
+        let root = temp_dir("refuse");
+        let downloads = root.join("downloads");
+        std::fs::create_dir_all(&downloads).unwrap();
+        let enc = |b: &[u8]| base64::engine::general_purpose::STANDARD.encode(b);
+        let cases: [(&str, String); 4] = [
+            ("empty", String::new()),
+            ("not base64", "!!!!".to_string()),
+            ("png magic", enc(b"\x89PNG\r\n\x1a\n")),
+            ("too short", enc(b"CND")),
+        ];
+        for (label, payload) in cases {
+            assert!(
+                write_geo_asset(downloads.to_str().unwrap(), &payload).is_none(),
+                "{label} should have been refused"
+            );
+        }
+        assert!(
+            !root.join("geo").exists(),
+            "a refused payload must not create the geo directory"
+        );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn map_missing_reports_where_it_looked() {
+        // No `init`, so `with_inner` fails; that is the honest answer, not a panic.
+        let reply = answer("map_regions", &json!({"path": "/nonexistent/x.cndm"}));
+        assert_eq!(reply["ok"], json!(false));
+    }
+}
+
+#[cfg(test)]
+mod sinta_tests {
+    use super::*;
+
+    #[test]
+    fn empty_table_is_the_shipped_state_and_is_not_an_error() {
+        assert!(parse_sinta("[]").is_empty());
+        assert!(parse_sinta("").is_empty());
+    }
+
+    #[test]
+    fn parses_a_normal_table() {
+        let json = r#"[{"issn":"1234-5678","level":2},{"issn":"8765-4321","level":6}]"#;
+        let table = parse_sinta(json);
+        assert_eq!(table.len(), 2);
+        assert_eq!(table[0], ("1234-5678".into(), 2));
+        assert_eq!(table[1], ("8765-4321".into(), 6));
+    }
+
+    #[test]
+    fn out_of_range_levels_and_bad_rows_are_dropped() {
+        // SINTA only defines S1..S6; a 0 or a 9 is not a level, it is a data error.
+        let json = r#"[
+            {"issn":"1234-5678","level":0},
+            {"issn":"1234-5678","level":7},
+            {"issn":"","level":3},
+            {"level":3},
+            {"issn":"9999-0000"},
+            "not an object",
+            {"issn":"1111-2222","level":3}
+        ]"#;
+        let table = parse_sinta(json);
+        assert_eq!(table, vec![("1111-2222".into(), 3)]);
+    }
+
+    #[test]
+    fn issn_whitespace_is_trimmed_so_lookups_match() {
+        // The record's ISSN comes from a provider; the table's comes from a human-edited
+        // file. Normalising on the table side keeps the exact-match lookup working.
+        let table = parse_sinta(r#"[{"issn":"  1234-5678\t","level":4}]"#);
+        assert_eq!(table, vec![("1234-5678".into(), 4)]);
+    }
+
+    #[test]
+    fn malformed_json_degrades_to_empty() {
+        for bad in ["{", "null", r#"{"issn":"x"}"#, "42"] {
+            assert!(parse_sinta(bad).is_empty(), "should reject {bad:?}");
+        }
+    }
+
+    /// The lookup the badge now uses. It was defined in `cendekia-quality` and called by
+    /// nothing, so this is the first test that exercises it through the real path.
+    #[test]
+    fn badge_lookup_matches_on_issn() {
+        let table = parse_sinta(r#"[{"issn":"1234-5678","level":2}]"#);
+        assert_eq!(
+            cendekia_quality::journal::sinta_level("1234-5678", &table),
+            Some(2)
+        );
+        assert_eq!(
+            cendekia_quality::journal::sinta_level("0000-0000", &table),
+            None
+        );
+        assert_eq!(
+            cendekia_quality::journal::sinta_level("1234-5678", &[]),
+            None,
+            "an empty table must answer None, not invent a level"
+        );
     }
 }

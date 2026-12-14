@@ -8,16 +8,25 @@
   into `jniLibs/arm64-v8a`. If that asset layout changes the CI step fails loudly; the
   app then reports `pdf_missing` and PDF features stay offline-disabled.
 - **Choropleth map is empty by default.** `tools/geo/build_geo.py` must be run once with a
-  legally obtained geoBoundaries ADM2 file to produce `assets/geo/indonesia_adm2.cndm`
-  (not committed: size + licensing). Until then `map_render` answers `available:false`.
+  legally obtained geoBoundaries ADM2 file to produce `indonesia_adm2.cndm` (not
+  committed: size + licensing). Until then `map_render` answers
+  `available:false, reason:geo_missing` together with the exact `path` it looked for, so
+  the failure is diagnosable rather than silent. If the app is ever built with the file as
+  an asset, `Core.init` accepts it as `geo_asset_b64`, validates the `CNDM` magic and
+  writes it next to the index; nothing else needs to change.
 - **The static index is thin, not empty.** `index-latest` ships ~20.6k Indonesian thesis
   and article records, but they come from the two OAI-PMH endpoints that answer from
   GitHub runners (DOAJ, Neliti). Indonesian campus repositories are unreachable from CI
   (404, expired certificate, NXDOMAIN), so provincial coverage is uneven — `nasional`
   dominates, and provinces with few records have genuinely few. Until a campus endpoint
   becomes reachable, treat per-province counts as a floor, not a census.
-- **SINTA badges absent** — no reuse-permitting source found; `data/sinta_journals.json`
-  ships empty (spec §5).
+- **SINTA badges are wired but have no data.** No reuse-permitting source was found, so
+  `data/sinta_journals.json` ships empty (spec §5) and is bundled as an asset. The path is
+  complete: `parse_sinta` reads `[{"issn","level"}]`, `Core.init` passes it, and
+  `badges` returns both `sinta_level` and `sinta_available`. With the shipped empty table
+  the UI shows "SINTA data unavailable" for records that carry an ISSN, rather than a
+  level nobody can verify. Drop a table into `data/sinta_journals.json`, copy it to the
+  asset, and the badge starts appearing; no code change is needed.
 - **Open peer review coverage is thin**: Crossref `peer-review` types and OpenReview are
   the only routes; absence shows "no open reviews found" rather than an error.
 - **Translation and OCR require ML Kit models** downloaded on first use (network); the

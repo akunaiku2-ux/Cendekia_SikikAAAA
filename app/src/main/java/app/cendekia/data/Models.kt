@@ -23,6 +23,9 @@ data class Record(
     val providers: List<String>,
     val fetchedAt: Long,
     val hasOa: Boolean,
+    // The core already emits `issn`; the badge path needs it to know whether a journal is
+    // identifiable at all (and therefore whether "SINTA unavailable" is worth saying).
+    val issn: List<String> = emptyList(),
 ) {
     companion object {
         fun from(o: JSONObject): Record {
@@ -48,6 +51,7 @@ data class Record(
                 providers = Json.strings(o, "providers"),
                 fetchedAt = Json.long(o, "fetched_at"),
                 hasOa = Json.bool(o, "has_oa"),
+                issn = Json.strings(o, "issn"),
             )
         }
     }
