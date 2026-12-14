@@ -185,6 +185,12 @@
 
     <string name="library_last_page">Terakhir halaman %1$d</string>
 
+    <string name="library_export_hint">Menulis %1$d entri ke berkas di penyimpanan aplikasi.</string>
+
+
+    <string name="library_export">Ekspor pustaka</string>
+
+
     <string name="library_dead_links">Tautan mati</string>
 
     <string name="library_check_links">Periksa tautan</string>

@@ -92,6 +92,10 @@
     <string name="library_flashcards">Flashcards</string>
     <string name="library_open_reader">Read</string>
     <string name="library_last_page">Last page %1$d</string>
+    <string name="library_export_hint">Writes %1$d entries to a file in app storage.</string>
+
+    <string name="library_export">Export library</string>
+
     <string name="library_dead_links">Dead links</string>
     <string name="library_check_links">Check links</string>
     <string name="library_archive_available">Archive copy available</string>
