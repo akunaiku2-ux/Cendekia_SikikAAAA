@@ -128,7 +128,17 @@ jobs:
       # commits formatting fixes (the branch write token was unreliable, and the
       # auto-commit created a redundant second run of every workflow).
       - name: Format
-        run: cargo fmt --all -- --check
+        run: |
+          set -euo pipefail
+          # `cargo fmt --check` prints a unified diff and exits non-zero without emitting
+          # a single `error:` line, so annotate.py files it under the "other" bucket and
+          # the diff is lost. Publishing the raw log lets the fix be read from the commit
+          # comment when Actions logs are unreachable.
+          CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" \
+            python3 tools/ci/annotate.py -- cargo fmt --all -- --check
+      - name: Publish failure log
+        if: failure()
+        run: python3 tools/ci/annotate.py publish "$RUNNER_TEMP/build.log"
       - name: Build
         run: CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" python3 tools/ci/annotate.py -- cargo build --workspace --all-targets
       - name: "Clippy (gating: all warnings)"
