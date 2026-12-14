@@ -4,8 +4,13 @@
 Input: a TSV (`id<TAB>en<TAB>id<TAB>synonyms(semicolon)`) or the built-in seed below.
 Output: `data/glossary.json` — {"version": 1, "entries": [{"id","en","id","synonyms"}]}.
 
-The app embeds this file (assets/glossary.json) and the Rust search crate loads it
-through `expand::analyze`; keeping it data-driven lets campuses add local terms.
+The app embeds this file as assets/glossary.json and `Core.init` hands its text to the
+core, which merges it over `cendekia_search::expand::DEFAULT_GLOSSARY` in `op_expand`.
+Keeping it data-driven lets campuses add local terms without a rebuild: append a TSV with
+`--input` and re-run with `--assets app/src/main/assets/glossary.json`.
+
+Note that only `id` and `en` are used for expansion. `synonyms` is carried for the UI but
+`expand::analyze` takes a two-column map, so a synonym cannot become a translation row.
 
 Usage:
   python3 tools/glossary/build_glossary.py --out data/glossary.json [--input extra.tsv]

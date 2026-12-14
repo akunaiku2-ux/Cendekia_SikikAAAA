@@ -59,8 +59,20 @@ object Core {
             JSONObject()
                 .put("db_path", File(files, "cendekia.db").absolutePath)
                 .put("cache_dir", File(context.cacheDir, "http").absolutePath)
-                .put("download_dir", File(files, "downloads").absolutePath),
+                .put("download_dir", File(files, "downloads").absolutePath)
+                .put("glossary_json", readAsset(context, "glossary.json")),
         )
+    }
+
+    /**
+     * Asset text, or `""` when absent or unreadable. The core treats an empty value as "no
+     * extra terms", so a missing asset degrades to the built-in glossary instead of
+     * failing startup.
+     */
+    private fun readAsset(context: Context, name: String): String = try {
+        context.assets.open(name).bufferedReader().use { it.readText() }
+    } catch (e: java.io.IOException) {
+        ""
     }
 
     // ── typed helpers ───────────────────────────────────────────────────────

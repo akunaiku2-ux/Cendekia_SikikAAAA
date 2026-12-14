@@ -78,6 +78,9 @@ struct Inner {
     cleared_hosts: Mutex<Vec<String>>,
     queue_paused: Mutex<bool>,
     night: Mutex<NightWindow>,
+    /// Terms layered over `cendekia_search::expand::DEFAULT_GLOSSARY`, rebuilt from the
+    /// pasted JSON on every `init`. Empty when the app has no asset.
+    glossary: Vec<(String, String)>,
 }
 
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
@@ -350,6 +353,36 @@ fn arg_strings(args: &Value, key: &str) -> Vec<String> {
 
 // ── Dispatch ────────────────────────────────────────────────────────────────
 
+/// Parse the app's `assets/glossary.json` (`{"version":1,"entries":[{"id","en","synonyms"}]}`)
+/// into `(id_term, en_term)` pairs for `cendekia_search::expand::analyze`.
+///
+/// Synonyms are deliberately dropped here: the expansion table is a two-column map, so
+/// folding a synonym in as another target would produce a `from -> to` row that claims the
+/// synonym is a translation. Malformed input yields an empty list rather than an error --
+/// a broken asset must never stop the app from starting.
+fn parse_glossary(text: &str) -> Vec<(String, String)> {
+    let Ok(doc) = serde_json::from_str::<Value>(text) else {
+        return Vec::new();
+    };
+    doc.get("entries")
+        .and_then(|e| e.as_array())
+        .map(|entries| {
+            entries
+                .iter()
+                .filter_map(|e| {
+                    let id = e.get("id").and_then(|v| v.as_str()).unwrap_or("").trim();
+                    let en = e.get("en").and_then(|v| v.as_str()).unwrap_or("").trim();
+                    if id.is_empty() || en.is_empty() {
+                        None
+                    } else {
+                        Some((id.to_string(), en.to_string()))
+                    }
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 fn dispatch(method: &str, args: &Value) -> Res<Value> {
     match method {
         // lifecycle ---------------------------------------------------------
@@ -581,6 +614,7 @@ fn op_init(args: &Value) -> Res<Value> {
     let db_path = arg_str(args, "db_path");
     let cache_dir = arg_str(args, "cache_dir");
     let download_dir = arg_str(args, "download_dir");
+    let glossary = parse_glossary(arg_str(args, "glossary_json").as_str());
     let db = PathBuf::from(&db_path);
     if let Some(parent) = db.parent() {
         std::fs::create_dir_all(parent).map_err(AppError::other)?;
@@ -644,6 +678,7 @@ fn op_init(args: &Value) -> Res<Value> {
         cleared_hosts: Mutex::new(vec![]),
         queue_paused: Mutex::new(false),
         night: Mutex::new(night),
+        glossary,
     };
     *state_lock().lock().map_err(|_| AppError::other("lock"))? = Some(inner);
     Ok(json!({"version": VERSION, "db": db_path}))
@@ -1129,7 +1164,15 @@ fn op_lookup(args: &Value) -> Res<Value> {
 
 fn op_expand(args: &Value) -> Res<Value> {
     let query = arg_str(args, "query");
-    let a = cendekia_search::expand::analyze(&query, &[]);
+    // The bundled asset glossary used to be ignored outright (`&[]`), so the extra terms
+    // it carries -- mostly method vocabulary such as "penelitian tindakan kelas" -- never
+    // reached query expansion even though three documents claimed they did.
+    let extra = with_inner(|i| Ok(i.glossary.clone())).unwrap_or_default();
+    let borrowed: Vec<(&str, String)> = extra
+        .iter()
+        .map(|(id, en)| (id.as_str(), en.clone()))
+        .collect();
+    let a = cendekia_search::expand::analyze(&query, &borrowed);
     Ok(json!({
         "expanded": cendekia_search::expand::expanded_query(&a),
         "expansions": expansions_json(&a),
@@ -4315,5 +4358,100 @@ mod tests {
             let code = reply["code"].as_str().unwrap_or_default();
             assert!(!code.is_empty(), "{method} returned no code");
         }
+    }
+}
+
+// ── Asset glossary ──────────────────────────────────────────────────────────
+//
+// `assets/glossary.json` was bundled in every APK and read by nothing: `op_expand` passed
+// `&[]` to `analyze`, so the 11 terms the asset carries beyond the built-in list never
+// reached query expansion. These pin the parse and the wiring.
+
+#[cfg(test)]
+mod glossary_tests {
+    use super::*;
+
+    #[test]
+    fn parses_the_asset_shape() {
+        let doc = r#"{"version":1,"entries":[
+            {"id":"kuantitatif","en":"quantitative","synonyms":["survey","regresi"]},
+            {"id":"PTK","en":"classroom action research","synonyms":[]}
+        ]}"#;
+        let pairs = parse_glossary(doc);
+        assert_eq!(pairs.len(), 2);
+        assert_eq!(pairs[0], ("kuantitatif".into(), "quantitative".into()));
+        assert_eq!(pairs[1].0, "PTK");
+    }
+
+    #[test]
+    fn malformed_input_is_empty_not_fatal() {
+        // A broken asset must not stop `init` from succeeding.
+        for bad in ["", "not json", "{}", r#"{"entries": 5}"#, r#"{"entries": [1,2]}"#] {
+            assert!(parse_glossary(bad).is_empty(), "should reject {bad:?}");
+        }
+    }
+
+    #[test]
+    fn rows_missing_a_side_are_dropped() {
+        let doc = r#"{"entries":[
+            {"id":"","en":"x"},
+            {"id":"y","en":""},
+            {"id":"ok","en":"fine"}
+        ]}"#;
+        let pairs = parse_glossary(doc);
+        assert_eq!(pairs.len(), 1, "got {pairs:?}");
+        assert_eq!(pairs[0].0, "ok");
+    }
+
+    #[test]
+    fn terms_are_trimmed() {
+        let doc = r#"{"entries":[{"id":"  kuantitatif  ","en":"  quantitative "}]}"#;
+        assert_eq!(parse_glossary(doc), vec![("kuantitatif".into(), "quantitative".into())]);
+    }
+
+    /// The whole point of the extra layer: a term that is *only* in the asset now reaches
+    /// the expansion list. Before the fix this query expanded to nothing.
+    #[test]
+    fn an_asset_only_term_now_expands() {
+        let extra = parse_glossary(r#"{"entries":[{"id":"kuantitatif","en":"quantitative"}]}"#);
+        let borrowed: Vec<(&str, String)> = extra
+            .iter()
+            .map(|(id, en)| (id.as_str(), en.clone()))
+            .collect();
+        let analysis = cendekia_search::expand::analyze("kuantitatif", &borrowed);
+        assert!(
+            analysis
+                .expansions
+                .iter()
+                .any(|e| e.to.eq_ignore_ascii_case("quantitative")),
+            "asset term did not expand: {:?}",
+            analysis.expansions
+        );
+        // And with no glossary (the old behaviour) it must not.
+        let bare = cendekia_search::expand::analyze("kuantitatif", &[]);
+        assert!(
+            !bare
+                .expansions
+                .iter()
+                .any(|e| e.to.eq_ignore_ascii_case("quantitative")),
+            "this term lives only in the asset, so a bare analyze should miss it"
+        );
+    }
+
+    #[test]
+    fn duplicate_asset_terms_do_not_double_expand() {
+        // `kemiskinan` is already in DEFAULT_GLOSSARY; the asset repeats it.
+        let extra = parse_glossary(r#"{"entries":[{"id":"kemiskinan","en":"poverty"}]}"#);
+        let borrowed: Vec<(&str, String)> = extra
+            .iter()
+            .map(|(id, en)| (id.as_str(), en.clone()))
+            .collect();
+        let analysis = cendekia_search::expand::analyze("kemiskinan", &borrowed);
+        let hits = analysis
+            .expansions
+            .iter()
+            .filter(|e| e.from.eq_ignore_ascii_case("kemiskinan"))
+            .count();
+        assert_eq!(hits, 1, "the same term expanded twice: {:?}", analysis.expansions);
     }
 }
