@@ -307,6 +307,10 @@ jobs:
             echo "::error title=APK version::versionCode $CODE did not come from the tag formula"
             exit 1
           fi
+          # A notice, not just a summary line: the summary is not readable through the
+          # API, and this sandbox only has api.github.com. The annotation is proof that the
+          # packaged manifest -- not the Gradle variable -- carries the derived version.
+          echo "::notice title=APK version::versionName=$NAME versionCode=$CODE"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ github.event_name == 'pull_request' && 'cendekia-debug-apk' || 'cendekia-release-apk' }}
