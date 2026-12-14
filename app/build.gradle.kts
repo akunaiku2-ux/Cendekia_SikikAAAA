@@ -24,8 +24,25 @@ android {
         applicationId = "app.cendekia"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        // Derived from the release tag so the APK can never disagree with the release it
+        // was published under. Without a tag (local/PR builds), fall back to README.md's
+        // "Rilis terbaru" line, then to a plain 1.0.0. The short commit hash names the
+        // build (`versionNameSuffix`) so testers can tell two debug APKs apart.
+        // `enforceVersionConsistency` in release.yml fails the tag build on any drift.
+        val baseVersion = (System.getenv("CENDEKIA_VERSION")
+            ?: Regex("""v1\.0\.\d+""").find(
+                rootProject.file("README.md").takeIf { it.exists() }?.readText().orEmpty()
+            )?.value?.removePrefix("v")
+            ?: "1.0.0").removePrefix("v")
+        versionCode = baseVersion.split(".").let { parts ->
+            (parts.getOrNull(0)?.toIntOrNull() ?: 1) * 10_000 +
+                (parts.getOrNull(1)?.toIntOrNull() ?: 0) * 100 +
+                (parts.getOrNull(2)?.toIntOrNull() ?: 0)
+        }
+        versionName = baseVersion
+        if (System.getenv("CENDEKIA_VERSION_SUFFIX") != null) {
+            versionNameSuffix = System.getenv("CENDEKIA_VERSION_SUFFIX")
+        }
         resourceConfigurations += listOf("id", "en")
         ndk { abiFilters += listOf("arm64-v8a") }
     }

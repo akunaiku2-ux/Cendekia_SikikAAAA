@@ -6,7 +6,9 @@ use std::time::Duration;
 use crate::error::{Error, Result};
 
 /// Version shown in the User-Agent. Kept in sync with the Android `versionName`.
-pub const VERSION: &str = "1.0.0";
+/// `release.yml` runs `tools/ci/check_version.py`, which fails the tag build when these
+/// disagree, so the two cannot drift apart silently again.
+pub const VERSION: &str = "1.0.2";
 /// Repository URL used in the polite User-Agent.
 pub const REPO: &str = "https://github.com/akunaiku2-ux/Cendekia_SikikAAAA";
 

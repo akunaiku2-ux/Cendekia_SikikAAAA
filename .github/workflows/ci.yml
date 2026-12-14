@@ -97,6 +97,21 @@ jobs:
               core.info(`${key}: ${hit}`);
             }
 
+  guards:
+    name: Repo guards
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Both checks are pure Python and finish in about a second, so they run in
+      # parallel with the heavier jobs and fail the PR early rather than late.
+      - name: Workflow files are structurally sound
+        run: |
+          set -euo pipefail
+          python3 -c "import yaml" 2>/dev/null || python3 -m pip install --quiet --disable-pip-version-check pyyaml
+          python3 tools/ci/check_workflows.py
+      - name: Version surfaces agree
+        run: python3 tools/ci/check_version.py
+
   rust:
     name: Rust core (fmt, clippy, tests)
     needs: changes

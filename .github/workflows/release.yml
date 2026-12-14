@@ -28,6 +28,11 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
+      # Cheapest possible gate: if the tag and the version constants disagree, stop here
+      # rather than after a multi-minute Android build. The 1.0.2 release shipped with
+      # every surface still saying 1.0.0; nothing compared them, so nothing objected.
+      - name: Versions agree
+        run: python3 tools/ci/check_version.py "${GITHUB_REF_NAME}"
       # This workflow had no cache at all: every tag recompiled every Rust crate and
       # re-resolved the whole Gradle dependency graph from zero.
       - uses: Swatinem/rust-cache@v2
@@ -75,7 +80,7 @@ jobs:
           if [ -n "${KEYSTORE_B64:-}" ]; then
             echo "$KEYSTORE_B64" | base64 -d > release.keystore
           fi
-          gradle :app:assembleRelease --no-daemon
+          CENDEKIA_VERSION="${GITHUB_REF_NAME}" gradle :app:assembleRelease --no-daemon
           APK=$(find app/build/outputs/apk/release -name "*.apk" | head -1)
           sha256sum "$APK" | tee cendekia-release.sha256
           cp "$APK" "cendekia-${GITHUB_REF_NAME}.apk"
