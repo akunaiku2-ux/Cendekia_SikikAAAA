@@ -269,6 +269,33 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 tools/ci/annotate.py publish "$RUNNER_TEMP/build.log"
+      # Prove the version actually baked into the APK rather than trusting that Gradle
+      # read the environment. `badging` reads the compiled manifest, so this fails if the
+      # derivation ever regresses to a hardcoded value. The 1.0.2 release shipped with
+      # versionName 1.0.0 and versionCode 1; this is the check that would have caught it.
+      - name: Report APK version
+        run: |
+          set -euo pipefail
+          APK=$(find app/build/outputs -name "*.apk" | head -1)
+          echo "APK: $APK"
+          # Discover the installed build-tools instead of pinning 35.0.0: the runner
+          # image ships a different set over time and a hardcoded path breaks silently.
+          TOOLS=$(ls -d "${ANDROID_HOME}"/build-tools/* 2>/dev/null | sort -V | tail -1)
+          echo "build-tools: $TOOLS"
+          BADGING=$("$TOOLS/aapt2" dump badging "$APK" 2>/dev/null \
+            || "$TOOLS/aapt" dump badging "$APK")
+          echo "$BADGING" | grep -E "^package:" || true
+          NAME=$(echo "$BADGING" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
+          CODE=$(echo "$BADGING" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p")
+          echo "### APK version: $NAME (code $CODE)" >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$NAME" ] || [ -z "$CODE" ]; then
+            echo "::error title=APK version::aapt could not read versionName/versionCode"
+            exit 1
+          fi
+          if [ "$CODE" -lt 10000 ]; then
+            echo "::error title=APK version::versionCode $CODE did not come from the tag formula"
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ github.event_name == 'pull_request' && 'cendekia-debug-apk' || 'cendekia-release-apk' }}
