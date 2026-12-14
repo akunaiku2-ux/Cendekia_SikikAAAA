@@ -58,6 +58,7 @@ import app.cendekia.data.Record
 import app.cendekia.data.Repository
 import app.cendekia.ui.Routes
 import app.cendekia.ui.components.CendekiaTopBar
+import app.cendekia.ui.components.EmptyState
 import app.cendekia.ui.components.ErrorText
 import app.cendekia.ui.components.LoadingBox
 import app.cendekia.ui.components.RetractionBanner
@@ -317,11 +318,18 @@ fun DetailScreen(nav: NavController, recordId: String, vm: AppViewModel) {
 @Composable
 private fun CitationGraphBlock(recordId: String) {
     var graph by remember { mutableStateOf<Repository.Graph?>(null) }
+    var failed by remember { mutableStateOf(false) }
     LaunchedEffect(recordId) {
-        Repository.citationGraph(recordId, 60).onSuccess { graph = it }
+        // Without the failure branch this block spins forever on a network error, which
+        // reads as "still loading" when nothing is coming.
+        Repository.citationGraph(recordId, 60)
+            .onSuccess { graph = it }
+            .onFailure { failed = true }
     }
     val g = graph
-    if (g == null) {
+    if (g == null && failed) {
+        EmptyState(stringResource(R.string.graph_unavailable))
+    } else if (g == null) {
         LoadingBox()
     } else {
         app.cendekia.ui.components.GraphCanvas(

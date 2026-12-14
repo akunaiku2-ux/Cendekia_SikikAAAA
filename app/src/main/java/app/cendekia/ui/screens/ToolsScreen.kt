@@ -470,6 +470,7 @@ private fun AlertsTab() {
 @Composable
 private fun StorageTab() {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     var cache by remember { mutableStateOf<Pair<Long, Long>?>(null) }
     var night by remember { mutableStateOf<JSONObject?>(null) }
@@ -491,7 +492,19 @@ private fun StorageTab() {
             Text(stringResource(R.string.tool_cache_bytes, bytes / 1024) + " · $entries", style = MaterialTheme.typography.bodyMedium)
         }
         OutlinedButton(onClick = {
-            scope.launch { Repository.clearCache().onSuccess { Repository.cacheStats().onSuccess { cache = it } } }
+            scope.launch {
+                Repository.clearCache()
+                    // A silent failure here is the worst kind: the dialog closes and the
+                    // megabytes are still on disk, so the user believes they are gone.
+                    .onFailure {
+                        snackbar(
+                            scope,
+                            snackbarHostState,
+                            it.message ?: context.getString(R.string.common_failed),
+                        )
+                    }
+                    .onSuccess { Repository.cacheStats().onSuccess { cache = it } }
+            }
         }) { Text(stringResource(R.string.tool_storage_clear)) }
 
         SectionTitle(stringResource(R.string.tool_night))

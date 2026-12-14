@@ -414,6 +414,8 @@
     <string name="checklist_title">Checklists</string>
     <string name="common_export">Export</string>
     <string name="common_new">New</string>
+    <string name="graph_unavailable">Citation graph unavailable</string>
+
     <string name="common_failed">Something went wrong</string>
 
     <string name="common_refresh">Refresh</string>

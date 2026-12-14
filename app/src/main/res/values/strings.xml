@@ -795,6 +795,8 @@
     <string name="checklist_title">Checklist</string>
     <string name="common_export">Ekspor</string>
     <string name="common_new">Baru</string>
+    <string name="graph_unavailable">Graf sitasi belum tersedia</string>
+
     <string name="common_failed">Terjadi kesalahan</string>
 
     <string name="common_refresh">Muat ulang</string>
