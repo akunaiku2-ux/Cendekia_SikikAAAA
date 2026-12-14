@@ -4386,7 +4386,13 @@ mod glossary_tests {
     #[test]
     fn malformed_input_is_empty_not_fatal() {
         // A broken asset must not stop `init` from succeeding.
-        for bad in ["", "not json", "{}", r#"{"entries": 5}"#, r#"{"entries": [1,2]}"#] {
+        for bad in [
+            "",
+            "not json",
+            "{}",
+            r#"{"entries": 5}"#,
+            r#"{"entries": [1,2]}"#,
+        ] {
             assert!(parse_glossary(bad).is_empty(), "should reject {bad:?}");
         }
     }
@@ -4406,7 +4412,10 @@ mod glossary_tests {
     #[test]
     fn terms_are_trimmed() {
         let doc = r#"{"entries":[{"id":"  kuantitatif  ","en":"  quantitative "}]}"#;
-        assert_eq!(parse_glossary(doc), vec![("kuantitatif".into(), "quantitative".into())]);
+        assert_eq!(
+            parse_glossary(doc),
+            vec![("kuantitatif".into(), "quantitative".into())]
+        );
     }
 
     /// The whole point of the extra layer: a term that is *only* in the asset now reaches
@@ -4452,6 +4461,10 @@ mod glossary_tests {
             .iter()
             .filter(|e| e.from.eq_ignore_ascii_case("kemiskinan"))
             .count();
-        assert_eq!(hits, 1, "the same term expanded twice: {:?}", analysis.expansions);
+        assert_eq!(
+            hits, 1,
+            "the same term expanded twice: {:?}",
+            analysis.expansions
+        );
     }
 }
