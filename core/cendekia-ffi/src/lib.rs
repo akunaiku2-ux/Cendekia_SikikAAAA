@@ -4243,7 +4243,7 @@ mod tests {
 
         let wrong = json!({"x": 42});
         assert_eq!(arg_str(&wrong, "x"), "", "a number is not a string");
-        assert_eq!(arg_bool(&wrong, "x"), false);
+        assert!(!arg_bool(&wrong, "x"), "a number is not a bool");
         assert_eq!(arg_strings(&wrong, "x").len(), 0);
     }
 
