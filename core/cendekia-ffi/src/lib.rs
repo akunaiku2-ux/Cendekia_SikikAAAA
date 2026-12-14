@@ -4167,7 +4167,10 @@ mod tests {
         assert_eq!(reply["ok"], json!(false));
         assert_eq!(reply["code"], json!("config"));
         assert!(
-            reply["message"].as_str().map(|m| !m.is_empty()).unwrap_or(false),
+            reply["message"]
+                .as_str()
+                .map(|m| !m.is_empty())
+                .unwrap_or(false),
             "an empty message reaches the user as a blank error"
         );
     }
@@ -4254,7 +4257,10 @@ mod tests {
     #[test]
     fn arg_strings_skips_non_string_entries() {
         let args = json!({"ids": ["a", 1, null, "b"]});
-        assert_eq!(arg_strings(&args, "ids"), vec!["a".to_string(), "b".to_string()]);
+        assert_eq!(
+            arg_strings(&args, "ids"),
+            vec!["a".to_string(), "b".to_string()]
+        );
     }
 
     // ── error mapping from the sources layer ────────────────────────────────
@@ -4301,7 +4307,11 @@ mod tests {
         // Before `init` there is no database; the app must still get a code, not a panic.
         for method in ["app_info", "settings", "providers", "library_list"] {
             let reply = answer(method, &Value::Null);
-            assert_eq!(reply["ok"], json!(false), "{method} should fail before init");
+            assert_eq!(
+                reply["ok"],
+                json!(false),
+                "{method} should fail before init"
+            );
             let code = reply["code"].as_str().unwrap_or_default();
             assert!(!code.is_empty(), "{method} returned no code");
         }
