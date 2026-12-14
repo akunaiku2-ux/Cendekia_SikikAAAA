@@ -108,12 +108,10 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
-        with:
-          # Separate PR and main caches so a PR cannot evict the cache release needs.
-          shared-key: ${{ github.event_name }}-${{ github.ref_name }}
-      # `cargo fmt --check` is a pure read. CI no longer commits formatting fixes: the
-      # branch write token was unreliable, and the auto-commit created a redundant
-      # second run of every workflow.
+      # `cargo fmt --check` is a pure read, and it runs before anything expensive: an
+      # unformatted PR fails in seconds instead of after a cold build. CI no longer
+      # commits formatting fixes (the branch write token was unreliable, and the
+      # auto-commit created a redundant second run of every workflow).
       - name: Format
         run: cargo fmt --all -- --check
       - name: Build
@@ -184,10 +182,12 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
+      # No per-branch `shared-key`: splitting by ref meant every PR started cold, which
+      # cost ~66s in the cdylib step alone. The default key already scopes by job and
+      # target, so branches share the compiled crates.
       - uses: Swatinem/rust-cache@v2
         with:
           key: android-arm64
-          shared-key: ${{ github.event_name }}-${{ github.ref_name }}
       - name: Install NDK
         run: |
           set -euo pipefail
