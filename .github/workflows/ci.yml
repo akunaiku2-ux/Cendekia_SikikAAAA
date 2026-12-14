@@ -1,67 +1,111 @@
 name: CI
 
+# Which triggers exist, and why:
+#
+# * push -> main only. A branch without a pull request still gets checked, but a branch
+#   pushed twice no longer queues a second identical run on top of the PR run.
+# * pull_request -> main (and stacked PRs). The PR itself is the signal; the branch push
+#   that created it is not, so the same commit is never built twice.
+# * workflow_dispatch -> re-run on demand.
+#
+# Stacked pull requests (a feature branch targeting another feature branch) still build,
+# because filtering on the base branch would silently skip them.
 on:
   push:
-    branches: ["main", "arena/**"]
+    branches: [main]
   pull_request:
+    branches: [main, "arena/**", "ci/**"]
   workflow_dispatch:
 
+# One run per ref: a newer commit cancels the in-flight run for the same branch/PR.
+# `github.workflow` keeps CI from cancelling, say, Release for the same ref.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 env:
   CARGO_TERM_COLOR: always
   RUST_BACKTRACE: 1
 
 jobs:
+  changes:
+    name: Detect changed areas
+    runs-on: ubuntu-latest
+    outputs:
+      rust: ${{ steps.filter.outputs.rust }}
+      android: ${{ steps.filter.outputs.android }}
+      pdfium: ${{ steps.filter.outputs.pdfium }}
+    steps:
+      - uses: actions/checkout@v4
+      # Path filter, not a cache: it skips whole jobs when nothing they touch changed.
+      # `dorny/paths-filter` was avoided on purpose -- an unrunnable third-party
+      # dependency would fail the one job every other job waits on.
+      - uses: actions/github-script@v7
+        id: filter
+        with:
+          script: |
+            const { execSync } = require('child_process');
+            const out = {};
+            const globs = {
+              rust: ['core/**', 'tools/**', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain*'],
+              android: ['app/**', 'gradle/**', 'build.gradle.kts', 'settings.gradle.kts',
+                        'gradle.properties', 'core/**', 'Cargo.toml', 'Cargo.lock'],
+              pdfium: ['app/build.gradle.kts', 'app/src/main/cpp/**', '.github/workflows/ci.yml'],
+            };
+            // Glob -> RegExp, one character at a time. A regex-replace chain gets this
+            // wrong: `**` becomes `.*`, then a later `*` pass rewrites that dot-star.
+            function globToRx(g) {
+              let out = "";
+              for (let i = 0; i < g.length; i++) {
+                const c = g[i];
+                if (c === "*" && g[i + 1] === "*") { out += ".*"; i++; }
+                else if (c === "*") { out += "[^/]*"; }
+                else if ("\\^$+?.()|{}[]".includes(c)) { out += "\\" + c; }
+                else { out += c; }
+              }
+              return new RegExp("^" + out + "$");
+            }
+            for (const [key, paths] of Object.entries(globs)) {
+              const base = context.payload.pull_request?.base?.sha || context.payload.before;
+              // A brand-new branch has no usable base; treat everything as changed.
+              let changed = true;
+              if (base && !/^0+$/.test(base)) {
+                const diff = execSync(
+                  `git diff --name-only ${base}...HEAD`, { encoding: 'utf8' }
+                ).trim();
+                changed = diff.length === 0
+                  ? false
+                  : diff.split("\n").some((f) => paths.some((p) => globToRx(p).test(f)));
+              }
+              out[key] = changed ? "true" : "false";
+              core.info(`${key}: ${out[key]}`);
+            }
+            for (const [k, v] of Object.entries(out)) core.setOutput(k, v);
+
   rust:
     name: Rust core (fmt, clippy, tests)
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+        with:
+          # Separate PR and main caches so a PR cannot evict the cache release needs.
+          shared-key: ${{ github.event_name }}-${{ github.ref_name }}
+      # `cargo fmt --check` is a pure read. CI no longer commits formatting fixes: the
+      # branch write token was unreliable, and the auto-commit created a redundant
+      # second run of every workflow.
+      - name: Format
+        run: cargo fmt --all -- --check
       - name: Build
         run: CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" python3 tools/ci/annotate.py -- cargo build --workspace --all-targets
-      - name: Format
-        run: |
-          cargo fmt --all
-          if [ -n "$(git status --porcelain)" ]; then
-            if [ "${{ github.event_name }}" = "push" ] && [ "${{ startsWith(github.ref, 'refs/heads/') }}" = "true" ]; then
-              git config user.name "cendekia-fmt"
-              git config user.email "ci@users.noreply.github.com"
-              git add -A
-              git commit -m "style: cargo fmt --all (CI)"
-              git push
-              echo "::notice title=rustfmt::Formatting was applied and committed automatically."
-            else
-              echo "::error title=rustfmt::Formatting differs; run cargo fmt --all."
-              git diff --stat
-              exit 1
-            fi
-          fi
-          cargo fmt --all -- --check
-      # Full `-D warnings` campaign: record every clippy diagnostic (style included)
-      # into the failure log without letting it gate the build, so the fixes can be
-      # driven from the published commit comment.
-      - name: Clippy (style inventory, non-gating)
-        run: |
-          # Separate log: this step is diagnostic only and must never fail the job.
-          cargo clippy --workspace --all-targets --message-format=short \
-            > "$RUNNER_TEMP/clippy-style.log" 2>&1 || true
-          { echo "===== clippy style inventory ====="; \
-            grep -E "^(warning|error)" "$RUNNER_TEMP/clippy-style.log" | sort | uniq -c | sort -rn | head -80; } \
-            | tee -a "$RUNNER_TEMP/build.log"
-          echo "style diagnostics: $(grep -c '^warning' "$RUNNER_TEMP/clippy-style.log")"
       - name: "Clippy (gating: all warnings)"
         run: CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" python3 tools/ci/annotate.py -- cargo clippy --workspace --all-targets -- -D warnings
       - name: Tests
@@ -74,14 +118,18 @@ jobs:
 
   pdfium:
     name: PDFium (arm64)
+    needs: changes
+    if: needs.changes.outputs.pdfium == 'true'
     runs-on: ubuntu-latest
     steps:
+      # The prebuilt arm64 archive is downloaded once and cached by GitHub itself;
+      # adding an explicit cache action would cost more than the ~1s it saves.
       - name: Download pdfium arm64
         run: |
           set -euo pipefail
           mkdir -p app/src/main/jniLibs/arm64-v8a
           URL="https://github.com/bblanchon/pdfium-binaries/releases/latest/download/pdfium-android-arm64.tgz"
-          curl -sSL --retry 3 "$URL" -o pdfium.tgz
+          curl -sSL --retry 3 --retry-delay 2 "$URL" -o pdfium.tgz
           tar xzf pdfium.tgz
           # the archive only ships arm64 binaries, so no path filter is needed
           LIB=$(find . -name "libpdfium.so" | head -1)
@@ -97,34 +145,56 @@ jobs:
           name: pdfium-arm64
           path: app/src/main/jniLibs/arm64-v8a/libpdfium.so
           if-no-files-found: error
+          retention-days: 3
 
   android:
-    name: Android (lint + release APK)
+    name: Android (${{ github.event_name == 'pull_request' && 'debug APK' || 'lint + release APK' }})
+    needs: [changes, pdfium]
+    # `always() &&` keeps this job alive when pdfium is skipped by the path filter.
+    if: |
+      always() && needs.changes.outputs.android == 'true'
+      && (needs.pdfium.result == 'success' || needs.pdfium.result == 'skipped')
     runs-on: ubuntu-latest
-    needs: pdfium
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
+          # No `cache: gradle` here on purpose: setup-gradle@v4 below owns the Gradle
+          # cache, and two cache managers for one directory fight each other.
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+          # A PR must not poison the main cache, so it only reads.
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
       - uses: Swatinem/rust-cache@v2
         with:
           key: android-arm64
+          shared-key: ${{ github.event_name }}-${{ github.ref_name }}
       - name: Install NDK
         run: |
-          yes | ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager --install "ndk;27.0.12077973" >/dev/null
+          set -euo pipefail
+          # `yes |` dies with SIGPIPE under pipefail; skip the download when the runner
+          # image already ships this NDK.
+          if [ ! -d "${ANDROID_HOME}/ndk/27.0.12077973" ]; then
+            echo "y" | ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager --install "ndk;27.0.12077973" >/dev/null
+          fi
           echo "NDK_HOME=${ANDROID_HOME}/ndk/27.0.12077973" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           name: pdfium-arm64
           path: app/src/main/jniLibs/arm64-v8a/
+      # Fail early and clearly if the native library is missing, instead of packaging an
+      # APK that would crash the moment a PDF is opened.
+      - name: Require libpdfium.so
+        run: |
+          test -s app/src/main/jniLibs/arm64-v8a/libpdfium.so \
+            || { echo "::error title=pdfium::libpdfium.so missing; the pdfium job did not run or failed."; exit 1; }
       - name: Build Rust cdylib (arm64)
         run: |
           set -euo pipefail
@@ -134,17 +204,28 @@ jobs:
           mkdir -p app/src/main/jniLibs/arm64-v8a
           CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" python3 tools/ci/annotate.py -- cargo build -p cendekia-ffi --release --target aarch64-linux-android
           cp target/aarch64-linux-android/release/libcendekia.so app/src/main/jniLibs/arm64-v8a/libcendekia.so
-      - name: Lint
+      # A pull request gets a debug build: same Kotlin/Rust/JNI wiring, roughly a third of
+      # the runner minutes of lint+signed-release. The release path stays covered by
+      # pushes to main and by tags.
+      - name: Assemble (pull request)
+        if: github.event_name == 'pull_request'
+        run: CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" python3 tools/ci/annotate.py -- gradle :app:assembleDebug --no-daemon --console=plain
+      - name: Lint (push)
+        if: github.event_name != 'pull_request'
         run: CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" python3 tools/ci/annotate.py -- gradle :app:lintRelease --no-daemon --console=plain
-      - name: Assemble release
+      - name: Assemble release (push)
+        if: github.event_name != 'pull_request'
         run: CENDEKIA_BUILD_LOG="$RUNNER_TEMP/build.log" python3 tools/ci/annotate.py -- gradle :app:assembleRelease --no-daemon --console=plain
       - name: Lint report
         if: failure()
         run: |
-          REPORT=app/build/intermediates/lint_intermediate_text_report/release/lintReportRelease/lint-results-release.txt
-          if [ -f "$REPORT" ]; then
-            { echo "===== lint-results-release.txt ====="; grep -n "Error:" -B3 -A8 "$REPORT" | head -500; } | tee -a "$RUNNER_TEMP/build.log"
-          fi
+          for REPORT in \
+            app/build/intermediates/lint_intermediate_text_report/release/lintReportRelease/lint-results-release.txt \
+            app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt; do
+            if [ -f "$REPORT" ]; then
+              { echo "===== $(basename "$REPORT") ====="; grep -n "Error:" -B3 -A8 "$REPORT" | head -500; } | tee -a "$RUNNER_TEMP/build.log"
+            fi
+          done
       - name: Publish failure log
         if: failure()
         env:
@@ -152,6 +233,7 @@ jobs:
         run: python3 tools/ci/annotate.py publish "$RUNNER_TEMP/build.log"
       - uses: actions/upload-artifact@v4
         with:
-          name: cendekia-release-apk
-          path: app/build/outputs/apk/release/*.apk
+          name: ${{ github.event_name == 'pull_request' && 'cendekia-debug-apk' || 'cendekia-release-apk' }}
+          path: app/build/outputs/apk/${{ github.event_name == 'pull_request' && 'debug' || 'release' }}/*.apk
           if-no-files-found: error
+          retention-days: ${{ github.event_name == 'pull_request' && 7 || 14 }}

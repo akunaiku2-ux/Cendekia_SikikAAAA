@@ -61,11 +61,15 @@ Endpoint yang benar-benar menjawab dari runner GitHub diukur oleh
 
 ## Integrasi berkelanjutan
 
-`.github/workflows/ci.yml` menjalankan tiga pekerjaan pada setiap dorongan ke `arena/**`:
+`.github/workflows/ci.yml` berjalan pada `push` ke `main` saja dan pada setiap pull request
+ke `main` (juga PR bertumpuk). Satu commit karena itu tidak pernah dibangun dua kali, dan
+`concurrency` membatalkan proses lama saat ada commit baru pada ref yang sama. Pekerjaan
+`changes` memilih apa yang perlu dibangun: PR hanya mendapat APK **debug**, sedangkan
+`push` ke `main` menjalankan jalur penuh `lintRelease` + `assembleRelease`.
 
-1. **Rust core** — `cargo build --workspace --all-targets`, `cargo fmt --check`
-   (otomatis memformat dan mengomit bila perlu), `clippy -D warnings` (nol peringatan,
-   gaya sekalipun), lalu seluruh tes.
+1. **Rust core** — `cargo fmt --check` (gagal bila ada yang belum diformat; CI tidak lagi
+   mengomit sendiri), `cargo build`, `clippy -D warnings` (nol peringatan, gaya sekalipun),
+   lalu seluruh tes.
 2. **PDFium (arm64)** — mengunduh `libpdfium.so` pra-bangun dari `pdfium-binaries`.
 3. **Android** — cdylib arm64 via NDK → `lintRelease` → `assembleRelease` (APK
    diunggah sebagai artefak).
