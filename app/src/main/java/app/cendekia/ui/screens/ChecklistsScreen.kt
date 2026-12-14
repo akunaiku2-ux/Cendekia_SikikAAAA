@@ -38,6 +38,7 @@ import app.cendekia.data.Repository
 import app.cendekia.ui.Routes
 import app.cendekia.ui.components.CendekiaTopBar
 import app.cendekia.ui.components.EmptyState
+import app.cendekia.ui.components.ErrorText
 import app.cendekia.ui.components.SectionTitle
 import kotlinx.coroutines.launch
 import org.json.JSONObject
@@ -47,20 +48,35 @@ fun ChecklistsScreen(nav: NavController) {
     val scope = rememberCoroutineScope()
     var templates by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var lists by remember { mutableStateOf<List<Checklist>>(emptyList()) }
+    var error by remember { mutableStateOf<String?>(null) }
     fun refresh() {
         scope.launch {
-            Repository.checklistTemplates().onSuccess { templates = it }
-            Repository.checklists().onSuccess { lists = it }
+            // A checklist that fails to load must say so: an empty screen otherwise reads
+            // as "you have no checklists", which is a different and wrong message.
+            error = null
+            Repository.checklistTemplates()
+                .onSuccess { templates = it }
+                .onFailure { error = it.message }
+            Repository.checklists()
+                .onSuccess { lists = it }
+                .onFailure { error = it.message ?: error }
         }
     }
     LaunchedEffect(Unit) { refresh() }
     Scaffold(topBar = { CendekiaTopBar(stringResource(R.string.checklist_title), null, onBack = { nav.popBackStack() }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+            error?.let { ErrorText(it) }
             SectionTitle(stringResource(R.string.checklist_templates))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 templates.forEach { t ->
                     AssistChip(
-                        onClick = { scope.launch { Repository.instantiateChecklist(t.optString("key")).onSuccess { refresh() } } },
+                        onClick = {
+                            scope.launch {
+                                Repository.instantiateChecklist(t.optString("key"))
+                                    .onSuccess { refresh() }
+                                    .onFailure { error = it.message }
+                            }
+                        },
                         label = { Text(t.optString("name"), maxLines = 1) },
                     )
                 }

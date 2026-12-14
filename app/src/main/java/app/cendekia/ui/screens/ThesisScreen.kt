@@ -55,6 +55,12 @@ import org.json.JSONObject
 fun ThesisScreen(nav: NavController, projectId: Long) {
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    // Every write here is silent on failure by construction (onSuccess-only chains);
+    // route the failures to the snackbar that already exists on this screen.
+    val failedLabel = stringResource(R.string.common_failed)
+    fun report(message: String?) {
+        scope.launch { snackbarHostState.showSnackbar(message ?: failedLabel) }
+    }
     var chapters by remember { mutableStateOf<List<Chapter>>(emptyList()) }
     var meetings by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var usingRecord by remember { mutableStateOf<JSONArray?>(null) }
@@ -72,8 +78,8 @@ fun ThesisScreen(nav: NavController, projectId: Long) {
 
     fun refresh() {
         scope.launch {
-            Repository.chapters(projectId).onSuccess { chapters = it }
-            Repository.meetings(projectId).onSuccess { meetings = it }
+            Repository.chapters(projectId).onSuccess { chapters = it }.onFailure { report(it.message) }
+            Repository.meetings(projectId).onSuccess { meetings = it }.onFailure { report(it.message) }
         }
     }
     LaunchedEffect(projectId) { refresh() }
@@ -111,11 +117,13 @@ fun ThesisScreen(nav: NavController, projectId: Long) {
             }
             Button(onClick = {
                 scope.launch {
-                    Repository.addChapter(projectId, newChapter, newTarget.toLongOrNull()).onSuccess {
-                        newChapter = ""
-                        newTarget = ""
-                        refresh()
-                    }
+                    Repository.addChapter(projectId, newChapter, newTarget.toLongOrNull())
+                        .onSuccess {
+                            newChapter = ""
+                            newTarget = ""
+                            refresh()
+                        }
+                        .onFailure { report(it.message) }
                 }
             }) { Text(stringResource(R.string.thesis_add_chapter)) }
 
@@ -155,10 +163,12 @@ fun ThesisScreen(nav: NavController, projectId: Long) {
                 }
                 Button(onClick = {
                     scope.launch {
-                        Repository.updateChapter(chapter.id, words.toLongOrNull() ?: chapter.current, status).onSuccess {
-                            editingChapter = null
-                            refresh()
-                        }
+                        Repository.updateChapter(chapter.id, words.toLongOrNull() ?: chapter.current, status)
+                            .onSuccess {
+                                editingChapter = null
+                                refresh()
+                            }
+                            .onFailure { report(it.message) }
                     }
                 }) { Text(stringResource(R.string.common_save)) }
                 Spacer(Modifier.height(20.dp))
@@ -174,10 +184,12 @@ fun ThesisScreen(nav: NavController, projectId: Long) {
                 OutlinedTextField(meetingNotes, { meetingNotes = it }, label = { Text(stringResource(R.string.thesis_meeting_notes)) }, modifier = Modifier.fillMaxWidth())
                 Button(onClick = {
                     scope.launch {
-                        Repository.addMeeting(projectId, meetingDate, meetingAdvisor, meetingNotes).onSuccess {
-                            meetingOpen = false
-                            refresh()
-                        }
+                        Repository.addMeeting(projectId, meetingDate, meetingAdvisor, meetingNotes)
+                            .onSuccess {
+                                meetingOpen = false
+                                refresh()
+                            }
+                            .onFailure { report(it.message) }
                     }
                 }) { Text(stringResource(R.string.common_save)) }
                 Spacer(Modifier.height(20.dp))
@@ -189,7 +201,9 @@ fun ThesisScreen(nav: NavController, projectId: Long) {
         ModalBottomSheet(onDismissRequest = { bindOpen = false }) {
             var library by remember { mutableStateOf<List<app.cendekia.data.LibraryItem>>(emptyList()) }
             var pickedRecord by remember { mutableStateOf<String?>(null) }
-            LaunchedEffect(Unit) { Repository.libraryList().onSuccess { library = it } }
+            LaunchedEffect(Unit) {
+                Repository.libraryList().onSuccess { library = it }.onFailure { report(it.message) }
+            }
             Column(Modifier.padding(20.dp).verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.thesis_no_chapters), style = MaterialTheme.typography.labelSmall)
                 chapters.take(10).forEach { chapter ->
@@ -207,10 +221,14 @@ fun ThesisScreen(nav: NavController, projectId: Long) {
                     val chapter = bindChapter ?: return@Button
                     val record = pickedRecord ?: return@Button
                     scope.launch {
-                        Repository.linkChapter(chapter.id, record).onSuccess {
-                            Repository.chapterImpact(record).onSuccess { usingRecord = JSONArray(it) }
-                            bindOpen = false
-                        }
+                        Repository.linkChapter(chapter.id, record)
+                            .onSuccess {
+                                Repository.chapterImpact(record)
+                                    .onSuccess { usingRecord = JSONArray(it) }
+                                    .onFailure { report(it.message) }
+                                bindOpen = false
+                            }
+                            .onFailure { report(it.message) }
                     }
                 }) { Text(stringResource(R.string.common_save)) }
                 Spacer(Modifier.height(20.dp))
@@ -226,10 +244,14 @@ fun ChecklistScreen(nav: NavController, checklistId: Long) {
     var items by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var name by remember { mutableStateOf("") }
     fun refresh() {
-        scope.launch { Repository.checklistItems(checklistId).onSuccess { items = it } }
+        scope.launch {
+            Repository.checklistItems(checklistId).onSuccess { items = it }.onFailure { report(it.message) }
+        }
     }
     LaunchedEffect(checklistId) {
-        Repository.checklists().onSuccess { list -> name = list.firstOrNull { it.id == checklistId }?.name.orEmpty() }
+        Repository.checklists()
+            .onSuccess { list -> name = list.firstOrNull { it.id == checklistId }?.name.orEmpty() }
+            .onFailure { report(it.message) }
         refresh()
     }
     Scaffold(topBar = { CendekiaTopBar(name.ifBlank { stringResource(R.string.checklist_title) }, null, onBack = { nav.popBackStack() }) }) { padding ->
@@ -238,7 +260,9 @@ fun ChecklistScreen(nav: NavController, checklistId: Long) {
                 val done = item.optBoolean("done", false) || item.optInt("done") == 1
                 Surface(tonalElevation = 1.dp, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp), onClick = {
                     scope.launch {
-                        Repository.checklistDone(item.optLong("id"), !done).onSuccess { refresh() }
+                        Repository.checklistDone(item.optLong("id"), !done)
+                            .onSuccess { refresh() }
+                            .onFailure { report(it.message) }
                     }
                 }) {
                     Row(Modifier.padding(12.dp)) {

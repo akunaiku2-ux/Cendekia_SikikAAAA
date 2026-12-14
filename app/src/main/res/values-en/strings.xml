@@ -414,6 +414,8 @@
     <string name="checklist_title">Checklists</string>
     <string name="common_export">Export</string>
     <string name="common_new">New</string>
+    <string name="common_failed">Something went wrong</string>
+
     <string name="common_refresh">Refresh</string>
     <string name="export_bundle">Share bundle</string>
     <string name="export_bundle_create">Create bundle</string>
