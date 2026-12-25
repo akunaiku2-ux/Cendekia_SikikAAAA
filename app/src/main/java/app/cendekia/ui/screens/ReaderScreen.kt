@@ -228,18 +228,30 @@ fun ReaderScreen(nav: NavController, itemId: Long) {
                                     val page0 = rendered ?: return@detectTapGestures
                                     val bmp = page0.bitmap
                                     val scaleFactor = size.width / bmp.width.toFloat()
-                                    val x = (tap.x - offset.x) / (zoom * scaleFactor)
-                                    val y = (tap.y - offset.y) / (zoom * scaleFactor)
+                                    val xPx = (tap.x - offset.x) / (zoom * scaleFactor)
+                                    val yPx = (tap.y - offset.y) / (zoom * scaleFactor)
+                                    val xPt = xPx / scale
+                                    val yPt = (bmp.height - yPx) / scale
                                     val hit = page0.chunks.firstOrNull { chunk ->
                                         val l = chunk.optDouble("left", 0.0)
                                         val r = chunk.optDouble("right", 0.0)
                                         val top = chunk.optDouble("top", 0.0)
                                         val bottom = chunk.optDouble("bottom", 0.0)
-                                        x >= l && x <= r && y >= (bmp.height - top) && y <= (bmp.height - bottom)
+                                        xPt >= l - 4.0 && xPt <= r + 4.0 && yPt >= bottom - 4.0 && yPt <= top + 4.0
                                     }
                                     if (hit != null) {
+                                        val midY = (hit.optDouble("top", 0.0) + hit.optDouble("bottom", 0.0)) / 2.0
+                                        val line = page0.chunks
+                                            .filter { c ->
+                                                val cy = (c.optDouble("top", 0.0) + c.optDouble("bottom", 0.0)) / 2.0
+                                                kotlin.math.abs(cy - midY) <= 8.0
+                                            }
+                                            .sortedBy { it.optDouble("left", 0.0) }
+                                            .joinToString("") { it.optString("text") }
+                                            .trim()
+                                        val quote = line.ifBlank { hit.optString("text") }
                                         scope.launch {
-                                            Repository.addHighlight(itemId, (page + 1).toLong(), hit.optString("text"), "amber", null, null, null)
+                                            Repository.addHighlight(itemId, (page + 1).toLong(), quote, "amber", null, null, null)
                                             Repository.highlights(itemId).onSuccess { highlights = it }
                                             snackbar(scope, snackbarHostState, context.getString(R.string.reader_highlight))
                                         }

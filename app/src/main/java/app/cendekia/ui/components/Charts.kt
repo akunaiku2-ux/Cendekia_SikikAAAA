@@ -60,24 +60,17 @@ fun LineChart(points: List<Pair<Int, Double?>>, modifier: Modifier = Modifier) {
             drawCircle(color, radius = 3.5f, center = Offset(x, y))
         }
         drawPath(path, color, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 4f))
-        drawContext.canvas.nativeCanvas.drawText(
-            "%.2f".format(maxV),
-            pad,
-            pad - 8f,
-            android.graphics.Paint().apply { textSize = 24f; this.color = android.graphics.Color.GRAY },
-        )
-        drawContext.canvas.nativeCanvas.drawText(
-            "%.2f".format(minV),
-            pad,
-            size.height - 6f,
-            android.graphics.Paint().apply { textSize = 24f; this.color = android.graphics.Color.GRAY },
-        )
-        drawContext.canvas.nativeCanvas.drawText(
-            minX.toString(),
-            pad,
-            size.height - 6f,
-            android.graphics.Paint().apply { textSize = 22f; this.color = android.graphics.Color.GRAY },
-        )
+        val yPaint = android.graphics.Paint().apply { textSize = 24f; this.color = android.graphics.Color.GRAY }
+        val xLeftPaint = android.graphics.Paint().apply { textSize = 22f; this.color = android.graphics.Color.GRAY }
+        val xRightPaint = android.graphics.Paint().apply {
+            textSize = 22f
+            this.color = android.graphics.Color.GRAY
+            textAlign = android.graphics.Paint.Align.RIGHT
+        }
+        drawContext.canvas.nativeCanvas.drawText("%.2f".format(maxV), pad, pad - 6f, yPaint)
+        drawContext.canvas.nativeCanvas.drawText("%.2f".format(minV), pad, pad + h - 4f, yPaint)
+        drawContext.canvas.nativeCanvas.drawText(minX.toString(), pad, size.height - 4f, xLeftPaint)
+        drawContext.canvas.nativeCanvas.drawText(maxX.toString(), size.width - pad, size.height - 4f, xRightPaint)
     }
 }
 

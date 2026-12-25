@@ -32,27 +32,231 @@ pub struct IndicatorSeries {
     pub points: Vec<(i32, Option<f64>)>,
 }
 
-/// Search indicator definitions.
+const CURATED_INDICATORS: &[(&str, &str, &str)] = &[
+    (
+        "NY.GDP.MKTP.CD",
+        "GDP (current US$)",
+        "gdp pdb produk domestik bruto ekonomi current usd",
+    ),
+    (
+        "NY.GDP.MKTP.KD.ZG",
+        "GDP growth (annual %)",
+        "gdp growth pertumbuhan ekonomi pdb annual",
+    ),
+    (
+        "NY.GDP.PCAP.CD",
+        "GDP per capita (current US$)",
+        "gdp per capita pdb per kapita pendapatan",
+    ),
+    (
+        "FP.CPI.TOTL.ZG",
+        "Inflation, consumer prices (annual %)",
+        "inflation inflasi harga konsumen cpi ihk",
+    ),
+    (
+        "SI.POV.DDAY",
+        "Poverty headcount ratio at $2.15 a day (% of population)",
+        "poverty kemiskinan miskin ekstrem",
+    ),
+    (
+        "SI.POV.NAHC",
+        "Poverty headcount ratio at national poverty lines (% of population)",
+        "poverty kemiskinan garis kemiskinan nasional",
+    ),
+    (
+        "SI.POV.GINI",
+        "Gini index",
+        "gini ketimpangan inequality pendapatan",
+    ),
+    (
+        "SL.UEM.TOTL.ZS",
+        "Unemployment, total (% of total labor force)",
+        "unemployment pengangguran tenaga kerja kerja",
+    ),
+    (
+        "SP.POP.TOTL",
+        "Population, total",
+        "population populasi penduduk jumlah penduduk demografi",
+    ),
+    (
+        "SP.POP.GROW",
+        "Population growth (annual %)",
+        "population growth pertumbuhan penduduk",
+    ),
+    (
+        "SP.DYN.LE00.IN",
+        "Life expectancy at birth, total (years)",
+        "life expectancy harapan hidup kesehatan usia",
+    ),
+    (
+        "SP.DYN.IMRT.IN",
+        "Mortality rate, infant (per 1,000 live births)",
+        "infant mortality kematian bayi kesehatan",
+    ),
+    (
+        "SH.STA.STNT.ZS",
+        "Prevalence of stunting, height for age (% of children under 5)",
+        "stunting gizi balita malnutrisi nutrisi anak",
+    ),
+    (
+        "SH.XPD.CHEX.GD.ZS",
+        "Current health expenditure (% of GDP)",
+        "health expenditure belanja kesehatan anggaran",
+    ),
+    (
+        "SE.ADT.LITR.ZS",
+        "Literacy rate, adult total (% of people ages 15 and above)",
+        "literacy melek huruf buta aksara pendidikan",
+    ),
+    (
+        "SE.PRM.ENRR",
+        "School enrollment, primary (% gross)",
+        "school primary sekolah dasar pendidikan partisipasi",
+    ),
+    (
+        "SE.SEC.ENRR",
+        "School enrollment, secondary (% gross)",
+        "school secondary sekolah menengah pendidikan",
+    ),
+    (
+        "SE.TER.ENRR",
+        "School enrollment, tertiary (% gross)",
+        "school tertiary perguruan tinggi universitas pendidikan",
+    ),
+    (
+        "EN.ATM.CO2E.PC",
+        "CO2 emissions (metric tons per capita)",
+        "co2 emissions emisi karbon lingkungan iklim",
+    ),
+    (
+        "EG.FEC.RNEW.ZS",
+        "Renewable energy consumption (% of total final energy consumption)",
+        "renewable energy energi terbarukan listrik",
+    ),
+    (
+        "IT.NET.USER.ZS",
+        "Individuals using the Internet (% of population)",
+        "internet digital pengguna internet teknologi",
+    ),
+    (
+        "NE.EXP.GNFS.ZS",
+        "Exports of goods and services (% of GDP)",
+        "exports ekspor perdagangan internasional",
+    ),
+    (
+        "NE.IMP.GNFS.ZS",
+        "Imports of goods and services (% of GDP)",
+        "imports impor perdagangan internasional",
+    ),
+    (
+        "BX.KLT.DINV.WD.GD.ZS",
+        "Foreign direct investment, net inflows (% of GDP)",
+        "fdi investment investasi asing penanaman modal",
+    ),
+    (
+        "NV.AGR.TOTL.ZS",
+        "Agriculture, forestry, and fishing, value added (% of GDP)",
+        "agriculture pertanian kehutanan perikanan",
+    ),
+    (
+        "SP.URB.TOTL.IN.ZS",
+        "Urban population (% of total population)",
+        "urban perkotaan urbanisasi kota",
+    ),
+];
+
+pub fn match_curated_indicators(text: &str) -> Vec<(String, String)> {
+    let tokens: Vec<String> = text
+        .split(|c: char| !c.is_alphanumeric() && c != '.')
+        .map(|t| t.trim().to_ascii_lowercase())
+        .filter(|t| t.len() >= 2)
+        .collect();
+    if tokens.is_empty() {
+        return Vec::new();
+    }
+    let mut scored: Vec<(usize, String, String)> = Vec::new();
+    for (id, name, tags) in CURATED_INDICATORS {
+        let hay = format!(
+            "{} {} {tags}",
+            id.to_ascii_lowercase(),
+            name.to_ascii_lowercase()
+        );
+        let hits = tokens.iter().filter(|t| hay.contains(t.as_str())).count();
+        if hits > 0 {
+            scored.push((hits, (*id).to_string(), (*name).to_string()));
+        }
+    }
+    scored.sort_by(|a, b| {
+        let ord = b.0.cmp(&a.0);
+        ord.then_with(|| a.1.cmp(&b.1))
+    });
+    scored.into_iter().map(|(_, id, name)| (id, name)).collect()
+}
+
+pub fn filter_indicators(v: &serde_json::Value, text: &str) -> Vec<(String, String)> {
+    let tokens: Vec<String> = text
+        .split(|c: char| !c.is_alphanumeric() && c != '.')
+        .map(|t| t.trim().to_ascii_lowercase())
+        .filter(|t| t.len() >= 2)
+        .collect();
+    let Some(arr) = v.get(1).and_then(|x| x.as_array()) else {
+        return Vec::new();
+    };
+    let mut scored: Vec<(usize, String, String)> = Vec::new();
+    for i in arr {
+        let Some(id) = i.get("id").and_then(|x| x.as_str()) else {
+            continue;
+        };
+        let Some(name) = i.get("name").and_then(|x| x.as_str()) else {
+            continue;
+        };
+        if tokens.is_empty() {
+            scored.push((1, id.to_string(), name.to_string()));
+            continue;
+        }
+        let note = i.get("sourceNote").and_then(|x| x.as_str()).unwrap_or("");
+        let hay = format!(
+            "{} {} {}",
+            id.to_ascii_lowercase(),
+            name.to_ascii_lowercase(),
+            note.to_ascii_lowercase()
+        );
+        let hits = tokens.iter().filter(|t| hay.contains(t.as_str())).count();
+        if hits > 0 {
+            scored.push((hits, id.to_string(), name.to_string()));
+        }
+    }
+    scored.sort_by(|a, b| {
+        let ord = b.0.cmp(&a.0);
+        ord.then_with(|| a.2.len().cmp(&b.2.len()))
+    });
+    scored
+        .into_iter()
+        .take(20)
+        .map(|(_, id, name)| (id, name))
+        .collect()
+}
+
+/// Search indicator definitions. World Bank `/v2/indicator` ignores `?q=`, so we match
+/// curated bilingual (ID/EN) indicators first and filter WDI (`source=2`) locally.
 pub async fn search_indicators(ctx: &Ctx, text: &str) -> Result<Vec<(String, String)>> {
     if text.trim().is_empty() {
         return Ok(vec![]);
     }
-    let url = format!(
-        "{BASE}/indicator?format=json&per_page=30&q={}",
-        percent_encoding::utf8_percent_encode(text, percent_encoding::NON_ALPHANUMERIC)
-    );
-    let v = fetch_json(ctx, &url, crate::cache::TTL_STATS).await?;
-    let mut out = Vec::new();
-    if let Some(arr) = v.get(1).and_then(|x| x.as_array()) {
-        for i in arr {
-            if let (Some(id), Some(name)) = (
-                i.get("id").and_then(|x| x.as_str()),
-                i.get("name").and_then(|x| x.as_str()),
-            ) {
-                out.push((id.to_string(), name.to_string()));
+    let mut out = match_curated_indicators(text);
+    if out.len() >= 8 {
+        out.truncate(15);
+        return Ok(out);
+    }
+    let url = format!("{BASE}/indicator?format=json&source=2&per_page=1000");
+    if let Ok(v) = fetch_json(ctx, &url, crate::cache::TTL_STATS).await {
+        for (id, name) in filter_indicators(&v, text) {
+            if !out.iter().any(|(existing, _)| existing == &id) {
+                out.push((id, name));
             }
         }
     }
+    out.truncate(20);
     Ok(out)
 }
 
@@ -164,6 +368,28 @@ impl Provider for WorldBank {
 #[cfg(test)]
 mod tests {
     use serde_json::Value;
+
+    #[test]
+    fn curated_matches_indonesian_and_english_topics() {
+        let pov = super::match_curated_indicators("kemiskinan");
+        assert!(pov.iter().any(|(id, _)| id == "SI.POV.DDAY"));
+        let inf = super::match_curated_indicators("inflation");
+        assert!(inf.iter().any(|(id, _)| id == "FP.CPI.TOTL.ZG"));
+    }
+
+    #[test]
+    fn filter_indicators_matches_id_name_and_note() {
+        let raw: Value = serde_json::from_str(
+            r#"[{"page":1},[
+                {"id":"1.0.HCount.1.90usd","name":"Poverty Headcount ($1.90 a day)","sourceNote":""},
+                {"id":"SP.POP.TOTL","name":"Population, total","sourceNote":"Total population"}
+            ]]"#,
+        )
+        .unwrap();
+        let hits = super::filter_indicators(&raw, "population");
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].0, "SP.POP.TOTL");
+    }
 
     #[test]
     fn series_sorts_points() {
