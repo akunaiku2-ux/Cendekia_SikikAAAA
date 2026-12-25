@@ -190,10 +190,7 @@ pub fn match_curated_indicators(text: &str) -> Vec<(String, String)> {
         let ord = b.0.cmp(&a.0);
         ord.then_with(|| a.1.cmp(&b.1))
     });
-    scored
-        .into_iter()
-        .map(|(_, id, name)| (id, name))
-        .collect()
+    scored.into_iter().map(|(_, id, name)| (id, name)).collect()
 }
 
 pub fn filter_indicators(v: &serde_json::Value, text: &str) -> Vec<(String, String)> {

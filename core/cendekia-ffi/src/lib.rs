@@ -872,9 +872,9 @@ fn op_test_key(args: &Value) -> Res<Value> {
                 Some((ctx.client.get(&url), true))
             }
             "semantic_scholar" => {
-                let mut req = ctx
-                    .client
-                    .get("https://api.semanticscholar.org/graph/v1/paper/search?query=test&limit=1");
+                let mut req = ctx.client.get(
+                    "https://api.semanticscholar.org/graph/v1/paper/search?query=test&limit=1",
+                );
                 if let Some(k) = ctx.keys.get("semantic_scholar") {
                     req = req.header("x-api-key", k);
                 }
