@@ -136,8 +136,10 @@ object Repository {
         JSONObject()
             .put("query", query)
             .put("kinds", kinds.joinToString(","))
-            .put("year_from", yearFrom ?: 0)
-            .put("year_to", yearTo ?: 0)
+            .apply {
+                if (yearFrom != null && yearFrom > 0) put("year_from", yearFrom)
+                if (yearTo != null && yearTo > 0) put("year_to", yearTo)
+            }
             .put("only_oa", onlyOa)
             .put("sort", sort)
             .put("page", page)
@@ -368,7 +370,7 @@ object Repository {
 
     // ── flashcards ──────────────────────────────────────────────────────────
     suspend fun addFlashcard(deck: String, front: String, back: String, itemId: Long? = null): Result<Long> =
-        call("flashcard_add", JSONObject().put("deck", deck).put("front", front).put("back", back).put("item_id", itemId ?: 0)) { it.optLong("value") }
+        call("flashcard_add", JSONObject().put("deck", deck).put("front", front).put("back", back).apply { if (itemId != null && itemId > 0) put("item_id", itemId) }) { it.optLong("value") }
 
     suspend fun dueFlashcards(deck: String? = null, limit: Int = 30): Result<List<Flashcard>> =
         callArray("flashcards_due", JSONObject().put("deck", deck ?: "").put("limit", limit)) { arr ->
@@ -440,7 +442,7 @@ object Repository {
     }
 
     suspend fun addChapter(projectId: Long, title: String, target: Long?): Result<Long> =
-        call("thesis_add_chapter", JSONObject().put("project_id", projectId).put("title", title).put("target_words", target ?: 0)) { it.optLong("value") }
+        call("thesis_add_chapter", JSONObject().put("project_id", projectId).put("title", title).apply { if (target != null && target > 0) put("target_words", target) }) { it.optLong("value") }
 
     suspend fun updateChapter(chapterId: Long, words: Long, status: String): Result<Unit> =
         call("thesis_update_chapter", JSONObject().put("chapter_id", chapterId).put("current_words", words).put("status", status)) { }
@@ -496,7 +498,7 @@ object Repository {
         call("in_text_citation", JSONObject().put("ids", JSONArray(ids)).put("style", style)) { it.optString("value") }
 
     suspend fun quickCitation(recordId: String, page: Int?): Result<String> =
-        call("quick_citation", JSONObject().put("record_id", recordId).put("page", page ?: 0)) { it.optString("value") }
+        call("quick_citation", JSONObject().put("record_id", recordId).apply { if (page != null && page > 0) put("page", page) }) { it.optString("value") }
 
     suspend fun citationStyles(): Result<List<Pair<String, String>>> = callArray("citation_styles") { arr ->
         (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.let { o -> Json.str(o, "id") to Json.str(o, "name") } }
@@ -578,8 +580,10 @@ object Repository {
                 .put("source", source)
                 .put("indicator", indicator)
                 .put("region", region)
-                .put("from_year", from ?: 0)
-                .put("to_year", to ?: 0),
+                .apply {
+                    if (from != null && from > 0) put("from_year", from)
+                    if (to != null && to > 0) put("to_year", to)
+                },
         ) { Dto.series(it) }
 
     suspend fun exportSeries(series: SeriesResult, target: File): Result<Unit> {
@@ -615,7 +619,7 @@ object Repository {
         call("sample_slovin", JSONObject().put("population", population).put("margin", margin)) { Dto.sample(it) }
 
     suspend fun sampleCochran(p: Double, margin: Double, population: Double?): Result<SampleResult> =
-        call("sample_cochran", JSONObject().put("p", p).put("margin", margin).put("population", population ?: 0)) { Dto.sample(it) }
+        call("sample_cochran", JSONObject().put("p", p).put("margin", margin).apply { if (population != null && population > 0.0) put("population", population) }) { Dto.sample(it) }
 
     suspend fun sampleKrejcie(population: Double): Result<SampleResult> =
         call("sample_krejcie", JSONObject().put("population", population)) { Dto.sample(it) }

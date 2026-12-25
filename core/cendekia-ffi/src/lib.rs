@@ -336,6 +336,10 @@ fn arg_opt_i64(args: &Value, key: &str) -> Option<i64> {
     args.get(key).and_then(|v| v.as_i64())
 }
 
+fn arg_pos_i64(args: &Value, key: &str) -> Option<i64> {
+    arg_opt_i64(args, key).filter(|&n| n > 0)
+}
+
 fn arg_f64(args: &Value, key: &str) -> f64 {
     args.get(key).and_then(|v| v.as_f64()).unwrap_or(0.0)
 }
@@ -991,17 +995,17 @@ fn op_search(args: &Value) -> Res<Value> {
         .filter(|k| !k.is_empty())
         .map(cendekia_lib::records::kind_from)
         .collect();
-    let year_from = arg_opt_i64(args, "year_from").map(|y| y as i32);
-    let year_to = arg_opt_i64(args, "year_to").map(|y| y as i32);
+    let year_from = arg_pos_i64(args, "year_from").map(|y| y as i32);
+    let year_to = arg_pos_i64(args, "year_to").map(|y| y as i32);
     let only_oa = arg_bool(args, "only_oa");
     let lang = arg_opt_str(args, "lang");
     let sort = arg_str(args, "sort");
     let providers_filter = arg_strings(args, "providers");
-    let analysis = cendekia_search::expand::analyze(&query, &[]);
-    let expanded = cendekia_search::expand::expanded_query(&analysis);
     let inflight = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
 
     with_inner(|i| {
+        let analysis = cendekia_search::expand::analyze(&query, &i.glossary);
+        let expanded = cendekia_search::expand::expanded_query(&analysis);
         let ctx = i.ctx.lock().map_err(|_| AppError::other("lock"))?.clone();
         let enabled = i.enabled.lock().map(|e| e.clone()).unwrap_or_default();
         let timeout_secs = i
@@ -2033,8 +2037,8 @@ fn op_flashcard_add(args: &Value) -> Res<Value> {
     let deck = arg_str(args, "deck");
     let front = arg_str(args, "front");
     let back = arg_str(args, "back");
-    let item_id = arg_opt_i64(args, "item_id");
-    let highlight_id = arg_opt_i64(args, "highlight_id");
+    let item_id = arg_pos_i64(args, "item_id");
+    let highlight_id = arg_pos_i64(args, "highlight_id");
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
         Ok(json!(cendekia_lib::flashcards::add(
@@ -2289,7 +2293,7 @@ fn op_thesis_projects() -> Res<Value> {
 fn op_thesis_add_chapter(args: &Value) -> Res<Value> {
     let project_id = arg_i64(args, "project_id");
     let title = arg_str(args, "title");
-    let target = arg_opt_i64(args, "target_words");
+    let target = arg_pos_i64(args, "target_words");
     let deadline = arg_opt_str(args, "deadline");
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
@@ -2462,7 +2466,7 @@ fn op_in_text(args: &Value) -> Res<Value> {
 
 fn op_quick_citation(args: &Value) -> Res<Value> {
     let id = arg_str(args, "record_id");
-    let page = arg_opt_i64(args, "page").map(|p| p as u32);
+    let page = arg_pos_i64(args, "page").map(|p| p as u32);
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
         let rec = load_record(&conn, &id)?;
@@ -2794,8 +2798,8 @@ fn op_data_series(args: &Value) -> Res<Value> {
     let source = arg_str(args, "source");
     let indicator = arg_str(args, "indicator");
     let region = arg_str(args, "region");
-    let from = arg_opt_i64(args, "from_year").map(|y| y as i32);
-    let to = arg_opt_i64(args, "to_year").map(|y| y as i32);
+    let from = arg_pos_i64(args, "from_year").map(|y| y as i32);
+    let to = arg_pos_i64(args, "to_year").map(|y| y as i32);
     with_inner(|i| {
         let ctx = i.ctx.lock().map_err(|_| AppError::other("lock"))?.clone();
         let mapped = cendekia_data::series::map_region(&region);
@@ -3360,8 +3364,8 @@ fn op_index_search(args: &Value) -> Res<Value> {
     let query = arg_str(args, "query");
     let limit = arg_i64(args, "limit").clamp(1, 100) as usize;
     let province = arg_opt_str(args, "province");
-    let year_from = arg_opt_i64(args, "year_from").map(|y| y as i32);
-    let year_to = arg_opt_i64(args, "year_to").map(|y| y as i32);
+    let year_from = arg_pos_i64(args, "year_from").map(|y| y as i32);
+    let year_to = arg_pos_i64(args, "year_to").map(|y| y as i32);
     with_inner(|i| {
         let shards = index_shard_paths(i);
         if shards.is_empty() {
@@ -4815,6 +4819,40 @@ mod contract_tests {
         let arr = payload.as_array().expect("top-level array");
         assert_eq!(arr[0]["itemType"], json!("thesis"));
         assert_eq!(arr[0]["date"], json!("2025"));
+    }
+
+    #[test]
+    fn arg_pos_i64_treats_zero_and_negative_as_none() {
+        let zero = json!({"year_from": 0, "page": -3, "year_to": 2024});
+        assert_eq!(arg_pos_i64(&zero, "year_from"), None);
+        assert_eq!(arg_pos_i64(&zero, "page"), None);
+        assert_eq!(arg_pos_i64(&zero, "year_to"), Some(2024));
+        assert_eq!(arg_pos_i64(&zero, "missing"), None);
+    }
+
+    #[test]
+    fn quick_citation_treats_zero_page_as_none() {
+        use cendekia_sources::model::{Author, Kind};
+        let mut r = Record::new("r1", Kind::Article, "Uji");
+        r.authors = vec![Author {
+            name: "Budi Santoso".into(),
+            ..Default::default()
+        }];
+        r.year = Some(2022);
+        let args = json!({"page": 0});
+        let page = arg_pos_i64(&args, "page").map(|p| p as u32);
+        let text = cendekia_cite::csl::quick_author_year(&r, page);
+        assert_eq!(text, "(Santoso, 2022)");
+    }
+
+    #[test]
+    fn slice_years_keeps_points_when_zero_bounds_become_none() {
+        let args = json!({"from_year": 0, "to_year": 0});
+        let from = arg_pos_i64(&args, "from_year").map(|y| y as i32);
+        let to = arg_pos_i64(&args, "to_year").map(|y| y as i32);
+        let pts = vec![(2020, Some(1.0)), (2021, Some(2.0))];
+        let sliced = cendekia_data::series::slice_years(&pts, from, to);
+        assert_eq!(sliced.len(), 2);
     }
 
     #[test]
