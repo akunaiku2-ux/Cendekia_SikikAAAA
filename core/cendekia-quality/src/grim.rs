@@ -68,7 +68,11 @@ pub fn check_text(text: &str) -> GrimReport {
             .unwrap_or(raw_seg.len())
             .min(raw_seg.find(". ").unwrap_or(raw_seg.len()))
             .min(64);
-        let seg = &raw_seg[..raw_seg.floor_char_boundary(clause_end)];
+        let mut end = clause_end.min(raw_seg.len());
+        while end > 0 && !raw_seg.is_char_boundary(end) {
+            end -= 1;
+        }
+        let seg = &raw_seg[..end];
         let mean: Option<(f64, usize)> = seg.find('=').and_then(|eq| {
             let after = seg[eq + 1..].trim();
             // Stop at the first character that cannot belong to the number: the comma
