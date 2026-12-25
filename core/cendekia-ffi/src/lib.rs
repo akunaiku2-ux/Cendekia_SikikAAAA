@@ -4756,7 +4756,7 @@ mod contract_tests {
         let pid = cendekia_lib::writing::create_project(&conn, "Skripsi", None).expect("proj");
         cendekia_lib::writing::add_chapter(&conn, pid, "Bab 1", Some(1500), None).expect("ch1");
         cendekia_lib::writing::add_chapter(&conn, pid, "Bab 2", Some(3000), None).expect("ch2");
-        let rows = read_thesis_projects(&conn).expect("rows");
+        let rows = read_thesis_projects(&conn).ok().expect("rows");
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0]["chapters"], json!(2));
         assert_eq!(rows[0]["title"], json!("Skripsi"));
