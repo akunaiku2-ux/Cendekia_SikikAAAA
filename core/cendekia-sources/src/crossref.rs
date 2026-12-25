@@ -14,18 +14,6 @@ pub const BASE: &str = "https://api.crossref.org";
 
 pub struct Crossref;
 
-fn mailto(ctx: &Ctx) -> String {
-    ctx.keys
-        .get("email")
-        .map(|e| {
-            format!(
-                "mailto={}",
-                percent_encoding::utf8_percent_encode(e, percent_encoding::NON_ALPHANUMERIC)
-            )
-        })
-        .unwrap_or_default()
-}
-
 fn map_item(item: &Value) -> Record {
     let title = string_list(item.get("title").unwrap_or(&Value::Null))
         .into_iter()
