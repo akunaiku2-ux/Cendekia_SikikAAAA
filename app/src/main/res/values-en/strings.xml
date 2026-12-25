@@ -568,4 +568,17 @@
     </plurals>
     <string name="export_bundle_share">Share .cendekia file</string>
     <string name="export_qr">QR code</string>
+    <string name="settings_ai_key">AI API key</string>
+    <string name="settings_zotero_user">Zotero User ID</string>
+    <string name="settings_zotero_key">Zotero API key</string>
+    <string name="tool_overlap_longest">Longest matching run: %1$d words</string>
+    <string name="write_fitness_metrics">%1$d references · median age %2$d yr · ≤5 yr %3$.0f%% · OA %4$.0f%%</string>
+    <string name="write_fitness_types">Journals %1$d · Books %2$d · Other %3$d</string>
+    <string name="notes_cards_stats">%1$d cards · %2$d reviews</string>
+    <string name="detail_license_share_ok">Can be reshared</string>
+    <string name="detail_license_share_no">Resharing restricted</string>
+    <string name="detail_license_attribution">Copy attribution</string>
+    <string name="data_csv_pearson">Pearson correlation</string>
+    <string name="data_csv_spearman">Spearman correlation</string>
+    <string name="data_map_json_error">Invalid JSON for map values.</string>
 </resources>

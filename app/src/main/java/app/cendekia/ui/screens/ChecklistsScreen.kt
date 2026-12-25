@@ -61,7 +61,7 @@ fun ChecklistsScreen(nav: NavController) {
                 .onFailure { error = ErrorText.of(context, it) }
             Repository.checklists()
                 .onSuccess { lists = it }
-                .onFailure { error = ErrorText.of(context, it) ?: error }
+                .onFailure { error = ErrorText.of(context, it) }
         }
     }
     LaunchedEffect(Unit) { refresh() }

@@ -264,7 +264,7 @@ object Repository {
         call("library_set_status", JSONObject().put("item_id", itemId).put("status", status)) { }
 
     suspend fun libraryFavorite(itemId: Long): Result<Boolean> =
-        call("library_toggle_favorite", JSONObject().put("item_id", itemId)) { it.optBoolean("data") }
+        call("library_toggle_favorite", JSONObject().put("item_id", itemId)) { it.optBoolean("value") }
 
     suspend fun setLastPage(itemId: Long, page: Long): Result<Unit> =
         call("library_set_last_page", JSONObject().put("item_id", itemId).put("page", page)) { }
@@ -329,9 +329,10 @@ object Repository {
         call("note_update", JSONObject().put("id", id).put("title", title).put("body", body)) { }
 
     suspend fun note(id: Long): Result<Note?> = call("note_get", JSONObject().put("id", id)) { data ->
-        data.optJSONObject("data")?.let { o ->
-            Note(Json.long(o, "id"), Json.str(o, "title"), Json.str(o, "body"), Json.strings(o, "links"))
-        }
+        // Core.raw already unwraps the envelope's `data` object, so `note_get` arrives flat.
+        val obj = data.optJSONObject("data") ?: data
+        if (obj.length() == 0 || !obj.has("id")) null
+        else Note(Json.long(obj, "id"), Json.str(obj, "title"), Json.str(obj, "body"), Json.strings(obj, "links"))
     }
 
     suspend fun notes(): Result<List<Note>> = callArray("notes") { arr ->
@@ -393,6 +394,10 @@ object Repository {
         call("flashcard_from_highlight", JSONObject().put("highlight_id", highlightId).put("deck", deck ?: "")) { it.optLong("value") }
 
     suspend fun exportFlashcards(target: File): Result<Unit> = call("flashcards_export_csv", JSONObject().put("path", target.absolutePath)) { }
+
+    suspend fun flashcardStats(): Result<Triple<Long, Long, Double>> = call("flashcard_stats") { data ->
+        Triple(Json.long(data, "total"), Json.long(data, "reviewed"), Json.dbl(data, "avg_ease") ?: 0.0)
+    }
 
     // ── matrix ──────────────────────────────────────────────────────────────
     suspend fun matrixProjects(): Result<List<JSONObject>> = callArray("matrix_projects") { arr ->
@@ -772,6 +777,9 @@ object Repository {
     // ── AI & Zotero ─────────────────────────────────────────────────────────
     suspend fun aiComplete(system: String, prompt: String): Result<String> =
         call("ai_complete", JSONObject().put("system", system).put("prompt", prompt)) { it.optString("text") }
+
+    suspend fun licenseInfo(recordId: String, english: Boolean): Result<JSONObject> =
+        call("license_info", JSONObject().put("record_id", recordId).put("english", english)) { it }
 
     suspend fun zoteroPush(ids: List<String>): Result<Int> =
         call("zotero_push", JSONObject().put("ids", JSONArray(ids))) { it.optInt("sent") }

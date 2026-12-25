@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import app.cendekia.AppViewModel
@@ -56,7 +57,8 @@ import app.cendekia.ui.components.SectionTitle
 import app.cendekia.ui.components.snackbar
 import kotlinx.coroutines.launch
 
-private val keyServices = listOf("openalex_mailto", "semantic_scholar", "core_api", "bps_api", "datagoid", "openai_compatible", "zotero")
+private val pingableServices = setOf("openalex", "crossref", "semantic_scholar", "core", "bps", "unpaywall", "email", "wayback")
+private val managedKeys = listOf("ai", "zotero_user", "zotero", "semantic_scholar", "openalex")
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -66,14 +68,22 @@ fun SettingsScreen(nav: NavController, vm: AppViewModel) {
     val settings by vm.settings.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
     var providers by remember { mutableStateOf<List<Provider>>(emptyList()) }
+    var keyStates by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
     var keyDialog by remember { mutableStateOf<String?>(null) }
     var keyValue by remember { mutableStateOf("") }
     var wipeConfirm by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(settings) }
     var error by remember { mutableStateOf<String?>(null) }
 
+    suspend fun refreshKeys() {
+        val next = mutableMapOf<String, Boolean>()
+        managedKeys.forEach { k -> next[k] = Repository.hasKey(k) }
+        keyStates = next
+    }
+
     LaunchedEffect(Unit) {
         Repository.providers().onSuccess { providers = it }
+        refreshKeys()
         if (editing == null) Repository.settings().onSuccess { editing = it }
     }
 
@@ -180,8 +190,21 @@ fun SettingsScreen(nav: NavController, vm: AppViewModel) {
 
             SectionTitle(stringResource(R.string.settings_ai))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("off", "openai", "ollama", "gemini").forEach { key ->
+                listOf("off", "openai", "anthropic", "gemini", "ollama").forEach { key ->
                     FilterChip(selected = (s.aiProvider ?: "off") == key, onClick = { save(s.copy(aiProvider = if (key == "off") null else key)) }, label = { Text(key) })
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.settings_ai_key), style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        stringResource(if (keyStates["ai"] == true) R.string.settings_key_saved else R.string.settings_key_empty),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline,
+                    )
+                }
+                TextButton(onClick = { keyDialog = "ai"; keyValue = "" }) {
+                    Text(stringResource(R.string.settings_set_key))
                 }
             }
             OutlinedTextField(
@@ -199,6 +222,28 @@ fun SettingsScreen(nav: NavController, vm: AppViewModel) {
                 singleLine = true,
             )
             Text(stringResource(R.string.settings_ai_hint), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+
+            SectionTitle(stringResource(R.string.settings_keys))
+            listOf(
+                "zotero_user" to context.getString(R.string.settings_zotero_user),
+                "zotero" to context.getString(R.string.settings_zotero_key),
+                "semantic_scholar" to "Semantic Scholar",
+                "openalex" to "OpenAlex",
+            ).forEach { (serviceId, label) ->
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(label, style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            stringResource(if (keyStates[serviceId] == true) R.string.settings_key_saved else R.string.settings_key_empty),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.outline,
+                        )
+                    }
+                    TextButton(onClick = { keyDialog = serviceId; keyValue = "" }) {
+                        Text(stringResource(R.string.settings_set_key))
+                    }
+                }
+            }
 
             SectionTitle(stringResource(R.string.settings_cache))
             Text("${app.cendekia.util.humanBytes(s.cacheBytes)} · ${s.cacheEntries}", style = MaterialTheme.typography.bodyMedium)
@@ -238,6 +283,7 @@ fun SettingsScreen(nav: NavController, vm: AppViewModel) {
     }
 
     keyDialog?.let { service ->
+        val isPublicId = service == "zotero_user" || service == "email"
         ModalBottomSheet(onDismissRequest = { keyDialog = null }) {
             Column(Modifier.padding(20.dp)) {
                 Text(service, style = MaterialTheme.typography.titleLarge)
@@ -246,22 +292,46 @@ fun SettingsScreen(nav: NavController, vm: AppViewModel) {
                     { keyValue = it },
                     label = { Text(stringResource(R.string.settings_key_value)) },
                     modifier = Modifier.fillMaxWidth(),
-                    visualTransformation = PasswordVisualTransformation(),
+                    visualTransformation = if (isPublicId) VisualTransformation.None else PasswordVisualTransformation(),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                     Button(onClick = {
                         scope.launch {
                             Repository.setKey(service, keyValue).onSuccess {
                                 keyDialog = null
-                                Repository.testKey(service).onSuccess { ok ->
-                                    snackbar(scope, snackbarHostState, if (ok) "ok" else "fail")
-                                }
                                 Repository.providers().onSuccess { providers = it }
+                                refreshKeys()
+                                vm.refreshSettings()
+                                if (service in pingableServices) {
+                                    Repository.testKey(service).onSuccess { ok ->
+                                        snackbar(
+                                            scope,
+                                            snackbarHostState,
+                                            context.getString(if (ok) R.string.settings_key_saved else R.string.common_failed),
+                                        )
+                                    }.onFailure {
+                                        snackbar(scope, snackbarHostState, ErrorText.of(context, it))
+                                    }
+                                } else {
+                                    snackbar(scope, snackbarHostState, context.getString(R.string.settings_key_saved))
+                                }
+                            }.onFailure {
+                                snackbar(scope, snackbarHostState, ErrorText.of(context, it))
                             }
                         }
                     }) { Text(stringResource(R.string.common_save)) }
                     OutlinedButton(onClick = {
-                        scope.launch { Repository.setKey(service, null).onSuccess { keyDialog = null } }
+                        scope.launch {
+                            Repository.setKey(service, null).onSuccess {
+                                keyDialog = null
+                                Repository.providers().onSuccess { providers = it }
+                                refreshKeys()
+                                vm.refreshSettings()
+                                snackbar(scope, snackbarHostState, context.getString(R.string.common_done))
+                            }.onFailure {
+                                snackbar(scope, snackbarHostState, ErrorText.of(context, it))
+                            }
+                        }
                     }) { Text(stringResource(R.string.settings_key_remove)) }
                 }
                 Spacer(Modifier.height(20.dp))

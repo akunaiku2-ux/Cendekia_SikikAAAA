@@ -409,8 +409,43 @@ pub fn qs(pairs: &[(&str, String)]) -> String {
     out
 }
 
-/// BYOK AI completion. Supports OpenAI-compatible chat completions and Anthropic messages.
-/// The user's key never leaves the device except to the provider they configured.
+fn ai_openai_target(
+    provider: &str,
+    model: Option<&str>,
+    base_url: Option<&str>,
+) -> Option<(String, String, bool)> {
+    let clean_base = base_url.map(str::trim).filter(|s| !s.is_empty());
+    let clean_model = model.map(str::trim).filter(|s| !s.is_empty());
+    match provider {
+        // SettingsScreen offers `ollama` as a first-class chip; route it to its
+        // OpenAI-compatible endpoint without demanding a cloud API key.
+        "ollama" | "local" => {
+            let base = clean_base
+                .unwrap_or("http://127.0.0.1:11434/v1")
+                .trim_end_matches('/');
+            Some((
+                format!("{base}/chat/completions"),
+                clean_model.unwrap_or("llama3.2").to_string(),
+                false,
+            ))
+        }
+        "openai" | "compatible" | "openrouter" | "groq" | "deepseek" | "custom" => {
+            let base = clean_base
+                .unwrap_or("https://api.openai.com/v1")
+                .trim_end_matches('/');
+            Some((
+                format!("{base}/chat/completions"),
+                clean_model.unwrap_or("gpt-4o-mini").to_string(),
+                true,
+            ))
+        }
+        _ => None,
+    }
+}
+
+/// BYOK AI completion. Supports OpenAI-compatible chat completions (including local
+/// Ollama), Anthropic messages, and Google Gemini. The user's key never leaves the
+/// device except to the provider they configured.
 pub async fn ai_complete(
     ctx: &Ctx,
     provider: &str,
@@ -419,52 +454,58 @@ pub async fn ai_complete(
     system: &str,
     prompt: &str,
 ) -> Result<String> {
+    if let Some((url, model_name, needs_key)) = ai_openai_target(provider, model, base_url) {
+        let key = if needs_key {
+            Some(
+                ctx.keys
+                    .get("ai")
+                    .ok_or(Error::KeyMissing { service: "ai" })?,
+            )
+        } else {
+            ctx.keys.get("ai")
+        };
+        let body = serde_json::json!({
+            "model": model_name,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": prompt},
+            ],
+            "temperature": 0.2,
+            "max_tokens": 1200,
+        });
+        let mut req = ctx.client.post(&url).json(&body);
+        if let Some(k) = key {
+            req = req.header("Authorization", format!("Bearer {k}"));
+        }
+        let resp = req.send().await?;
+        if !resp.status().is_success() {
+            return Err(Error::Http {
+                status: resp.status().as_u16(),
+                body_excerpt: String::new(),
+            });
+        }
+        let v: serde_json::Value = resp.json().await?;
+        return Ok(json_str(&v, &["choices", "0", "message", "content"])
+            .unwrap_or("")
+            .to_string());
+    }
+
     let key = ctx
         .keys
         .get("ai")
         .ok_or(Error::KeyMissing { service: "ai" })?;
     match provider {
-        "openai" | "compatible" | "openrouter" | "groq" | "deepseek" | "custom" => {
-            let base = base_url
-                .unwrap_or("https://api.openai.com/v1")
-                .trim_end_matches('/')
-                .to_string();
-            let url = format!("{base}/chat/completions");
-            let model = model.unwrap_or("gpt-4o-mini");
-            let body = serde_json::json!({
-                "model": model,
-                "messages": [
-                    {"role": "system", "content": system},
-                    {"role": "user", "content": prompt},
-                ],
-                "temperature": 0.2,
-                "max_tokens": 1200,
-            });
-            let resp = ctx
-                .client
-                .post(&url)
-                .header("Authorization", format!("Bearer {key}"))
-                .json(&body)
-                .send()
-                .await?;
-            if !resp.status().is_success() {
-                return Err(Error::Http {
-                    status: resp.status().as_u16(),
-                    body_excerpt: String::new(),
-                });
-            }
-            let v: serde_json::Value = resp.json().await?;
-            Ok(json_str(&v, &["choices", "0", "message", "content"])
-                .unwrap_or("")
-                .to_string())
-        }
         "anthropic" | "claude" => {
             let base = base_url
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
                 .unwrap_or("https://api.anthropic.com/v1")
-                .trim_end_matches('/')
-                .to_string();
+                .trim_end_matches('/');
             let url = format!("{base}/messages");
-            let model = model.unwrap_or("claude-sonnet-4-5");
+            let model = model
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .unwrap_or("claude-sonnet-4-5");
             let body = serde_json::json!({
                 "model": model,
                 "max_tokens": 1200,
@@ -491,8 +532,16 @@ pub async fn ai_complete(
                 .to_string())
         }
         "gemini" | "google" => {
-            let model = model.unwrap_or("gemini-2.0-flash");
-            let url = format!("https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}");
+            let model = model
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .unwrap_or("gemini-2.0-flash");
+            let base = base_url
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .unwrap_or("https://generativelanguage.googleapis.com")
+                .trim_end_matches('/');
+            let url = format!("{base}/v1beta/models/{model}:generateContent?key={key}");
             let body = serde_json::json!({
                 "system_instruction": {"parts": [{"text": system}]},
                 "contents": [{"role": "user", "parts": [{"text": prompt}]}],
@@ -512,5 +561,33 @@ pub async fn ai_complete(
             )
         }
         other => Err(Error::Config(format!("penyedia AI tidak dikenal: {other}"))),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ollama_uses_local_openai_endpoint_without_requiring_key() {
+        let (url, model, needs_key) =
+            ai_openai_target("ollama", None, None).expect("ollama supported");
+        assert_eq!(url, "http://127.0.0.1:11434/v1/chat/completions");
+        assert_eq!(model, "llama3.2");
+        assert!(!needs_key);
+    }
+
+    #[test]
+    fn openai_requires_key_and_strips_trailing_slash() {
+        let target = ai_openai_target("openai", Some("gpt-4o"), Some("https://example.test/v1/"));
+        let (url, model, needs_key) = target.expect("openai supported");
+        assert_eq!(url, "https://example.test/v1/chat/completions");
+        assert_eq!(model, "gpt-4o");
+        assert!(needs_key);
+    }
+
+    #[test]
+    fn unknown_provider_returns_none_here() {
+        assert!(ai_openai_target("unknown_vendor", None, None).is_none());
     }
 }

@@ -30,6 +30,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -76,7 +77,11 @@ private val dataTabs = listOf(
 @Composable
 fun DataScreen(nav: NavController) {
     var tab by remember { mutableStateOf(0) }
-    Scaffold(topBar = { CendekiaTopBar(stringResource(R.string.data_title), null) }) { padding ->
+    val snackbarHostState = remember { SnackbarHostState() }
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        topBar = { CendekiaTopBar(stringResource(R.string.data_title), null) },
+    ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             androidx.compose.material3.ScrollableTabRow(selectedTabIndex = tab) {
                 dataTabs.forEachIndexed { index, res ->
@@ -84,12 +89,12 @@ fun DataScreen(nav: NavController) {
                 }
             }
             when (tab) {
-                0 -> SeriesTab()
+                0 -> SeriesTab(snackbarHostState)
                 1 -> CsvTab()
                 2 -> SampleTab()
                 3 -> TestChooserTab()
                 4 -> MapTab()
-                else -> IndexTab(nav)
+                else -> IndexTab(nav, snackbarHostState)
             }
         }
     }
@@ -97,9 +102,8 @@ fun DataScreen(nav: NavController) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SeriesTab() {
+private fun SeriesTab(snackbarHostState: SnackbarHostState) {
     val scope = rememberCoroutineScope()
-    val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     var query by remember { mutableStateOf("") }
     var candidates by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
@@ -179,7 +183,6 @@ private fun SeriesTab() {
 private fun CsvTab() {
     val scope = rememberCoroutineScope()
     val context = androidx.compose.ui.platform.LocalContext.current
-    val snackbarHostState = remember { SnackbarHostState() }
     var file by remember { mutableStateOf<File?>(null) }
     var describe by remember { mutableStateOf<JSONObject?>(null) }
     var result by remember { mutableStateOf<JSONObject?>(null) }
@@ -228,8 +231,8 @@ private fun CsvTab() {
             listOf(
                 "frequencies" to R.string.data_csv_freq,
                 "histogram" to R.string.data_csv_hist,
-                "pearson" to R.string.data_csv_corr,
-                "spearman" to R.string.data_csv_corr,
+                "pearson" to R.string.data_csv_pearson,
+                "spearman" to R.string.data_csv_spearman,
                 "t_test" to R.string.data_csv_ttest,
                 "anova" to R.string.data_csv_anova,
                 "ols" to R.string.data_csv_regress,
@@ -332,9 +335,9 @@ private fun SampleTab() {
                 Column(Modifier.padding(12.dp)) {
                     val n = r.nPerGroup ?: r.nTotal ?: r.n
                     if (n != null) {
-                        Text("n = ${if (n % 1.0 == 0.0) n.toInt().toString() else "%.2f".format(n)}", style = MaterialTheme.typography.headlineSmall)
+                        Text("n = $n", style = MaterialTheme.typography.headlineSmall)
                     }
-                    r.nTotal?.let { Text("n total = ${"%.0f".format(it)}", style = MaterialTheme.typography.titleMedium) }
+                    r.nTotal?.let { Text("n total = $it", style = MaterialTheme.typography.titleMedium) }
                     r.achievedPower?.let { Text("power = ${"%.3f".format(it)}", style = MaterialTheme.typography.bodyMedium) }
                     if (r.formula.isNotBlank()) Text(stringResource(R.string.data_formula) + ": " + r.formula, style = MaterialTheme.typography.bodySmall)
                     if (r.assumptions.isNotBlank()) Text(stringResource(R.string.data_assumptions) + ": " + r.assumptions, style = MaterialTheme.typography.bodySmall)
@@ -441,10 +444,23 @@ private fun MapTab() {
         }
         Button(onClick = {
             scope.launch {
-                val map = runCatching {
-                    val obj = JSONObject(values)
-                    (0 until obj.length()).associate { obj.names().optString(it) to obj.optDouble(obj.names().optString(it)) }
-                }.getOrElse { emptyMap() }
+                error = null
+                val map = if (values.isBlank()) {
+                    emptyMap()
+                } else {
+                    runCatching {
+                        val obj = JSONObject(values)
+                        val names = obj.names()
+                        if (names == null) emptyMap()
+                        else (0 until names.length()).associate {
+                            val k = names.optString(it)
+                            k to obj.optDouble(k, 0.0)
+                        }
+                    }.getOrElse {
+                        error = context.getString(R.string.data_map_json_error)
+                        return@launch
+                    }
+                }
                 Repository.mapRender(map, scale).onSuccess { b64 ->
                     if (b64.isBlank()) {
                         unavailable = true
@@ -464,10 +480,9 @@ private fun MapTab() {
 }
 
 @Composable
-private fun IndexTab(nav: NavController) {
+private fun IndexTab(nav: NavController, snackbarHostState: SnackbarHostState) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
-    val snackbarHostState = remember { SnackbarHostState() }
     var info by remember { mutableStateOf<JSONObject?>(null) }
     var query by remember { mutableStateOf("") }
     var hits by remember { mutableStateOf<List<app.cendekia.data.ThesisHit>>(emptyList()) }
@@ -500,7 +515,7 @@ private fun IndexTab(nav: NavController) {
                             Repository.indexDownload(m.optString("manifest"))
                                 // index_download answers {"shards": n}; the record count
                                 // and per-shard detail come from index_info afterwards.
-                                .onSuccess { Repository.indexInfo().onSuccess { info = it } }
+                                .onSuccess { Repository.indexInfo().onSuccess { info = it }; snackbar(scope, snackbarHostState, context.getString(R.string.common_done)) }
                                 .onFailure { error = ErrorText.of(context, it) }
                         }
                 }

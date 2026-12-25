@@ -28,6 +28,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
@@ -72,7 +73,11 @@ private val writeTabs = listOf(
 @Composable
 fun WriteScreen(nav: NavController) {
     var tab by remember { mutableStateOf(0) }
-    Scaffold(topBar = { CendekiaTopBar(stringResource(R.string.write_title), null) }) { padding ->
+    val snackbarHostState = remember { SnackbarHostState() }
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        topBar = { CendekiaTopBar(stringResource(R.string.write_title), null) },
+    ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             androidx.compose.material3.ScrollableTabRow(selectedTabIndex = tab) {
                 writeTabs.forEachIndexed { index, res ->
@@ -80,21 +85,21 @@ fun WriteScreen(nav: NavController) {
                 }
             }
             when (tab) {
-                0 -> ThesisTab(nav)
-                1 -> MatrixTab(nav)
-                2 -> CiteTab()
+                0 -> ThesisTab(nav, snackbarHostState)
+                1 -> MatrixTab(nav, snackbarHostState)
+                2 -> CiteTab(snackbarHostState)
                 3 -> CheckTab()
-                4 -> ChecklistTab(nav)
-                else -> ExportTab(raw = false)
+                4 -> ChecklistTab(nav, snackbarHostState)
+                else -> ExportTab(raw = false, snackbarHostState = snackbarHostState)
             }
         }
     }
 }
 
 @Composable
-private fun ThesisTab(nav: NavController) {
+private fun ThesisTab(nav: NavController, snackbarHostState: SnackbarHostState) {
     val scope = rememberCoroutineScope()
-    val snackbarHostState = remember { SnackbarHostState() }
+    val context = androidx.compose.ui.platform.LocalContext.current
     var projects by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var showNew by remember { mutableStateOf(false) }
     var newTitle by remember { mutableStateOf("") }
@@ -140,7 +145,7 @@ private fun ThesisTab(nav: NavController) {
                             newTitle = ""
                             newDeadline = ""
                             refresh()
-                        }
+                        }.onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) }
                     }
                 }, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.common_save)) }
                 Spacer(Modifier.height(20.dp))
@@ -150,8 +155,9 @@ private fun ThesisTab(nav: NavController) {
 }
 
 @Composable
-private fun MatrixTab(nav: NavController) {
+private fun MatrixTab(nav: NavController, snackbarHostState: SnackbarHostState) {
     val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
     var projects by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var showNew by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
@@ -176,7 +182,13 @@ private fun MatrixTab(nav: NavController) {
             Column(Modifier.padding(20.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.matrix_name)) }, modifier = Modifier.fillMaxWidth())
                 Button(onClick = {
-                    scope.launch { Repository.createMatrix(name).onSuccess { showNew = false; Repository.matrixProjects().onSuccess { projects = it } } }
+                    scope.launch {
+                        Repository.createMatrix(name).onSuccess {
+                            showNew = false
+                            name = ""
+                            Repository.matrixProjects().onSuccess { projects = it }
+                        }.onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) }
+                    }
                 }) { Text(stringResource(R.string.common_save)) }
                 Spacer(Modifier.height(20.dp))
             }
@@ -186,9 +198,8 @@ private fun MatrixTab(nav: NavController) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CiteTab() {
+private fun CiteTab(snackbarHostState: SnackbarHostState) {
     val scope = rememberCoroutineScope()
-    val snackbarHostState = remember { SnackbarHostState() }
     val context = androidx.compose.ui.platform.LocalContext.current
     var items by remember { mutableStateOf<List<app.cendekia.data.LibraryItem>>(emptyList()) }
     var selected by remember { mutableStateOf<Set<Long>>(emptySet()) }
@@ -259,7 +270,11 @@ private fun CiteTab() {
             Button(onClick = {
                 scope.launch {
                     val ids = items.filter { selected.contains(it.id) }.map { it.recordId }
-                    val ext = if (format == "docx") "docx" else format
+                    val ext = when (format) {
+                        "bibtex" -> "bib"
+                        "csl" -> "json"
+                        else -> format
+                    }
                     val target = File(context.filesDir, "exports/references-$style.$ext")
                     target.parentFile?.mkdirs()
                     Repository.exportCitations(ids, style, target, format).onSuccess {
@@ -301,34 +316,60 @@ private fun CheckTab() {
         check?.let { CitationCheckCard(it) }
         fitness?.let { f ->
             SectionTitle(stringResource(R.string.write_check_fitness))
-            Text(f.optString("summary"), style = MaterialTheme.typography.bodySmall)
-            val items = f.optJSONArray("checks")
-            (0 until (items?.length() ?: 0)).forEach { i ->
-                val o = items?.optJSONObject(i)
-                Text("• ${o?.optString("label")}: ${o?.optString("detail")}", style = MaterialTheme.typography.bodySmall)
-            }
+            Text(
+                stringResource(
+                    R.string.write_fitness_metrics,
+                    f.optInt("count"),
+                    f.optInt("median_age"),
+                    f.optDouble("share_last_5", 0.0) * 100.0,
+                    f.optDouble("oa_share", 0.0) * 100.0,
+                ),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Text(
+                stringResource(
+                    R.string.write_fitness_types,
+                    f.optInt("journals"),
+                    f.optInt("books"),
+                    f.optInt("other"),
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline,
+            )
         }
     }
 }
 
 @Composable
-private fun ChecklistTab(nav: NavController) {
+private fun ChecklistTab(nav: NavController, snackbarHostState: SnackbarHostState) {
     val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
     var templates by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var lists by remember { mutableStateOf<List<app.cendekia.data.Checklist>>(emptyList()) }
+    var error by remember { mutableStateOf<String?>(null) }
     fun refresh() {
         scope.launch {
-            Repository.checklistTemplates().onSuccess { templates = it }
-            Repository.checklists().onSuccess { lists = it }
+            error = null
+            Repository.checklistTemplates()
+                .onSuccess { templates = it }
+                .onFailure { error = ErrorText.of(context, it) }
+            Repository.checklists()
+                .onSuccess { lists = it }
+                .onFailure { error = ErrorText.of(context, it) }
         }
     }
     LaunchedEffect(Unit) { refresh() }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+        error?.let { ErrorText(it) }
         SectionTitle(stringResource(R.string.checklist_templates))
         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             templates.forEach { t ->
                 AssistChip(onClick = {
-                    scope.launch { Repository.instantiateChecklist(t.optString("id")).onSuccess { refresh() } }
+                    scope.launch {
+                        Repository.instantiateChecklist(t.optString("key"))
+                            .onSuccess { refresh() }
+                            .onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) }
+                    }
                 }, label = { Text(t.optString("name"), maxLines = 1) })
             }
         }
@@ -348,9 +389,8 @@ private fun ChecklistTab(nav: NavController) {
 }
 
 @Composable
-fun ExportTab(raw: Boolean) {
+fun ExportTab(raw: Boolean, snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }) {
     val scope = rememberCoroutineScope()
-    val snackbarHostState = remember { SnackbarHostState() }
     val context = androidx.compose.ui.platform.LocalContext.current
     var traffic by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -389,7 +429,11 @@ fun ExportTab(raw: Boolean) {
                 )
             }
             Button(onClick = {
-                scope.launch { Repository.importBundle(file).onSuccess { snackbar(scope, snackbarHostState, context.getString(R.string.common_done)) } }
+                scope.launch {
+                    Repository.importBundle(file)
+                        .onSuccess { snackbar(scope, snackbarHostState, context.getString(R.string.common_done)) }
+                        .onFailure { error = ErrorText.of(context, it) }
+                }
             }) { Text(stringResource(R.string.export_bundle_import)) }
             OutlinedButton(onClick = {
                 // F54: share sheet via the FileProvider declared in the manifest.
@@ -409,7 +453,7 @@ fun ExportTab(raw: Boolean) {
             scope.launch {
                 Repository.libraryList().onSuccess { items ->
                     Repository.zoteroPush(items.map { it.recordId }).onSuccess {
-                        snackbar(scope, snackbarHostState, "$it")
+                        snackbar(scope, snackbarHostState, context.getString(R.string.zotero_sent, it))
                     }.onFailure { error = ErrorText.of(context, it) }
                 }
             }
@@ -417,10 +461,12 @@ fun ExportTab(raw: Boolean) {
         error?.let { ErrorText(it) }
 
         SectionTitle(stringResource(R.string.tool_traffic))
-        OutlinedButton(onClick = { scope.launch { Repository.traffic().onSuccess { traffic = it } } }) { Text(stringResource(R.string.common_refresh)) }
+        OutlinedButton(onClick = {
+            scope.launch { Repository.traffic().onSuccess { traffic = it }.onFailure { error = ErrorText.of(context, it) } }
+        }) { Text(stringResource(R.string.common_refresh)) }
         traffic.take(20).forEach { row ->
             Text(
-                "${row.optString("host")} · ${row.optLong("bytes_in") / 1024} KB ↓ / ${row.optLong("bytes_out") / 1024} KB ↑",
+                "${row.optString("host")} (${row.optString("day")}) · ${row.optInt("requests")} req · ${app.cendekia.util.humanBytes(row.optLong("bytes"))}",
                 style = MaterialTheme.typography.bodySmall,
             )
         }

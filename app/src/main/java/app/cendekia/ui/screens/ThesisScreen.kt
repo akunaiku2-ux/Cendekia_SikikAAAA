@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import app.cendekia.R
 import app.cendekia.data.Chapter
+import app.cendekia.data.ErrorText
 import app.cendekia.data.Repository
 import app.cendekia.ui.components.CendekiaTopBar
 import app.cendekia.ui.components.EmptyState
@@ -57,9 +58,9 @@ fun ThesisScreen(nav: NavController, projectId: Long) {
     val snackbarHostState = remember { SnackbarHostState() }
     // Every write here is silent on failure by construction (onSuccess-only chains);
     // route the failures to the snackbar that already exists on this screen.
-    val failedLabel = stringResource(R.string.common_failed)
-    fun report(message: String?) {
-        scope.launch { snackbarHostState.showSnackbar(message ?: failedLabel) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    fun report(err: Throwable) {
+        scope.launch { snackbarHostState.showSnackbar(ErrorText.of(context, err)) }
     }
     var chapters by remember { mutableStateOf<List<Chapter>>(emptyList()) }
     var meetings by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
@@ -78,8 +79,8 @@ fun ThesisScreen(nav: NavController, projectId: Long) {
 
     fun refresh() {
         scope.launch {
-            Repository.chapters(projectId).onSuccess { chapters = it }.onFailure { report(it.message) }
-            Repository.meetings(projectId).onSuccess { meetings = it }.onFailure { report(it.message) }
+            Repository.chapters(projectId).onSuccess { chapters = it }.onFailure { report(it) }
+            Repository.meetings(projectId).onSuccess { meetings = it }.onFailure { report(it) }
         }
     }
     LaunchedEffect(projectId) { refresh() }
@@ -123,7 +124,7 @@ fun ThesisScreen(nav: NavController, projectId: Long) {
                             newTarget = ""
                             refresh()
                         }
-                        .onFailure { report(it.message) }
+                        .onFailure { report(it) }
                 }
             }) { Text(stringResource(R.string.thesis_add_chapter)) }
 
@@ -168,7 +169,7 @@ fun ThesisScreen(nav: NavController, projectId: Long) {
                                 editingChapter = null
                                 refresh()
                             }
-                            .onFailure { report(it.message) }
+                            .onFailure { report(it) }
                     }
                 }) { Text(stringResource(R.string.common_save)) }
                 Spacer(Modifier.height(20.dp))
@@ -189,7 +190,7 @@ fun ThesisScreen(nav: NavController, projectId: Long) {
                                 meetingOpen = false
                                 refresh()
                             }
-                            .onFailure { report(it.message) }
+                            .onFailure { report(it) }
                     }
                 }) { Text(stringResource(R.string.common_save)) }
                 Spacer(Modifier.height(20.dp))
@@ -202,7 +203,7 @@ fun ThesisScreen(nav: NavController, projectId: Long) {
             var library by remember { mutableStateOf<List<app.cendekia.data.LibraryItem>>(emptyList()) }
             var pickedRecord by remember { mutableStateOf<String?>(null) }
             LaunchedEffect(Unit) {
-                Repository.libraryList().onSuccess { library = it }.onFailure { report(it.message) }
+                Repository.libraryList().onSuccess { library = it }.onFailure { report(it) }
             }
             Column(Modifier.padding(20.dp).verticalScroll(rememberScrollState())) {
                 Text(stringResource(R.string.thesis_no_chapters), style = MaterialTheme.typography.labelSmall)
@@ -225,10 +226,10 @@ fun ThesisScreen(nav: NavController, projectId: Long) {
                             .onSuccess {
                                 Repository.chapterImpact(record)
                                     .onSuccess { usingRecord = JSONArray(it) }
-                                    .onFailure { report(it.message) }
+                                    .onFailure { report(it) }
                                 bindOpen = false
                             }
-                            .onFailure { report(it.message) }
+                            .onFailure { report(it) }
                     }
                 }) { Text(stringResource(R.string.common_save)) }
                 Spacer(Modifier.height(20.dp))
@@ -242,21 +243,21 @@ fun ThesisScreen(nav: NavController, projectId: Long) {
 fun ChecklistScreen(nav: NavController, checklistId: Long) {
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-    val failedLabel = stringResource(R.string.common_failed)
+    val context = androidx.compose.ui.platform.LocalContext.current
     var items by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var name by remember { mutableStateOf("") }
-    fun report(message: String?) {
-        scope.launch { snackbarHostState.showSnackbar(message ?: failedLabel) }
+    fun report(err: Throwable) {
+        scope.launch { snackbarHostState.showSnackbar(ErrorText.of(context, err)) }
     }
     fun refresh() {
         scope.launch {
-            Repository.checklistItems(checklistId).onSuccess { items = it }.onFailure { report(it.message) }
+            Repository.checklistItems(checklistId).onSuccess { items = it }.onFailure { report(it) }
         }
     }
     LaunchedEffect(checklistId) {
         Repository.checklists()
             .onSuccess { list -> name = list.firstOrNull { it.id == checklistId }?.name.orEmpty() }
-            .onFailure { report(it.message) }
+            .onFailure { report(it) }
         refresh()
     }
     Scaffold(
@@ -270,7 +271,7 @@ fun ChecklistScreen(nav: NavController, checklistId: Long) {
                     scope.launch {
                         Repository.checklistDone(item.optLong("id"), !done)
                             .onSuccess { refresh() }
-                            .onFailure { report(it.message) }
+                            .onFailure { report(it) }
                     }
                 }) {
                     Row(Modifier.padding(12.dp)) {

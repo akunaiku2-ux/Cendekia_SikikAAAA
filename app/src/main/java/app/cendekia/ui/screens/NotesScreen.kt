@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import app.cendekia.R
 import app.cendekia.data.Flashcard
+import app.cendekia.data.ErrorText
 import app.cendekia.data.Note
 import app.cendekia.data.Repository
 import app.cendekia.ui.components.CendekiaTopBar
@@ -77,6 +78,7 @@ fun NotesScreen(nav: NavController) {
     var cardFront by remember { mutableStateOf("") }
     var cardBack by remember { mutableStateOf("") }
     var graph by remember { mutableStateOf<Repository.Graph2?>(null) }
+    var cardStats by remember { mutableStateOf<Triple<Long, Long, Double>?>(null) }
 
     fun refreshNotes() {
         scope.launch {
@@ -89,6 +91,7 @@ fun NotesScreen(nav: NavController) {
         scope.launch {
             Repository.flashcardDecks().onSuccess { decks = it }
             Repository.dueFlashcards(limit = 40).onSuccess { due = it }
+            Repository.flashcardStats().onSuccess { cardStats = it }
         }
     }
 
@@ -124,7 +127,8 @@ fun NotesScreen(nav: NavController) {
                                 val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
                                 Repository.dailyNote(today).onSuccess { id ->
                                     Repository.note(id).onSuccess { editing = it; title = it?.title ?: today; body = it?.body ?: ""; showEditor = true }
-                                }
+                                    Repository.noteBacklinks(id).onSuccess { backlinks = it }
+                                }.onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) }
                             }
                         }) { Text(stringResource(R.string.notes_daily)) }
                         OutlinedButton(onClick = {
@@ -146,7 +150,7 @@ fun NotesScreen(nav: NavController) {
                                         body = full?.body ?: ""
                                         Repository.noteBacklinks(note.id).onSuccess { backlinks = it }
                                         showEditor = true
-                                    }
+                                    }.onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) }
                                 }
                             }) {
                                 Column(Modifier.padding(12.dp)) {
@@ -164,9 +168,19 @@ fun NotesScreen(nav: NavController) {
                             scope.launch {
                                 val target = java.io.File(context.filesDir, "exports/flashcards.csv")
                                 target.parentFile?.mkdirs()
-                                Repository.exportFlashcards(target).onSuccess { snackbar(scope, snackbarHostState, target.absolutePath) }
+                                Repository.exportFlashcards(target)
+                                    .onSuccess { snackbar(scope, snackbarHostState, target.absolutePath) }
+                                    .onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) }
                             }
                         }) { Text(stringResource(R.string.notes_export_cards)) }
+                    }
+                    cardStats?.let { (total, reviewed, _) ->
+                        Text(
+                            stringResource(R.string.notes_cards_stats, total.toInt(), reviewed.toInt()),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
                     }
                     decks.forEach { (deck, total, dueCount) ->
                         Text("$deck · $dueCount/$total", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 4.dp))
@@ -217,9 +231,13 @@ fun NotesScreen(nav: NavController) {
                         scope.launch {
                             val current = editing
                             if (current == null) {
-                                Repository.createNote(title, body).onSuccess { showEditor = false; refreshNotes() }
+                                Repository.createNote(title, body)
+                                    .onSuccess { showEditor = false; refreshNotes() }
+                                    .onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) }
                             } else {
-                                Repository.updateNote(current.id, title, body).onSuccess { showEditor = false; refreshNotes() }
+                                Repository.updateNote(current.id, title, body)
+                                    .onSuccess { showEditor = false; refreshNotes() }
+                                    .onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) }
                             }
                         }
                     }) { Text(stringResource(R.string.common_save)) }
@@ -249,7 +267,7 @@ fun NotesScreen(nav: NavController) {
                                 Repository.reviewFlashcard(card.id, grade).onSuccess {
                                     reviewing = null
                                     refreshCards()
-                                }
+                                }.onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) }
                             }
                         }) { Text(stringResource(res)) }
                     }
@@ -273,7 +291,7 @@ fun NotesScreen(nav: NavController) {
                                 cardFront = ""
                                 cardBack = ""
                                 refreshCards()
-                            }
+                            }.onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) }
                         }
                     }) { Text(stringResource(R.string.common_save)) }
                 }

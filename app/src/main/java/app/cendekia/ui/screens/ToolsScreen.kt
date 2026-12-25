@@ -34,6 +34,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
@@ -90,7 +91,9 @@ private val toolTabs = listOf(
 fun ToolsScreen(nav: NavController, vm: AppViewModel) {
     val settingsFlow by vm.settings.collectAsState()
     var tab by remember { mutableStateOf(0) }
+    val snackbarHostState = remember { SnackbarHostState() }
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             CendekiaTopBar(
                 stringResource(R.string.tools_title),
@@ -106,12 +109,12 @@ fun ToolsScreen(nav: NavController, vm: AppViewModel) {
                 }
             }
             when (tab) {
-                0 -> ScanTab()
+                0 -> ScanTab(snackbarHostState)
                 1 -> QualityTab()
                 2 -> AlertsTab()
-                3 -> OpportunitiesScreen(nav, embedded = true)
-                4 -> StorageTab()
-                else -> AiTab()
+                3 -> OpportunitiesScreen(nav, embedded = true, snackbarHostState = snackbarHostState)
+                4 -> StorageTab(snackbarHostState)
+                else -> AiTab(snackbarHostState)
             }
         }
     }
@@ -119,10 +122,9 @@ fun ToolsScreen(nav: NavController, vm: AppViewModel) {
 
 @androidx.annotation.OptIn(androidx.camera.core.ExperimentalGetImage::class)
 @Composable
-private fun ScanTab() {
+private fun ScanTab(snackbarHostState: SnackbarHostState) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val snackbarHostState = remember { SnackbarHostState() }
     val lifecycleOwner = LocalLifecycleOwner.current
     var mode by remember { mutableStateOf("text") }
     var hasPermission by remember {
@@ -143,6 +145,8 @@ private fun ScanTab() {
     DisposableEffect(Unit) {
         onDispose {
             provider?.unbindAll()
+            recognizer.close()
+            barcodeScanner.close()
             executor.shutdown()
         }
     }
@@ -222,9 +226,9 @@ private fun ScanTab() {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Button(onClick = {
                     scope.launch {
-                        Repository.createNote("scan", result).onSuccess {
-                            snackbar(scope, snackbarHostState, "note")
-                        }
+                        Repository.createNote("scan", result)
+                            .onSuccess { snackbar(scope, snackbarHostState, context.getString(R.string.common_done)) }
+                            .onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) }
                     }
                 }) { Text(stringResource(R.string.tool_scan_to_note)) }
                 OutlinedButton(onClick = {
@@ -248,26 +252,37 @@ private fun ScanTab() {
 
 private suspend fun translateText(context: android.content.Context, text: String): String {
     val recognizer = com.google.mlkit.nl.languageid.LanguageIdentification.getClient()
-    val identifier = kotlinx.coroutines.suspendCancellableCoroutine<String?> { cont ->
-        recognizer.identifyLanguage(text)
-            .addOnSuccessListener { cont.resumeWith(Result.success(it)) }
-            .addOnFailureListener { cont.resumeWith(Result.success(null)) }
+    val identifier = try {
+        kotlinx.coroutines.suspendCancellableCoroutine<String?> { cont ->
+            recognizer.identifyLanguage(text)
+                .addOnSuccessListener { cont.resumeWith(Result.success(it)) }
+                .addOnFailureListener { cont.resumeWith(Result.success(null)) }
+        }
+    } finally {
+        recognizer.close()
     }
-    val source = identifier ?: "en"
+    val source = identifier?.takeIf { it != "und" && it.isNotBlank() } ?: "en"
     val target = if (source == "id") "en" else "id"
     val options = com.google.mlkit.nl.translate.TranslatorOptions.Builder()
         .setSourceLanguage(source)
         .setTargetLanguage(target)
         .build()
     val translator = com.google.mlkit.nl.translate.Translation.getClient(options)
-    translator.downloadModelIfNeeded()
-    val translated = kotlinx.coroutines.suspendCancellableCoroutine<String?> { cont ->
-        translator.translate(text)
-            .addOnSuccessListener { cont.resumeWith(Result.success(it)) }
-            .addOnFailureListener { cont.resumeWith(Result.success(null)) }
+    return try {
+        val ready = kotlinx.coroutines.suspendCancellableCoroutine<Boolean> { cont ->
+            translator.downloadModelIfNeeded()
+                .addOnSuccessListener { cont.resumeWith(Result.success(true)) }
+                .addOnFailureListener { cont.resumeWith(Result.success(false)) }
+        }
+        if (!ready) return text
+        kotlinx.coroutines.suspendCancellableCoroutine<String?> { cont ->
+            translator.translate(text)
+                .addOnSuccessListener { cont.resumeWith(Result.success(it)) }
+                .addOnFailureListener { cont.resumeWith(Result.success(null)) }
+        } ?: text
+    } finally {
+        translator.close()
     }
-    translator.close()
-    return translated ?: text
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -337,8 +352,15 @@ private fun QualityTab() {
                 stringResource(R.string.tool_overlap_values, o.containment * 100, o.jaccard * 100),
                 style = MaterialTheme.typography.bodyMedium,
             )
-            if (o.longestShared.isNotBlank()) {
-                Text("“" + o.longestShared.take(200) + "”", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+            if (o.longestCommonWords > 0) {
+                Text(
+                    stringResource(R.string.tool_overlap_longest, o.longestCommonWords),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.outline,
+                )
+            }
+            o.flaggedSentences.take(5).forEach { sentence ->
+                Text("• “$sentence”", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
         }
 
@@ -348,8 +370,13 @@ private fun QualityTab() {
             scope.launch { Repository.novelty(title).onSuccess { novelty = it }.onFailure { error = ErrorText.of(context, it) } }
         }) { Text(stringResource(R.string.tool_quality_novelty)) }
         novelty.take(8).forEach { c ->
+            val meta = listOfNotNull(
+                c.optInt("year", 0).takeIf { it > 0 }?.toString(),
+                c.optString("campus").takeIf { it.isNotBlank() },
+            ).joinToString(" · ")
+            val suffix = if (meta.isNotBlank()) " ($meta)" else ""
             Text(
-                "• ${"%.0f".format(c.optDouble("similarity", 0.0) * 100)}% · ${c.optString("title")}",
+                "• ${"%.0f".format(c.optDouble("score", 0.0) * 100)}% · ${c.optString("title")}$suffix",
                 style = MaterialTheme.typography.bodySmall,
                 maxLines = 2,
             )
@@ -441,7 +468,11 @@ private fun AlertsTab() {
     var alerts by remember { mutableStateOf<List<app.cendekia.data.Alert>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
     fun refresh() {
-        scope.launch { Repository.alerts().onSuccess { alerts = it } }
+        scope.launch {
+            Repository.alerts()
+                .onSuccess { alerts = it }
+                .onFailure { error = ErrorText.of(context, it) }
+        }
     }
     LaunchedEffect(Unit) { refresh() }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
@@ -474,10 +505,9 @@ private fun AlertsTab() {
 }
 
 @Composable
-private fun StorageTab() {
+private fun StorageTab(snackbarHostState: SnackbarHostState) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val snackbarHostState = remember { SnackbarHostState() }
     var cache by remember { mutableStateOf<Pair<Long, Long>?>(null) }
     var night by remember { mutableStateOf<JSONObject?>(null) }
     var start by remember { mutableStateOf("23:00") }
@@ -494,22 +524,19 @@ private fun StorageTab() {
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         SectionTitle(stringResource(R.string.tool_storage_cache))
-        cache?.let { (bytes, entries) ->
+        cache?.let { (entries, bytes) ->
             Text(stringResource(R.string.tool_cache_bytes, bytes / 1024) + " · $entries", style = MaterialTheme.typography.bodyMedium)
         }
         OutlinedButton(onClick = {
             scope.launch {
                 Repository.clearCache()
-                    // A silent failure here is the worst kind: the dialog closes and the
-                    // megabytes are still on disk, so the user believes they are gone.
-                    .onFailure {
-                        snackbar(
-                            scope,
-                            snackbarHostState,
-                            it.message ?: context.getString(R.string.common_failed),
-                        )
+                    // A silent failure here is the worst kind: the user believes the
+                    // megabytes are gone when they are still on disk.
+                    .onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) }
+                    .onSuccess {
+                        Repository.cacheStats().onSuccess { cache = it }
+                        snackbar(scope, snackbarHostState, context.getString(R.string.common_done))
                     }
-                    .onSuccess { Repository.cacheStats().onSuccess { cache = it } }
             }
         }) { Text(stringResource(R.string.tool_storage_clear)) }
 
@@ -521,9 +548,9 @@ private fun StorageTab() {
         }
         Button(onClick = {
             scope.launch {
-                Repository.setNightWindow(start, end, wifi = true, charging = false).onSuccess {
-                    snackbar(scope, snackbarHostState, start)
-                }
+                Repository.setNightWindow(start, end, wifi = true, charging = false)
+                    .onSuccess { snackbar(scope, snackbarHostState, context.getString(R.string.common_done)) }
+                    .onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) }
             }
         }) { Text(stringResource(R.string.common_save)) }
 
@@ -534,10 +561,12 @@ private fun StorageTab() {
         if (queue.isEmpty()) EmptyState(stringResource(R.string.tool_queue_empty))
         Button(onClick = {
             scope.launch {
-                Repository.runQueue().onSuccess { result ->
-                    snackbar(scope, snackbarHostState, result.toString())
-                    Repository.queueItems().onSuccess { queue = it }
-                }
+                Repository.runQueue()
+                    .onSuccess {
+                        snackbar(scope, snackbarHostState, context.getString(R.string.common_done))
+                        Repository.queueItems().onSuccess { queue = it }
+                    }
+                    .onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) }
             }
         }) { Text(stringResource(R.string.tool_queue_run)) }
         Spacer(Modifier.height(24.dp))
@@ -552,10 +581,9 @@ private fun StorageTab() {
  * unverified, and this app's whole point is verifiable sources.
  */
 @Composable
-private fun AiTab() {
+private fun AiTab(snackbarHostState: SnackbarHostState) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
-    val snackbarHostState = remember { SnackbarHostState() }
     var prompt by remember { mutableStateOf("") }
     var answer by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
