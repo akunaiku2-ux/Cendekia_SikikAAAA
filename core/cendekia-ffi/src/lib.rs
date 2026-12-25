@@ -1004,7 +1004,12 @@ fn op_search(args: &Value) -> Res<Value> {
     let inflight = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
 
     with_inner(|i| {
-        let analysis = cendekia_search::expand::analyze(&query, &i.glossary);
+        let borrowed: Vec<(&str, String)> = i
+            .glossary
+            .iter()
+            .map(|(id, en)| (id.as_str(), en.clone()))
+            .collect();
+        let analysis = cendekia_search::expand::analyze(&query, &borrowed);
         let expanded = cendekia_search::expand::expanded_query(&analysis);
         let ctx = i.ctx.lock().map_err(|_| AppError::other("lock"))?.clone();
         let enabled = i.enabled.lock().map(|e| e.clone()).unwrap_or_default();
