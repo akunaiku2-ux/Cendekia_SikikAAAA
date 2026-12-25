@@ -588,7 +588,9 @@ pub fn chi_square(counts: &[Vec<f64>]) -> Option<ChiSquareResult> {
     let cols = counts.first()?.len();
     if rows < 2
         || cols < 2
-        || counts.iter().any(|r| r.len() != cols || r.iter().any(|v| *v < 0.0))
+        || counts
+            .iter()
+            .any(|r| r.len() != cols || r.iter().any(|v| *v < 0.0))
     {
         return None;
     }

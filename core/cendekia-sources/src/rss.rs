@@ -109,13 +109,7 @@ pub fn parse_feed(xml: &[u8]) -> Result<Feed> {
     Ok(feed)
 }
 
-fn apply_text(
-    txt: &str,
-    in_item: bool,
-    field: &[u8],
-    feed: &mut Feed,
-    cur: Option<&mut FeedItem>,
-) {
+fn apply_text(txt: &str, in_item: bool, field: &[u8], feed: &mut Feed, cur: Option<&mut FeedItem>) {
     let trimmed = txt.trim();
     if trimmed.is_empty() {
         return;
