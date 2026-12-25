@@ -3716,18 +3716,18 @@ fn op_run_queue() -> Res<Value> {
             return Ok(json!({"paused": true, "log": []}));
         }
         let ctx = i.ctx.lock().map_err(|_| AppError::other("lock"))?.clone();
-        let pending: Vec<(i64, String, String)> = {
+        let pending: Vec<(i64, String, String, Option<String>)> = {
             let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
             let mut stmt = conn
-                .prepare("SELECT id, url, kind FROM download_queue WHERE status IN ('queued','pending','error') ORDER BY priority DESC, id ASC LIMIT 3")
+                .prepare("SELECT id, url, kind, record_id FROM download_queue WHERE status IN ('queued','pending','error') ORDER BY priority DESC, id ASC LIMIT 3")
                 .map_err(AppError::db)?;
             let rows = stmt
-                .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+                .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))
                 .map_err(AppError::db)?;
             rows.flatten().collect()
         };
         let mut log = vec![];
-        for (id, url, kind) in pending {
+        for (id, url, kind, record_id) in pending {
             let dest_name = sanitize_filename(&url, &kind);
             let dest = i.download_dir.join(&dest_name);
             match block_on(cendekia_sources::ctx::fetch(&ctx, &url, 0, &[])) {
@@ -3749,15 +3749,22 @@ fn op_run_queue() -> Res<Value> {
                     }
                     std::fs::write(&dest, &bytes).map_err(AppError::other)?;
                     if let Ok(conn) = i.conn.lock() {
+                        let dest_str = dest.display().to_string();
                         let _ = cendekia_lib::writing::set_download_status(
                             &conn,
                             id,
                             "done",
                             bytes.len() as i64,
                             Some(bytes.len() as i64),
-                            Some(&dest.display().to_string()),
+                            Some(&dest_str),
                             None,
                         );
+                        if let Some(ref rid) = record_id {
+                            let _ = conn.execute(
+                                "UPDATE library_items SET file_path = COALESCE(file_path, ?1) WHERE record_id = ?2",
+                                rusqlite::params![dest_str, rid],
+                            );
+                        }
                     }
                     log.push(json!({"id": id, "ok": true, "path": dest.display().to_string(), "bytes": bytes.len()}));
                 }
@@ -4067,9 +4074,17 @@ fn op_wipe(args: &Value) -> Res<Value> {
             let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
             cendekia_lib::export::wipe_all(&conn, keep_settings).map_err(AppError::db)?;
         }
-        if let Ok(entries) = std::fs::read_dir(&i.cache_dir) {
-            for e in entries.flatten() {
-                let _ = std::fs::remove_file(e.path());
+        if !keep_settings {
+            if let Ok(mut s) = i.settings.lock() {
+                *s = Settings::default();
+            }
+            refresh_context(i);
+        }
+        for dir in [&i.cache_dir, &i.download_dir] {
+            if let Ok(entries) = std::fs::read_dir(dir) {
+                for e in entries.flatten() {
+                    let _ = std::fs::remove_file(e.path());
+                }
             }
         }
         Ok(json!(true))
@@ -4858,6 +4873,16 @@ mod contract_tests {
         let pts = vec![(2020, Some(1.0)), (2021, Some(2.0))];
         let sliced = cendekia_data::series::slice_years(&pts, from, to);
         assert_eq!(sliced.len(), 2);
+    }
+
+    #[test]
+    fn wipe_without_keep_settings_clears_read_keys() {
+        let conn = cendekia_store::open_memory().expect("in-memory db");
+        kv_set(&conn, "key_ai", "sk-secret");
+        kv_set(&conn, "language", "en");
+        cendekia_lib::export::wipe_all(&conn, false).expect("wipe");
+        assert_eq!(read_keys(&conn).get("ai"), None);
+        assert_eq!(read_settings(&conn).language, "id");
     }
 
     #[test]

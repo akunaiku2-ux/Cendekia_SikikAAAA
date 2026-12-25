@@ -57,7 +57,7 @@ import app.cendekia.ui.components.SectionTitle
 import app.cendekia.ui.components.snackbar
 import kotlinx.coroutines.launch
 
-private val pingableServices = setOf("openalex", "crossref", "semantic_scholar", "core", "bps", "unpaywall", "email", "wayback")
+private val pingableServices = setOf("openalex", "crossref", "semantic_scholar", "core", "bps", "unpaywall", "email", "wayback", "zotero")
 private val managedKeys = listOf("ai", "zotero_user", "zotero", "semantic_scholar", "openalex")
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -349,6 +349,9 @@ fun SettingsScreen(nav: NavController, vm: AppViewModel) {
                             Repository.wipeAll(keepSettings = true).onSuccess {
                                 wipeConfirm = false
                                 vm.refreshSettings()
+                                snackbar(scope, snackbarHostState, context.getString(R.string.common_done))
+                            }.onFailure {
+                                snackbar(scope, snackbarHostState, ErrorText.of(context, it))
                             }
                         }
                     }) { Text(stringResource(R.string.settings_wipe_keep_settings)) }
@@ -356,7 +359,13 @@ fun SettingsScreen(nav: NavController, vm: AppViewModel) {
                         scope.launch {
                             Repository.wipeAll(keepSettings = false).onSuccess {
                                 wipeConfirm = false
+                                Repository.settings().onSuccess { editing = it }
+                                Repository.providers().onSuccess { providers = it }
+                                refreshKeys()
                                 vm.refreshSettings()
+                                snackbar(scope, snackbarHostState, context.getString(R.string.common_done))
+                            }.onFailure {
+                                snackbar(scope, snackbarHostState, ErrorText.of(context, it))
                             }
                         }
                     }) { Text(stringResource(R.string.settings_wipe_all)) }

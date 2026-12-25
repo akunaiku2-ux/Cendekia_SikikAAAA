@@ -31,6 +31,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /** One shared view model (manual DI, no framework): settings + connection state. */
@@ -52,6 +53,11 @@ class AppViewModel : ViewModel() {
     fun update(settings: AppSettings) {
         _settings.value = settings
         scope.launch { Repository.updateSettings(settings).onSuccess { refreshSettings() } }
+    }
+
+    override fun onCleared() {
+        scope.cancel()
+        super.onCleared()
     }
 }
 
