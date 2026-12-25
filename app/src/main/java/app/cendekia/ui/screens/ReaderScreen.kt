@@ -102,14 +102,21 @@ fun ReaderScreen(nav: NavController, itemId: Long) {
     var searchHits by remember { mutableStateOf<List<Int>>(emptyList()) }
     var libraryTitle by remember { mutableStateOf("") }
 
-    // Resolve the local PDF: saved file path, else download the best OA link for this item.
+    // Resolve the local PDF: saved file path, local cache, else download the best OA link.
     LaunchedEffect(itemId) {
         Repository.libraryList().onSuccess { items ->
             val item = items.firstOrNull { it.id == itemId }
             libraryTitle = item?.title.orEmpty()
+            val savedPage = ((item?.lastPage ?: 1L).toInt() - 1).coerceAtLeast(0)
+            if (savedPage > 0) page = savedPage
             val existing = item?.filePath?.let { File(it) }
             if (existing != null && existing.exists()) {
                 pdfFile = existing
+                return@onSuccess
+            }
+            val cached = File(File(context.filesDir, "downloads"), "item-$itemId.pdf")
+            if (cached.exists() && cached.length() > 1024) {
+                pdfFile = cached
                 return@onSuccess
             }
             val recordId = item?.recordId
@@ -126,20 +133,20 @@ fun ReaderScreen(nav: NavController, itemId: Long) {
                             missing = true
                         } else {
                             pdfFile = file
-                            Repository.queueDownload(target, recordId)
                         }
                     }
-                }
+                }.onFailure { missing = true }
             } else {
                 missing = true
             }
-        }
+        }.onFailure { missing = true }
     }
 
     LaunchedEffect(pdfFile) {
         val file = pdfFile ?: return@LaunchedEffect
         Repository.pdfPages(file).onSuccess { count ->
             pageCount = count
+            if (count > 0 && page >= count) page = count - 1
             Repository.pdfOutline(file).onSuccess { outline = it }
             Repository.pdfSections(file).onSuccess { sections = it }
         }.onFailure {
@@ -156,7 +163,7 @@ fun ReaderScreen(nav: NavController, itemId: Long) {
                 val pixels = IntArray(p.width * p.height)
                 var i = 0
                 var j = 0
-                while (i < p.rgb.size && j < pixels.size) {
+                while (i + 2 < p.rgb.size && j < pixels.size) {
                     val r = p.rgb[i].toInt() and 0xFF
                     val g = p.rgb[i + 1].toInt() and 0xFF
                     val b = p.rgb[i + 2].toInt() and 0xFF
