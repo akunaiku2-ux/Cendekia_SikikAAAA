@@ -581,4 +581,10 @@
     <string name="data_csv_pearson">Pearson correlation</string>
     <string name="data_csv_spearman">Spearman correlation</string>
     <string name="data_map_json_error">Invalid JSON for map values.</string>
+    <string name="index_gap_preview">Research gap preview</string>
+    <string name="index_gap_provinces">Coverage by province</string>
+    <string name="index_gap_years">Year distribution</string>
+    <string name="tool_queue_pause">Pause queue</string>
+    <string name="tool_queue_resume">Resume queue</string>
+    <string name="tool_queue_paused">Queue is paused</string>
 </resources>

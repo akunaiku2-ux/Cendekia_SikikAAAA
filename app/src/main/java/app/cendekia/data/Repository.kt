@@ -479,6 +479,9 @@ object Repository {
     suspend fun checklistDone(itemId: Long, done: Boolean): Result<Unit> =
         call("checklist_done", JSONObject().put("item_id", itemId).put("done", done)) { }
 
+    suspend fun checklistProgress(id: Long): Result<Double> =
+        call("checklist_progress", JSONObject().put("checklist_id", id)) { it.optDouble("value", 0.0) }
+
     // ── citations ───────────────────────────────────────────────────────────
     suspend fun bibliography(ids: List<String>, style: String): Result<List<String>> =
         call("bibliography", JSONObject().put("ids", JSONArray(ids)).put("style", style)) { data ->
@@ -648,6 +651,9 @@ object Repository {
         }
 
     // ── index ───────────────────────────────────────────────────────────────
+    suspend fun gapPreview(topic: String): Result<JSONObject> =
+        call("gap_preview", JSONObject().put("topic", topic)) { it }
+
     suspend fun indexSearch(query: String, limit: Int = 30, province: String? = null): Result<List<ThesisHit>> =
         call("index_search", JSONObject().put("query", query).put("limit", limit).put("province", province ?: "")) { data ->
             Json.objs(data, "records").map { o ->
@@ -710,6 +716,12 @@ object Repository {
     }
 
     suspend fun runQueue(): Result<JSONObject> = call("run_queue") { it }
+
+    suspend fun queuePause(): Result<Unit> = call("queue_pause") { }
+
+    suspend fun queueResume(): Result<Unit> = call("queue_resume") { }
+
+    suspend fun queueStatus(): Result<Boolean> = call("queue_status") { it.optBoolean("paused", false) }
 
     suspend fun nightWindow(): Result<JSONObject> = call("night_window") { it }
 

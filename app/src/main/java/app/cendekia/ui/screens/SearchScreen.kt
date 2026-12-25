@@ -68,6 +68,7 @@ import app.cendekia.ui.components.LoadingBox
 import app.cendekia.ui.components.RecordCard
 import app.cendekia.ui.components.SectionTitle
 import app.cendekia.ui.components.StatusChip
+import app.cendekia.ui.components.snackbar
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
@@ -126,7 +127,12 @@ fun SearchScreen(nav: NavController, vm: AppViewModel) {
                 statuses = result.statuses
                 expansions = result.expansions
                 page = p
-            }.onFailure { error = ErrorText.of(context, it) }
+                if (p == 1) Repository.history().onSuccess { history = it }
+            }.onFailure {
+                val msg = ErrorText.of(context, it)
+                error = msg
+                if (p > 1) snackbar(scope, snackbarHostState, msg)
+            }
             loading = false
         }
     }
@@ -148,7 +154,7 @@ fun SearchScreen(nav: NavController, vm: AppViewModel) {
                         modifier = Modifier.weight(1f),
                         placeholder = { Text(stringResource(R.string.search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         singleLine = true,
-                        leadingIcon = { Icon(Icons.Outlined.History, null) },
+                        leadingIcon = { IconButton(onClick = { showHistory = true }) { Icon(Icons.Outlined.History, contentDescription = stringResource(R.string.search_saved)) } },
                         trailingIcon = {
                             Row {
                                 if (query.isNotEmpty()) {
@@ -273,13 +279,15 @@ fun SearchScreen(nav: NavController, vm: AppViewModel) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(alertHours, { alertHours = it.filter(Char::isDigit) }, label = { Text(stringResource(R.string.search_alert_hours)) }, modifier = Modifier.weight(1f), singleLine = true)
                     Button(onClick = {
+                        val q = query.trim().ifBlank { submitted }
+                        if (q.isBlank()) return@Button
                         scope.launch {
-                            val q = query.trim().ifBlank { submitted }
                             Repository.saveSearch(saveName.ifBlank { q.take(40) }, q).onSuccess { id ->
                                 Repository.setTopicAlert(id, true, alertHours.toLongOrNull() ?: 12)
                                 Repository.savedSearches().onSuccess { saved = it }
                                 saveName = ""
-                            }
+                                snackbar(scope, snackbarHostState, context.getString(R.string.common_done))
+                            }.onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) }
                         }
                     }) { Text(stringResource(R.string.common_save)) }
                 }

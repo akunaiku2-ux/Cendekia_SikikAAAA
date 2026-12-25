@@ -486,6 +486,7 @@ private fun IndexTab(nav: NavController, snackbarHostState: SnackbarHostState) {
     var info by remember { mutableStateOf<JSONObject?>(null) }
     var query by remember { mutableStateOf("") }
     var hits by remember { mutableStateOf<List<app.cendekia.data.ThesisHit>>(emptyList()) }
+    var gap by remember { mutableStateOf<JSONObject?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     androidx.compose.runtime.LaunchedEffect(Unit) { Repository.indexInfo().onSuccess { info = it } }
 
@@ -531,6 +532,30 @@ private fun IndexTab(nav: NavController, snackbarHostState: SnackbarHostState) {
                     Repository.indexSearch(query).onSuccess { hits = it }.onFailure { error = ErrorText.of(context, it) }
                 }
             }) { Text(stringResource(R.string.common_search)) }
+        }
+        OutlinedButton(onClick = {
+            scope.launch {
+                error = null
+                Repository.gapPreview(query).onSuccess { gap = it }.onFailure { error = ErrorText.of(context, it) }
+            }
+        }) { Text(stringResource(R.string.index_gap_preview)) }
+        gap?.let { g ->
+            if (!g.optBoolean("available", false)) {
+                EmptyState(stringResource(R.string.index_missing))
+            } else {
+                val provs = g.optJSONArray("provinces")
+                val yrs = g.optJSONArray("years")
+                SectionTitle(stringResource(R.string.index_gap_provinces))
+                (0 until minOf(provs?.length() ?: 0, 8)).forEach { idx ->
+                    val o = provs?.optJSONObject(idx)
+                    Text("• ${o?.optString("key")}: ${o?.optInt("count")}", style = MaterialTheme.typography.bodySmall)
+                }
+                SectionTitle(stringResource(R.string.index_gap_years))
+                (0 until minOf(yrs?.length() ?: 0, 8)).forEach { idx ->
+                    val o = yrs?.optJSONObject(idx)
+                    Text("• ${o?.optString("key")}: ${o?.optInt("count")}", style = MaterialTheme.typography.bodySmall)
+                }
+            }
         }
         error?.let { ErrorText(it) }
         hits.forEach { hit ->
