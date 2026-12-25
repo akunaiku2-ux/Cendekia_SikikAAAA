@@ -104,6 +104,7 @@ jobs:
             // touching only ci.yml reported android=false, so Android was skipped and the
             // workflow change was never exercised.
             hits.android = hits.android || hits.buildscripts;
+            hits.pdfium = hits.pdfium || hits.android;
             for (const key of ["rust", "android", "pdfium"]) {
               core.setOutput(key, hits[key] ? "true" : "false");
             }

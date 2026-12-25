@@ -420,9 +420,7 @@ fn ai_openai_target(
         // SettingsScreen offers `ollama` as a first-class chip; route it to its
         // OpenAI-compatible endpoint without demanding a cloud API key.
         "ollama" | "local" => {
-            let base = clean_base
-                .unwrap_or("http://127.0.0.1:11434/v1")
-                .trim_end_matches('/');
+            let base = clean_base.unwrap_or("http://127.0.0.1:11434/v1").trim_end_matches('/');
             Some((
                 format!("{base}/chat/completions"),
                 clean_model.unwrap_or("llama3.2").to_string(),
@@ -430,9 +428,7 @@ fn ai_openai_target(
             ))
         }
         "openai" | "compatible" | "openrouter" | "groq" | "deepseek" | "custom" => {
-            let base = clean_base
-                .unwrap_or("https://api.openai.com/v1")
-                .trim_end_matches('/');
+            let base = clean_base.unwrap_or("https://api.openai.com/v1").trim_end_matches('/');
             Some((
                 format!("{base}/chat/completions"),
                 clean_model.unwrap_or("gpt-4o-mini").to_string(),
@@ -456,11 +452,7 @@ pub async fn ai_complete(
 ) -> Result<String> {
     if let Some((url, model_name, needs_key)) = ai_openai_target(provider, model, base_url) {
         let key = if needs_key {
-            Some(
-                ctx.keys
-                    .get("ai")
-                    .ok_or(Error::KeyMissing { service: "ai" })?,
-            )
+            Some(ctx.keys.get("ai").ok_or(Error::KeyMissing { service: "ai" })?)
         } else {
             ctx.keys.get("ai")
         };
@@ -570,8 +562,8 @@ mod tests {
 
     #[test]
     fn ollama_uses_local_openai_endpoint_without_requiring_key() {
-        let (url, model, needs_key) =
-            ai_openai_target("ollama", None, None).expect("ollama supported");
+        let target = ai_openai_target("ollama", None, None);
+        let (url, model, needs_key) = target.expect("ollama supported");
         assert_eq!(url, "http://127.0.0.1:11434/v1/chat/completions");
         assert_eq!(model, "llama3.2");
         assert!(!needs_key);

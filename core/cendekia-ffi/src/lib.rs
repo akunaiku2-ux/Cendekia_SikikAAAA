@@ -2239,11 +2239,12 @@ fn op_thesis_create(args: &Value) -> Res<Value> {
 }
 
 fn read_thesis_projects(conn: &Connection) -> Res<Vec<Value>> {
-    let mut stmt = conn
-        .prepare(
-            "SELECT tp.id, tp.title, tp.deadline, tp.created_at, (SELECT COUNT(*) FROM thesis_chapters tc WHERE tc.project_id = tp.id) FROM thesis_projects tp ORDER BY tp.id DESC",
-        )
-        .map_err(AppError::db)?;
+    let sql = concat!(
+        "SELECT tp.id, tp.title, tp.deadline, tp.created_at, ",
+        "(SELECT COUNT(*) FROM thesis_chapters tc WHERE tc.project_id = tp.id) ",
+        "FROM thesis_projects tp ORDER BY tp.id DESC",
+    );
+    let mut stmt = conn.prepare(sql).map_err(AppError::db)?;
     let rows = stmt
         .query_map([], |r| {
             Ok(json!({
@@ -2974,10 +2975,7 @@ fn op_slovin(args: &Value) -> Res<Value> {
 fn op_cochran(args: &Value) -> Res<Value> {
     let p = arg_f64(args, "p");
     let margin = arg_f64(args, "margin");
-    let population = args
-        .get("population")
-        .and_then(|v| v.as_f64())
-        .filter(|&n| n > 0.0);
+    let population = args.get("population").and_then(|v| v.as_f64()).filter(|&n| n > 0.0);
     let r = cendekia_data::samplesize::cochran_proportion(p, margin, population)
         .ok_or_else(|| AppError::new("config", "masukkan 0<p<1 dan 0<m<1"))?;
     Ok(serde_json::to_value(r).unwrap_or_default())
@@ -4719,20 +4717,16 @@ mod contract_tests {
     #[test]
     fn sample_cochran_treats_zero_population_as_infinite() {
         // Repository.sampleCochran passes `population: 0` when the user clears N.
-        let reply = answer(
-            "sample_cochran",
-            &json!({"p": 0.5, "margin": 0.05, "population": 0}),
-        );
+        let args_inf = json!({"p": 0.5, "margin": 0.05, "population": 0});
+        let reply = answer("sample_cochran", &args_inf);
         assert_eq!(reply["ok"], json!(true));
         let data = &reply["data"];
         assert_eq!(data["n"], json!(385.0));
         let formula = data["formula"].as_str().unwrap_or("");
         assert!(!formula.contains("/N"), "unexpected finite formula: {formula}");
 
-        let finite = answer(
-            "sample_cochran",
-            &json!({"p": 0.5, "margin": 0.05, "population": 500}),
-        );
+        let args_fin = json!({"p": 0.5, "margin": 0.05, "population": 500});
+        let finite = answer("sample_cochran", &args_fin);
         assert_eq!(finite["ok"], json!(true));
         let f = finite["data"]["formula"].as_str().unwrap_or("");
         assert!(f.contains("/N"), "expected finite-population formula: {f}");
