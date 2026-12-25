@@ -689,7 +689,9 @@ mod tests {
         </ListRecords></OAI-PMH>"#;
         let p = parse_records(xml);
         assert_eq!(p.records.len(), 2);
-        assert_eq!(p.records[0].date.as_deref(), Some("2020-01-01"));
-        assert_eq!(p.records[1].date.as_deref(), Some("2024-05-05"));
+        assert_eq!(p.records[0].year, Some(2020));
+        assert_eq!(p.records[1].year, Some(2024));
+        assert_eq!(p.records[0].venue.as_deref(), Some("s1"));
+        assert_eq!(p.records[1].venue, None);
     }
 }
