@@ -140,44 +140,40 @@ pub fn format_entry(r: &Record, style: &str, index: usize) -> String {
         format!(" {url}")
     };
     match style {
-        "apa" => format!(
+        "apa" | "sinta" => format!(
             "{authors} ({year}). {title}. {venue}.{doi}{url_suffix}",
             authors = authors_apa(r),
         ),
         "harvard" => format!(
-            "{authors} ({year}) '{title}', {venue}.{doi}",
+            "{authors} ({year}) '{title}', {venue}.{doi}{url_suffix}",
             authors = authors_apa(r),
         ),
         "ieee" => format!(
-            "[{index}] {authors}, \"{title},\" {venue}, {year}.{doi}",
+            "[{index}] {authors}, \"{title},\" {venue}, {year}.{doi}{url_suffix}",
             authors = authors_ieee(r),
         ),
         "vancouver" => format!(
-            "{authors}. {title}. {venue}. {year}.{doi}",
+            "{authors}. {title}. {venue}. {year}.{doi}{url_suffix}",
             authors = authors_vancouver(r),
         ),
         "mla" => format!(
-            "{authors}. \"{title}.\" {venue}, {year}.{doi}",
+            "{authors}. \"{title}.\" {venue}, {year}.{doi}{url_suffix}",
             authors = authors_apa(r),
         ),
         "chicago-author-date" => format!(
-            "{authors}. {year}. \"{title}.\" {venue}.{doi}",
+            "{authors}. {year}. \"{title}.\" {venue}.{doi}{url_suffix}",
             authors = authors_apa(r),
         ),
         "chicago-notes" => format!(
-            "[{index}] {authors}, \"{title},\" {venue} ({year}).{doi}",
+            "[{index}] {authors}, \"{title},\" {venue} ({year}).{doi}{url_suffix}",
             authors = authors_apa(r),
         ),
         "acs" => format!(
-            "({index}) {authors}. {title}. {venue} {year}.{doi}",
+            "({index}) {authors}. {title}. {venue} {year}.{doi}{url_suffix}",
             authors = authors_ieee(r),
         ),
-        "sinta" => format!(
-            "{authors} ({year}). {title}. {venue}.{doi}",
-            authors = authors_apa(r),
-        ),
         _ => format!(
-            "{authors} ({year}). {title}. {venue}.{doi}",
+            "{authors} ({year}). {title}. {venue}.{doi}{url_suffix}",
             authors = authors_apa(r)
         ),
     }

@@ -594,12 +594,12 @@ object Repository {
         val one = JSONObject()
             .put("id", series.id)
             .put("name", series.name)
-            .put("source", "worldbank")
+            .put("source", series.source.ifBlank { "worldbank" })
             .put("unit", series.unit ?: JSONObject.NULL)
             .put("region", series.region)
-            .put("region_name", series.region)
+            .put("region_name", series.regionName.ifBlank { series.region })
             .put("points", points)
-            .put("attribution", "World Bank / BPS")
+            .put("attribution", series.attribution.ifBlank { "World Bank / BPS" })
             .put("fetched_at", System.currentTimeMillis() / 1000)
         return call("data_export_csv", JSONObject().put("series", JSONArray().put(one)).put("path", target.absolutePath)) { }
     }

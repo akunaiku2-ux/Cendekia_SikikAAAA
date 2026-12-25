@@ -119,10 +119,18 @@ fun LibraryScreen(nav: NavController, vm: AppViewModel) {
             if (collections.isNotEmpty()) {
                 LazyRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     item {
-                        AssistChip(onClick = { selectedCollection = null }, label = { Text(stringResource(R.string.library_all)) })
+                        FilterChip(
+                            selected = selectedCollection == null,
+                            onClick = { selectedCollection = null },
+                            label = { Text(stringResource(R.string.library_all)) },
+                        )
                     }
                     items(collections) { (_, name) ->
-                        AssistChip(onClick = { selectedCollection = name }, label = { Text(name) })
+                        FilterChip(
+                            selected = selectedCollection == name,
+                            onClick = { selectedCollection = name },
+                            label = { Text(name) },
+                        )
                     }
                 }
             }
@@ -266,9 +274,9 @@ private fun LibraryRow(
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                AssistChip(onClick = { onStatus("unread") }, label = { Text(stringResource(R.string.library_unread), style = MaterialTheme.typography.labelSmall) })
-                AssistChip(onClick = { onStatus("reading") }, label = { Text(stringResource(R.string.library_reading), style = MaterialTheme.typography.labelSmall) })
-                AssistChip(onClick = { onStatus("done") }, label = { Text(stringResource(R.string.library_done), style = MaterialTheme.typography.labelSmall) })
+                FilterChip(selected = item.status == "unread", onClick = { onStatus("unread") }, label = { Text(stringResource(R.string.library_unread), style = MaterialTheme.typography.labelSmall) })
+                FilterChip(selected = item.status == "reading", onClick = { onStatus("reading") }, label = { Text(stringResource(R.string.library_reading), style = MaterialTheme.typography.labelSmall) })
+                FilterChip(selected = item.status == "done", onClick = { onStatus("done") }, label = { Text(stringResource(R.string.library_done), style = MaterialTheme.typography.labelSmall) })
                 Spacer(Modifier.weight(1f))
                 IconButton(onClick = onCheck) { Icon(Icons.Outlined.Link, null) }
                 IconButton(onClick = onShare) { Icon(Icons.Outlined.Share, null) }

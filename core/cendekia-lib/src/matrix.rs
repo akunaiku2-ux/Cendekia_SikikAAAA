@@ -158,7 +158,9 @@ pub fn export_docx(conn: &Connection, project_id: i64) -> Vec<u8> {
         body.push_str(&crate::export::xml_escape(&row.title));
         for (i, c) in row.cells.iter().enumerate() {
             if i < t.columns.len() {
-                body.push_str(&format!(" | {}: {}", t.columns[i].1, c));
+                let col = crate::export::xml_escape(&t.columns[i].1);
+                let val = crate::export::xml_escape(c);
+                body.push_str(&format!(" | {col}: {val}"));
             }
         }
         body.push_str("</w:t></w:r></w:p>");
@@ -199,7 +201,16 @@ mod tests {
         let csv = export_csv(&c, pid);
         assert!(csv.contains("Kebaruan"));
         assert!(csv.contains("baru"));
+        let custom2 = add_column(&c, pid, "R&D <Note>").unwrap();
+        set_cell(&c, pid, item, custom2, "p < 0.05 & valid", false).unwrap();
         let docx = export_docx(&c, pid);
         assert_eq!(&docx[..2], b"PK");
+        let cur = std::io::Cursor::new(&docx);
+        let mut zip = zip::ZipArchive::new(cur).unwrap();
+        let mut doc = String::new();
+        let mut entry = zip.by_name("word/document.xml").unwrap();
+        std::io::Read::read_to_string(&mut entry, &mut doc).unwrap();
+        assert!(doc.contains("R&amp;D &lt;Note&gt;"));
+        assert!(doc.contains("p &lt; 0.05 &amp; valid"));
     }
 }

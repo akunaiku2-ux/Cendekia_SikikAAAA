@@ -204,13 +204,15 @@ fun NotesScreen(nav: NavController) {
                     if (g == null || g.nodes.isEmpty()) {
                         EmptyState(stringResource(R.string.notes_graph_empty))
                     } else {
-                        val idToTitle = g.nodes.toMap()
+                        val nodeIds = g.nodes.map { it.first }.toHashSet()
                         GraphCanvas(
                             nodes = g.nodes.map { it.first.toString() to it.second },
                             edges = g.edges.mapNotNull { (from, to) ->
-                                val a = idToTitle[from]?.let { it } ?: return@mapNotNull null
-                                val b = idToTitle[to] ?: return@mapNotNull null
-                                a to b
+                                if (from in nodeIds && to in nodeIds) {
+                                    from.toString() to to.toString()
+                                } else {
+                                    null
+                                }
                             },
                             modifier = Modifier.fillMaxWidth().height(300.dp),
                         )

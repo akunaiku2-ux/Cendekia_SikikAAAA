@@ -216,12 +216,8 @@ pub async fn search_works(
             format!("{existing}{}", filters.join(",")),
         ));
     }
-    let m = mailto(ctx);
-    if !m.is_empty() {
-        pairs.push((
-            "mailto".to_string(),
-            m.trim_start_matches("mailto=").to_string(),
-        ));
+    if let Some(email) = ctx.keys.get("email") {
+        pairs.push(("mailto".to_string(), email.to_string()));
     }
     let url = format!(
         "{BASE}/works?{}",

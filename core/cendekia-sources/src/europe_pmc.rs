@@ -115,15 +115,15 @@ pub async fn search(
     } else {
         format!("({q})")
     };
+    let page_param = if page <= 1 {
+        "cursorMark=*".to_string()
+    } else {
+        format!("page={page}")
+    };
     let url = format!(
-        "{BASE}/search?query={}&format=json&pageSize={}&resultType=core&cursorMark={}",
+        "{BASE}/search?query={}&format=json&pageSize={}&resultType=core&{page_param}",
         percent_encoding::utf8_percent_encode(&query, percent_encoding::NON_ALPHANUMERIC),
         page_size.clamp(1, 50),
-        if page <= 1 {
-            "*".to_string()
-        } else {
-            format!("page{page}")
-        }
     );
     let v = fetch_json(ctx, &url, crate::cache::TTL_METADATA).await?;
     let mut out = Vec::new();

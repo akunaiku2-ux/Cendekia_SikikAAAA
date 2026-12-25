@@ -115,7 +115,8 @@ fun MatrixScreen(nav: NavController, projectId: Long) {
                     }
                 }) { Text("DOCX") }
             }
-            Row(Modifier.horizontalScroll(rememberScrollState()).background(MaterialTheme.colorScheme.surfaceVariant).padding(vertical = 6.dp)) {
+            val horizScroll = rememberScrollState()
+            Row(Modifier.horizontalScroll(horizScroll).background(MaterialTheme.colorScheme.surfaceVariant).padding(vertical = 6.dp)) {
                 Box(Modifier.width(150.dp).padding(horizontal = 6.dp)) {
                     Text(stringResource(R.string.matrix_study), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                 }
@@ -128,7 +129,7 @@ fun MatrixScreen(nav: NavController, projectId: Long) {
             Column(Modifier.verticalScroll(rememberScrollState()).weight(1f)) {
                 (0 until rows.length()).forEach { r ->
                     val row = rows.optJSONObject(r) ?: return@forEach
-                    Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 2.dp)) {
+                    Row(Modifier.horizontalScroll(horizScroll).padding(vertical = 2.dp)) {
                         Box(Modifier.width(150.dp).padding(horizontal = 6.dp)) {
                             Text(row.optString("title"), style = MaterialTheme.typography.bodySmall, maxLines = 3)
                         }

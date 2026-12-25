@@ -25,7 +25,9 @@ fn map_item(it: &Value) -> Record {
     if !id.is_empty() {
         r.doi = crate::normalize::norm_doi(&id);
         r.source_ids.push(("dataverse".into(), id.clone()));
-        r.urls.push(format!("https://doi.org/{id}"));
+        if let Some(d) = &r.doi {
+            r.urls.push(format!("https://doi.org/{d}"));
+        }
     }
     r.abstract_ = it
         .get("description")
