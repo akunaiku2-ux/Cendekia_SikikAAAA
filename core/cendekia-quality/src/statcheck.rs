@@ -222,6 +222,10 @@ fn number(s: &str) -> Option<f64> {
 }
 
 /// Extract and check every recognizable APA statistic in `text`.
+fn is_z_start(chars: &[char], i: usize) -> bool {
+    !is_word_prefix(chars, i) && matches!(chars.get(i + 1), Some('(' | '=' | ' '))
+}
+
 pub fn check(text: &str) -> StatcheckReport {
     let mut report = StatcheckReport::default();
     let chars: Vec<char> = text.chars().collect();
@@ -239,7 +243,7 @@ pub fn check(text: &str) -> StatcheckReport {
                 Some("r")
             }
             'χ' | 'x' | 'X' => Some("chi2"),
-            'z' => Some("z"),
+            'z' if is_z_start(&chars, i) => Some("z"),
             _ => None,
         };
         let Some(kind) = kind_opt else {
@@ -290,13 +294,17 @@ fn parse_one(kind: &str, raw: &str) -> Option<Finding> {
     if !raw.contains('p') {
         return None;
     }
-    // df/args inside the first parenthesis group
-    let open = raw.find('(')?;
-    let close_rel = raw[open..].find(')')?;
-    let args_str = &raw[open + 1..open + close_rel];
-    let args: Vec<f64> = args_str.split(',').filter_map(number).collect();
-    // statistic value after "= "
-    let after = &raw[open + close_rel + 1..];
+    // df/args inside the first parenthesis group (optional for z-tests)
+    let (args, after) = if let Some(open) = raw.find('(') {
+        let close_rel = raw[open..].find(')')?;
+        let args_str = &raw[open + 1..open + close_rel];
+        let args: Vec<f64> = args_str.split(',').filter_map(number).collect();
+        (args, &raw[open + close_rel + 1..])
+    } else if kind == "z" {
+        (Vec::new(), raw.get(1..)?)
+    } else {
+        return None;
+    };
     let eq = after.find('=')?;
     // Keep a sign, drop trailing punctuation, and stop before any following "p".
     let stat_part = after[eq + 1..]
@@ -366,6 +374,14 @@ fn parse_one(kind: &str, raw: &str) -> Option<Finding> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn detects_parentheseless_z_test() {
+        let r = check("The difference was significant, z = 2.18, p = .029.");
+        assert_eq!(r.checked, 1);
+        assert_eq!(r.findings[0].kind, "z");
+        assert!(r.findings[0].consistent);
+    }
 
     #[test]
     fn detects_consistent_t_test() {

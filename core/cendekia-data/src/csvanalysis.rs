@@ -586,7 +586,10 @@ pub struct ChiSquareResult {
 pub fn chi_square(counts: &[Vec<f64>]) -> Option<ChiSquareResult> {
     let rows = counts.len();
     let cols = counts.first()?.len();
-    if rows < 2 || cols < 2 {
+    if rows < 2
+        || cols < 2
+        || counts.iter().any(|r| r.len() != cols || r.iter().any(|v| *v < 0.0))
+    {
         return None;
     }
     let row_totals: Vec<f64> = counts.iter().map(|r| r.iter().sum()).collect();
@@ -668,6 +671,7 @@ mod tests {
         assert!(a.p < 0.01);
         let ch = chi_square(&[vec![10.0, 20.0], vec![20.0, 5.0]]).unwrap();
         assert!(ch.chi2 > 0.0);
+        assert!(chi_square(&[vec![10.0, 20.0], vec![20.0]]).is_none());
     }
 
     #[test]
