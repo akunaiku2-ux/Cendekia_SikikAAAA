@@ -513,7 +513,9 @@ private fun StorageTab(snackbarHostState: SnackbarHostState) {
     var start by remember { mutableStateOf("23:00") }
     var end by remember { mutableStateOf("06:00") }
     var queue by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
+    var queuePaused by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
+        Repository.queueStatus().onSuccess { queuePaused = it }
         Repository.cacheStats().onSuccess { cache = it }
         Repository.nightWindow().onSuccess {
             night = it
@@ -555,20 +557,41 @@ private fun StorageTab(snackbarHostState: SnackbarHostState) {
         }) { Text(stringResource(R.string.common_save)) }
 
         SectionTitle(stringResource(R.string.tool_queue))
+        if (queuePaused) {
+            Text(stringResource(R.string.tool_queue_paused), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
+        }
         queue.take(20).forEach { item ->
             Text("${item.optString("status")} · ${item.optString("url").take(60)}", style = MaterialTheme.typography.bodySmall)
         }
         if (queue.isEmpty()) EmptyState(stringResource(R.string.tool_queue_empty))
-        Button(onClick = {
-            scope.launch {
-                Repository.runQueue()
-                    .onSuccess {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = {
+                scope.launch {
+                    Repository.runQueue()
+                        .onSuccess { res ->
+                            val msg = if (res.optBoolean("paused", false)) {
+                                context.getString(R.string.tool_queue_paused)
+                            } else {
+                                context.getString(R.string.common_done)
+                            }
+                            snackbar(scope, snackbarHostState, msg)
+                            Repository.queueItems().onSuccess { queue = it }
+                        }
+                        .onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) }
+                }
+            }) { Text(stringResource(R.string.tool_queue_run)) }
+            OutlinedButton(onClick = {
+                scope.launch {
+                    val call = if (queuePaused) Repository.queueResume() else Repository.queuePause()
+                    call.onSuccess {
+                        queuePaused = !queuePaused
                         snackbar(scope, snackbarHostState, context.getString(R.string.common_done))
-                        Repository.queueItems().onSuccess { queue = it }
-                    }
-                    .onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) }
+                    }.onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) }
+                }
+            }) {
+                Text(stringResource(if (queuePaused) R.string.tool_queue_resume else R.string.tool_queue_pause))
             }
-        }) { Text(stringResource(R.string.tool_queue_run)) }
+        }
         Spacer(Modifier.height(24.dp))
     }
 }

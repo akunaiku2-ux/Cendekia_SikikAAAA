@@ -592,6 +592,7 @@ fn dispatch(method: &str, args: &Value) -> Res<Value> {
         "queue_items" => op_queue_items(),
         "queue_pause" => with_inner(|i| { *i.queue_paused.lock().map_err(|_| AppError::other("lock"))? = true; Ok(json!(true)) }),
         "queue_resume" => with_inner(|i| { *i.queue_paused.lock().map_err(|_| AppError::other("lock"))? = false; Ok(json!(true)) }),
+        "queue_status" => op_queue_status(),
         "night_window" => with_inner(|i| Ok(serde_json::to_value(i.night.lock().map(|n| n.clone()).unwrap_or_default()).unwrap_or_default())),
         "set_night_window" => op_set_night(args),
         "run_queue" => op_run_queue(),
@@ -870,7 +871,26 @@ fn op_test_key(args: &Value) -> Res<Value> {
                 "https://api.unpaywall.org/v2/10.1038/nature12373?email=test@example.com"
             }
             "wayback" => "https://archive.org/wayback/available?url=example.com",
-            "zotero" => "https://api.zotero.org/users/0/items?limit=1",
+            "zotero" => {
+                let uid = ctx.keys.get("zotero_user").unwrap_or("0");
+                let zurl = format!("https://api.zotero.org/users/{uid}/items?limit=1");
+                if let Some(zkey) = ctx.keys.get("zotero") {
+                    let started = std::time::Instant::now();
+                    let req = ctx
+                        .client
+                        .get(&zurl)
+                        .header("Zotero-API-Version", "3")
+                        .header("Authorization", format!("Bearer {zkey}"));
+                    return match block_on(req.send()) {
+                        Ok(resp) => Ok(json!({
+                            "ok": resp.status().is_success(),
+                            "ms": started.elapsed().as_millis() as i64,
+                        })),
+                        Err(_) => Ok(json!({"ok": false, "code": "network", "ms": -1})),
+                    };
+                }
+                "https://api.zotero.org/"
+            }
             _ => return Ok(json!({"ok": false, "ms": -1})),
         };
         match block_on(ctx.ping(url)) {
@@ -3632,6 +3652,13 @@ fn op_queue_download(args: &Value) -> Res<Value> {
     })
 }
 
+fn op_queue_status() -> Res<Value> {
+    with_inner(|i| {
+        let paused = *i.queue_paused.lock().map_err(|_| AppError::other("lock"))?;
+        Ok(json!({"paused": paused}))
+    })
+}
+
 fn op_queue_items() -> Res<Value> {
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
@@ -4091,17 +4118,21 @@ fn op_zotero(args: &Value) -> Res<Value> {
         let items = {
             let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
             let recs = load_records(&conn, &ids);
-            cendekia_cite::formats::to_csl_json(&recs)
-                .as_array()
-                .cloned()
-                .unwrap_or_default()
+            cendekia_cite::formats::to_zotero_items(&recs)
         };
-        let payload = json!({"items": items});
+        if items.is_empty() {
+            return Ok(json!({"sent": 0, "response_bytes": 0}));
+        }
         let url = format!("https://api.zotero.org/users/{user_id}/items");
         let ctx = i.ctx.lock().map_err(|_| AppError::other("lock"))?.clone();
-        let body =
-            block_on(ctx.post_json(&url, &payload, Some(&key))).map_err(AppError::from_src)?;
-        Ok(json!({"sent": items.len(), "response_bytes": body.len()}))
+        let mut response_bytes = 0usize;
+        for chunk in items.chunks(50) {
+            let payload = serde_json::Value::Array(chunk.to_vec());
+            let resp = block_on(ctx.post_json(&url, &payload, Some(&key)));
+            let body = resp.map_err(AppError::from_src)?;
+            response_bytes += body.len();
+        }
+        Ok(json!({"sent": items.len(), "response_bytes": response_bytes}))
     })
 }
 
@@ -4772,6 +4803,18 @@ mod contract_tests {
         assert_eq!(obj["title"], json!("Judul"));
         assert_eq!(obj["body"], json!("Isi catatan"));
         assert!(obj.get("data").is_none());
+    }
+
+    #[test]
+    fn zotero_items_batch_format_is_array_of_valid_objects() {
+        use cendekia_sources::model::Kind;
+        let mut r = Record::new("r1", Kind::Thesis, "Judul Skripsi");
+        r.year = Some(2025);
+        let items = cendekia_cite::formats::to_zotero_items(&[r]);
+        let payload = serde_json::Value::Array(items);
+        let arr = payload.as_array().expect("top-level array");
+        assert_eq!(arr[0]["itemType"], json!("thesis"));
+        assert_eq!(arr[0]["date"], json!("2025"));
     }
 
     #[test]

@@ -19,6 +19,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -246,12 +247,14 @@ fun ChecklistScreen(nav: NavController, checklistId: Long) {
     val context = androidx.compose.ui.platform.LocalContext.current
     var items by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var name by remember { mutableStateOf("") }
+    var progress by remember { mutableStateOf(0.0) }
     fun report(err: Throwable) {
         scope.launch { snackbarHostState.showSnackbar(ErrorText.of(context, err)) }
     }
     fun refresh() {
         scope.launch {
             Repository.checklistItems(checklistId).onSuccess { items = it }.onFailure { report(it) }
+            Repository.checklistProgress(checklistId).onSuccess { progress = it }
         }
     }
     LaunchedEffect(checklistId) {
@@ -265,6 +268,16 @@ fun ChecklistScreen(nav: NavController, checklistId: Long) {
         topBar = { CendekiaTopBar(name.ifBlank { stringResource(R.string.checklist_title) }, null, onBack = { nav.popBackStack() }) },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+            LinearProgressIndicator(
+                progress = { progress.toFloat().coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
+            )
+            Text(
+                "${(progress * 100).toInt()}%",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.outline,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
             items.forEach { item ->
                 val done = item.optBoolean("done", false) || item.optInt("done") == 1
                 Surface(tonalElevation = 1.dp, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp), onClick = {

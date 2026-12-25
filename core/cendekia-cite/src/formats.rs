@@ -98,6 +98,102 @@ pub fn to_ris(records: &[Record]) -> String {
     out
 }
 
+/// Format records as Zotero Web API v3 item objects (`POST /users/<id>/items`).
+pub fn to_zotero_items(records: &[Record]) -> Vec<serde_json::Value> {
+    records
+        .iter()
+        .map(|r| {
+            let item_type = match r.kind {
+                Kind::Article | Kind::Journal => "journalArticle",
+                Kind::Book => "book",
+                Kind::Thesis => "thesis",
+                Kind::Dataset => "dataset",
+                Kind::Software => "computerProgram",
+                Kind::ConferencePaper => "conferencePaper",
+                Kind::Preprint | Kind::PreprintServer => "preprint",
+                Kind::Gov => "statute",
+                Kind::Other => "document",
+            };
+            let creators: Vec<serde_json::Value> = r
+                .authors
+                .iter()
+                .filter_map(|a| {
+                    let trimmed = a.name.trim();
+                    if trimmed.is_empty() {
+                        return None;
+                    }
+                    let parts: Vec<&str> = trimmed.split_whitespace().collect();
+                    if parts.len() > 1 {
+                        let last = parts[parts.len() - 1];
+                        let first = parts[..parts.len() - 1].join(" ");
+                        Some(serde_json::json!({
+                            "creatorType": "author",
+                            "firstName": first,
+                            "lastName": last,
+                        }))
+                    } else {
+                        Some(serde_json::json!({
+                            "creatorType": "author",
+                            "name": trimmed,
+                        }))
+                    }
+                })
+                .collect();
+            let mut m = serde_json::Map::new();
+            m.insert("itemType".into(), serde_json::json!(item_type));
+            m.insert("title".into(), serde_json::json!(r.title));
+            m.insert("creators".into(), serde_json::Value::Array(creators));
+            if let Some(date) = r.date.as_deref().filter(|d| !d.trim().is_empty()) {
+                m.insert("date".into(), serde_json::json!(date));
+            } else if let Some(y) = r.year {
+                m.insert("date".into(), serde_json::json!(y.to_string()));
+            }
+            if let Some(venue) = r.venue.as_deref().filter(|v| !v.trim().is_empty()) {
+                let field = match r.kind {
+                    Kind::Book | Kind::Gov => "publisher",
+                    Kind::Thesis => "university",
+                    Kind::ConferencePaper => "proceedingsTitle",
+                    _ => "publicationTitle",
+                };
+                m.insert(field.into(), serde_json::json!(venue));
+            }
+            if let Some(doi) = r.doi.as_deref().filter(|d| !d.trim().is_empty()) {
+                if matches!(
+                    r.kind,
+                    Kind::Article
+                        | Kind::Journal
+                        | Kind::ConferencePaper
+                        | Kind::Preprint
+                        | Kind::PreprintServer
+                ) {
+                    m.insert("DOI".into(), serde_json::json!(doi));
+                } else {
+                    m.insert("extra".into(), serde_json::json!(format!("DOI: {doi}")));
+                }
+            }
+            if r.kind == Kind::Book {
+                if let Some(isbn) = r.isbn.first().filter(|s| !s.trim().is_empty()) {
+                    m.insert("ISBN".into(), serde_json::json!(isbn));
+                }
+            } else if matches!(r.kind, Kind::Article | Kind::Journal) {
+                if let Some(issn) = r.issn.first().filter(|s| !s.trim().is_empty()) {
+                    m.insert("ISSN".into(), serde_json::json!(issn));
+                }
+            }
+            if let Some(url) = r.urls.first().filter(|u| !u.trim().is_empty()) {
+                m.insert("url".into(), serde_json::json!(url));
+            }
+            if let Some(abs) = r.abstract_.as_deref().filter(|a| !a.trim().is_empty()) {
+                m.insert("abstractNote".into(), serde_json::json!(abs));
+            }
+            if let Some(lang) = r.lang.as_deref().filter(|l| !l.trim().is_empty()) {
+                m.insert("language".into(), serde_json::json!(lang));
+            }
+            serde_json::Value::Object(m)
+        })
+        .collect()
+}
+
 pub fn to_csl_json(records: &[Record]) -> serde_json::Value {
     let items: Vec<serde_json::Value> = records
         .iter()
@@ -468,5 +564,22 @@ mod tests {
     fn docx_is_a_zip() {
         let bytes = bibliography_docx(&[sample()], "apa");
         assert_eq!(&bytes[..2], b"PK");
+    }
+
+    #[test]
+    fn zotero_items_use_valid_item_types_and_creators() {
+        let mut r = sample();
+        r.urls = vec!["https://example.org/paper".into()];
+        let items = to_zotero_items(&[r]);
+        assert_eq!(items.len(), 1);
+        let obj = &items[0];
+        assert_eq!(obj["itemType"], "journalArticle");
+        assert_eq!(obj["title"], "Poverty Study");
+        assert_eq!(obj["date"], "2020");
+        assert_eq!(obj["DOI"], "10.1/abc");
+        assert_eq!(obj["publicationTitle"], "Jurnal");
+        assert_eq!(obj["url"], "https://example.org/paper");
+        assert_eq!(obj["creators"][0]["firstName"], "Budi");
+        assert_eq!(obj["creators"][0]["lastName"], "Santoso");
     }
 }

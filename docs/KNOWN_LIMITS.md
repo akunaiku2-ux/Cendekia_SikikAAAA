@@ -34,8 +34,8 @@
 - **A number of UI strings are unused.** ~190 `strings.xml` entries describe wording the
   screens no longer render (older tab labels, unused badges). They are harmless but they
   inflate the translation surface; treat the string file as partially aspirational.
-- **BYOK AI** calls an OpenAI-compatible endpoint only; providers with other schemas need
-  a custom base URL that speaks the same protocol.
+- **BYOK AI** supports OpenAI-compatible endpoints (including local Ollama), Anthropic
+  Messages, and Google Gemini using the user's own API key (or local base URL for Ollama).
 - **Google Books** works without a key at low rate; set a key for stable throughput.
 - **Android only, arm64-v8a**, minSdk 26. No Play Store listing, no crash reporting.
 - **Scanning** needs camera permission; the library/manual paths work without it.
