@@ -3097,12 +3097,7 @@ fn op_power(args: &Value) -> Res<Value> {
     };
     let r = cendekia_data::samplesize::required_n(kind, effect, alpha, power)
         .ok_or_else(|| AppError::new("config", "efek atau parameter tidak valid"))?;
-    let achieved = cendekia_data::samplesize::achieved_power(
-        kind,
-        effect,
-        r.n_per_group.unwrap_or(r.n_total),
-        alpha,
-    );
+    let achieved = cendekia_data::samplesize::achieved_power(kind, effect, r.n_total, alpha);
     Ok(json!({
         "n_per_group": r.n_per_group,
         "n_total": r.n_total,

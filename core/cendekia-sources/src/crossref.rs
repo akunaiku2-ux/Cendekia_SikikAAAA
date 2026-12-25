@@ -14,18 +14,6 @@ pub const BASE: &str = "https://api.crossref.org";
 
 pub struct Crossref;
 
-fn mailto(ctx: &Ctx) -> String {
-    ctx.keys
-        .get("email")
-        .map(|e| {
-            format!(
-                "mailto={}",
-                percent_encoding::utf8_percent_encode(e, percent_encoding::NON_ALPHANUMERIC)
-            )
-        })
-        .unwrap_or_default()
-}
-
 fn map_item(item: &Value) -> Record {
     let title = string_list(item.get("title").unwrap_or(&Value::Null))
         .into_iter()
@@ -216,12 +204,8 @@ pub async fn search_works(
             format!("{existing}{}", filters.join(",")),
         ));
     }
-    let m = mailto(ctx);
-    if !m.is_empty() {
-        pairs.push((
-            "mailto".to_string(),
-            m.trim_start_matches("mailto=").to_string(),
-        ));
+    if let Some(email) = ctx.keys.get("email") {
+        pairs.push(("mailto".to_string(), email.to_string()));
     }
     let url = format!(
         "{BASE}/works?{}",

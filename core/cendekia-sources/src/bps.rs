@@ -174,11 +174,21 @@ pub struct BpsRow {
 
 /// Publications list (metadata objects for search results F08/F09).
 pub async fn publications(ctx: &Ctx, domain: &str, page: u32) -> Result<Vec<Record>> {
-    let url = with_key(
-        ctx,
-        &format!("domain/{domain}/publication"),
-        &[("page", page.max(1).to_string())],
-    )?;
+    publications_search(ctx, domain, page, "").await
+}
+
+pub async fn publications_search(
+    ctx: &Ctx,
+    domain: &str,
+    page: u32,
+    keyword: &str,
+) -> Result<Vec<Record>> {
+    let mut params = vec![("page", page.max(1).to_string())];
+    let kw = keyword.trim();
+    if !kw.is_empty() {
+        params.push(("keyword", kw.to_string()));
+    }
+    let url = with_key(ctx, &format!("domain/{domain}/publication"), &params)?;
     let v = fetch_json(ctx, &url, crate::cache::TTL_STATS).await?;
     let mut out = Vec::new();
     if let Some(arr) = v
@@ -255,6 +265,27 @@ pub async fn static_tables(ctx: &Ctx, domain: &str) -> Result<Vec<Record>> {
     Ok(out)
 }
 
+fn filter_publications(recs: Vec<Record>, query: &str) -> Vec<Record> {
+    let tokens: Vec<String> = query
+        .split_whitespace()
+        .map(|t| t.to_ascii_lowercase())
+        .filter(|t| t.len() >= 3)
+        .collect();
+    if tokens.is_empty() {
+        return recs;
+    }
+    recs.into_iter()
+        .filter(|r| {
+            let hay = format!(
+                "{} {}",
+                r.title.to_ascii_lowercase(),
+                r.abstract_.as_deref().unwrap_or("").to_ascii_lowercase()
+            );
+            tokens.iter().any(|t| hay.contains(t))
+        })
+        .collect()
+}
+
 #[async_trait]
 impl Provider for Bps {
     fn id(&self) -> &'static str {
@@ -274,7 +305,9 @@ impl Provider for Bps {
     }
     async fn search(&self, q: &Query, ctx: &Ctx) -> Result<Vec<Record>> {
         let domain = q.filter("domain").unwrap_or("0000").to_string();
-        publications(ctx, &domain, q.page).await
+        let text = q.full_text();
+        let recs = publications_search(ctx, &domain, q.page, &text).await?;
+        Ok(filter_publications(recs, &text))
     }
     async fn lookup(&self, id: &Ident, ctx: &Ctx) -> Result<Option<Record>> {
         let _ = (id, ctx);

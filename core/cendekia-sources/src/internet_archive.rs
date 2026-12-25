@@ -81,10 +81,6 @@ pub async fn search(ctx: &Ctx, text: &str, page: u32, limit: u32) -> Result<Vec<
             "identifier,title,creator,year,language,subject,publicdate,access-restricted-item"
                 .to_string(),
         ),
-        (
-            "fl[]",
-            "identifier,title,creator,year,language,subject,publicdate".to_string(),
-        ),
         ("rows", limit.clamp(1, 50).to_string()),
         ("page", page.max(1).to_string()),
         ("output", "json".to_string()),

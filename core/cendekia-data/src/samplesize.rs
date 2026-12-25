@@ -234,14 +234,32 @@ pub fn regression_n(f2: f64, alpha: f64, power: f64) -> Option<PowerResult> {
     anova_n(f2.sqrt(), k, alpha, power)
 }
 
-/// Paired t-test power equals independent t with d·√2 relation; use d directly on differences.
+fn power_t_paired(d_abs: f64, n_pairs: f64, alpha: f64) -> f64 {
+    let df = (n_pairs - 1.0).max(1.0);
+    let tcrit = t_quantile(1.0 - alpha / 2.0, df).unwrap_or(1.96);
+    let lambda = d_abs * n_pairs.sqrt();
+    crate::stats::normal_cdf(lambda - tcrit) + crate::stats::normal_cdf(-lambda - tcrit)
+}
+
+/// Paired t-test power using Cohen's d_z on paired differences (df = n - 1, λ = d·√n).
 pub fn t_test_paired_n(d: f64, alpha: f64, power: f64) -> Option<PowerResult> {
-    let res = t_test_independent_n(d, alpha, power)?;
+    if d.abs() <= 0.0 || !(0.0..1.0).contains(&alpha) || !(0.5..0.999).contains(&power) {
+        return None;
+    }
+    let d = d.abs();
+    let mut n = 2.0;
+    while n < 100_000.0 {
+        if power_t_paired(d, n, alpha) >= power {
+            break;
+        }
+        n += 1.0;
+    }
+    let achieved = power_t_paired(d, n, alpha);
     Some(PowerResult {
-        n_per_group: res.n_per_group,
-        n_total: res.n_per_group.unwrap_or(res.n_total),
-        achieved_power: res.achieved_power,
-        formula: "Daya uji-t berpasangan memakai d pada selisih; n = jumlah pasangan".into(),
+        n_per_group: None,
+        n_total: n,
+        achieved_power: achieved,
+        formula: "power = Φ(d·√n − t_crit) + Φ(−d·√n − t_crit); n = jumlah pasangan".into(),
     })
 }
 
@@ -264,7 +282,7 @@ pub fn achieved_power(kind: TestKind, effect: f64, n_total: f64, alpha: f64) -> 
             (n_total / 2.0).max(2.0),
             alpha,
         )),
-        TestKind::TTestPaired => Some(power_t_two_sided(effect.abs(), n_total.max(2.0), alpha)),
+        TestKind::TTestPaired => Some(power_t_paired(effect.abs(), n_total.max(2.0), alpha)),
         TestKind::Correlation => {
             if effect.abs() >= 1.0 || effect == 0.0 {
                 return None;
@@ -334,6 +352,14 @@ mod tests {
         // w=0.3, alpha=.05, power=.80 -> n ≈ 87
         let r = chi_square_n(0.3, 0.05, 0.80).unwrap();
         assert!((85.0..=90.0).contains(&r.n_total), "n={}", r.n_total);
+    }
+
+    #[test]
+    fn paired_t_test_power_reference() {
+        // d_z=0.5, alpha=.05, power=.80 -> ~34 pairs (roughly half of independent n=64)
+        let r = t_test_paired_n(0.5, 0.05, 0.80).unwrap();
+        assert!((32.0..=36.0).contains(&r.n_total), "n={}", r.n_total);
+        assert!(r.achieved_power >= 0.80);
     }
 
     #[test]

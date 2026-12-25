@@ -15,7 +15,8 @@ pub struct Arxiv;
 fn parse_atom(xml: &str) -> Result<Vec<Record>> {
     let feed = crate::rss::parse_feed(xml.as_bytes())?;
     let mut out = Vec::new();
-    for it in feed.items {
+    let entry_authors = extract_entry_authors(xml);
+    for (idx, it) in feed.items.into_iter().enumerate() {
         let mut r = Record::new("arxiv", Kind::Article, it.title.clone());
         let id_url = if it.guid.is_empty() {
             it.link.clone()
@@ -45,16 +46,17 @@ fn parse_atom(xml: &str) -> Result<Vec<Record>> {
         r.date = it.pub_date.clone();
         r.lang = Some("en".into());
         r.subjects = it.categories.clone();
-        // Authors are embedded in the Atom `<author><name>` nodes; reuse the raw XML pass.
-        r.authors = extract_authors(xml, &it.title);
+        r.authors = entry_authors.get(idx).cloned().unwrap_or_default();
         out.push(r);
     }
     Ok(out)
 }
 
-fn extract_authors(xml: &str, _title: &str) -> Vec<Author> {
-    let mut out = Vec::new();
+fn extract_entry_authors(xml: &str) -> Vec<Vec<Author>> {
+    let mut entries = Vec::new();
+    let mut cur: Option<Vec<Author>> = None;
     let mut depth = 0usize;
+    let mut entry_depth: Option<usize> = None;
     let mut author_depth: Option<usize> = None;
     let mut name_depth: Option<usize> = None;
     let mut buf = String::new();
@@ -66,10 +68,13 @@ fn extract_authors(xml: &str, _title: &str) -> Vec<Author> {
             Ok(quick_xml::events::Event::Start(e)) => {
                 depth += 1;
                 let local = String::from_utf8_lossy(e.name().as_ref()).to_string();
-                if local.ends_with("author") && author_depth.is_none() {
+                let short = local.rsplit(':').next().unwrap_or(&local);
+                if short == "entry" && entry_depth.is_none() {
+                    entry_depth = Some(depth);
+                    cur = Some(Vec::new());
+                } else if entry_depth.is_some() && short == "author" && author_depth.is_none() {
                     author_depth = Some(depth);
-                } else if local.ends_with("name") && author_depth.is_some() && name_depth.is_none()
-                {
+                } else if author_depth.is_some() && short == "name" && name_depth.is_none() {
                     name_depth = Some(depth);
                     buf.clear();
                 }
@@ -81,18 +86,25 @@ fn extract_authors(xml: &str, _title: &str) -> Vec<Author> {
             }
             Ok(quick_xml::events::Event::End(e)) => {
                 let local = String::from_utf8_lossy(e.name().as_ref()).to_string();
-                if Some(depth) == name_depth && local.ends_with("name") {
+                let short = local.rsplit(':').next().unwrap_or(&local);
+                if Some(depth) == name_depth && short == "name" {
                     let name = buf.trim().to_string();
                     if !name.is_empty() {
-                        out.push(Author {
-                            name,
-                            ..Default::default()
-                        });
+                        if let Some(list) = cur.as_mut() {
+                            list.push(Author {
+                                name,
+                                ..Default::default()
+                            });
+                        }
                     }
                     name_depth = None;
                 }
-                if Some(depth) == author_depth && local.ends_with("author") {
+                if Some(depth) == author_depth && short == "author" {
                     author_depth = None;
+                }
+                if Some(depth) == entry_depth && short == "entry" {
+                    entries.push(cur.take().unwrap_or_default());
+                    entry_depth = None;
                 }
                 depth = depth.saturating_sub(1);
             }
@@ -102,7 +114,7 @@ fn extract_authors(xml: &str, _title: &str) -> Vec<Author> {
         }
         buf_ev.clear();
     }
-    out
+    entries
 }
 
 pub async fn search(ctx: &Ctx, q: &str, max: u32) -> Result<Vec<Record>> {
@@ -182,5 +194,31 @@ mod tests {
         assert_eq!(recs[0].title, "Learning Rust for Android");
         assert!(recs[0].oa_locations[0].url.contains("2301.00001v1"));
         assert_eq!(recs[0].year, Some(2023));
+        assert_eq!(recs[0].authors.len(), 2);
+    }
+
+    #[test]
+    fn isolates_authors_per_entry() {
+        let multi = r#"<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <entry>
+    <id>http://arxiv.org/abs/2301.00001</id>
+    <title>First Paper</title>
+    <summary>One.</summary>
+    <author><name>Alice</name></author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2301.00002</id>
+    <title>Second Paper</title>
+    <summary>Two.</summary>
+    <author><name>Bob</name></author>
+  </entry>
+</feed>"#;
+        let recs = parse_atom(multi).unwrap();
+        assert_eq!(recs.len(), 2);
+        assert_eq!(recs[0].authors.len(), 1);
+        assert_eq!(recs[0].authors[0].name, "Alice");
+        assert_eq!(recs[1].authors.len(), 1);
+        assert_eq!(recs[1].authors[0].name, "Bob");
     }
 }

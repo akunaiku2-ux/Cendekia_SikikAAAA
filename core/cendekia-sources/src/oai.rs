@@ -87,6 +87,16 @@ pub fn parse_records(xml: &str) -> OaiPage {
                         cur_record = Some(OaiDc::default());
                         header_deleted = false;
                         cur_ident = None;
+                        cur_datestamp = None;
+                        cur_setspec.clear();
+                    }
+                    "header" => {
+                        if e.attributes().flatten().any(|a| {
+                            a.key.as_ref() == b"status"
+                                && matches!(a.unescape_value().as_deref(), Ok("deleted"))
+                        }) {
+                            header_deleted = true;
+                        }
                     }
                     "metadata" => in_metadata = true,
                     "setSpec" => {}
@@ -162,6 +172,7 @@ pub fn parse_records(xml: &str) -> OaiPage {
                         }
                     }
                 }
+                cur_field.clear();
                 depth = depth.saturating_sub(1);
             }
             Ok(quick_xml::events::Event::Empty(e)) => {
@@ -666,5 +677,21 @@ mod tests {
         let p = parse_records(xml);
         assert_eq!(p.records.len(), 1);
         assert_eq!(p.records[0].title, "Tesis DSpace");
+    }
+
+    #[test]
+    fn isolates_header_metadata_across_records() {
+        let xml = r#"<OAI-PMH><ListRecords>
+        <record><header><identifier>oai:x:1</identifier><datestamp>2020-01-01</datestamp><setSpec>s1</setSpec></header>
+        <metadata><oai_dc:dc><dc:title>First</dc:title></oai_dc:dc></metadata></record>
+        <record><header><identifier>oai:x:2</identifier><datestamp>2024-05-05</datestamp></header>
+        <metadata><oai_dc:dc><dc:title>Second</dc:title></oai_dc:dc></metadata></record>
+        </ListRecords></OAI-PMH>"#;
+        let p = parse_records(xml);
+        assert_eq!(p.records.len(), 2);
+        assert_eq!(p.records[0].year, Some(2020));
+        assert_eq!(p.records[1].year, Some(2024));
+        assert_eq!(p.records[0].venue.as_deref(), Some("s1"));
+        assert_eq!(p.records[1].venue, None);
     }
 }
