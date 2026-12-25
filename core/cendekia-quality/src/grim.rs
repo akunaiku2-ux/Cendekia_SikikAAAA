@@ -62,7 +62,17 @@ pub fn check_text(text: &str) -> GrimReport {
         .or_else(|| rest.find("M="))
         .or_else(|| rest.find("mean = "))
     {
-        let seg = &rest[i..];
+        let raw_seg = &rest[i..];
+        let clause_end = raw_seg
+            .find([';', '\n', ')'])
+            .unwrap_or(raw_seg.len())
+            .min(raw_seg.find(". ").unwrap_or(raw_seg.len()))
+            .min(64);
+        let mut end = clause_end.min(raw_seg.len());
+        while end > 0 && !raw_seg.is_char_boundary(end) {
+            end -= 1;
+        }
+        let seg = &raw_seg[..end];
         let mean: Option<(f64, usize)> = seg.find('=').and_then(|eq| {
             let after = seg[eq + 1..].trim();
             // Stop at the first character that cannot belong to the number: the comma
@@ -99,7 +109,7 @@ pub fn check_text(text: &str) -> GrimReport {
             report.inconsistent += usize::from(!item.possible);
             report.items.push(item);
         }
-        rest = &seg[1..];
+        rest = &raw_seg[1..];
         if rest.is_empty() {
             break;
         }
@@ -133,5 +143,11 @@ mod tests {
     fn scans_text() {
         let r = check_text("Scores were high (M = 3.22, N = 3) in the treatment group.");
         assert_eq!(r.inconsistent, 1);
+    }
+
+    #[test]
+    fn does_not_cross_sentence_boundary() {
+        let r = check_text("Group A had M = 3.22. Later Group B had N = 3.");
+        assert!(r.items.is_empty());
     }
 }

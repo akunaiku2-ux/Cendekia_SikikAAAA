@@ -63,6 +63,9 @@ pub fn decode(bytes: &[u8]) -> Result<Vec<RegionShape>, String> {
         }
         let cl = bytes[pos] as usize;
         pos += 1;
+        if pos + cl > bytes.len() {
+            return Err("peta terpotong".into());
+        }
         let code = String::from_utf8_lossy(&bytes[pos..pos + cl]).to_string();
         pos += cl;
         if pos + 2 > bytes.len() {
@@ -321,5 +324,16 @@ mod tests {
             norm_region_name("Kota Banda Aceh"),
             norm_region_name("Banda Aceh")
         );
+    }
+
+    #[test]
+    fn decode_rejects_truncated_code() {
+        let mut bytes = Vec::new();
+        bytes.extend_from_slice(MAGIC);
+        bytes.push(VERSION);
+        bytes.extend_from_slice(&1u32.to_le_bytes());
+        bytes.push(10);
+        bytes.extend_from_slice(b"abc");
+        assert!(decode(&bytes).is_err());
     }
 }

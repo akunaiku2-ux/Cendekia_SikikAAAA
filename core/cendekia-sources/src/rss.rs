@@ -63,40 +63,11 @@ pub fn parse_feed(xml: &[u8]) -> Result<Feed> {
             }
             Ok(quick_xml::events::Event::Text(t)) => {
                 let txt = text_of(&t);
-                if txt.trim().is_empty() {
-                    continue;
-                }
-                if !in_item {
-                    if local_name(&field) == "title" {
-                        if !feed.title.is_empty() {
-                            feed.title.push(' ');
-                        }
-                        feed.title.push_str(txt.trim());
-                    }
-                } else if let Some(item) = cur.as_mut() {
-                    match local_name(&field).as_str() {
-                        "title" => item.title = txt.trim().to_string(),
-                        "link" => {
-                            if item.link.is_empty() {
-                                item.link = txt.trim().to_string();
-                            }
-                        }
-                        "description" | "summary" | "content" => {
-                            if item.summary.is_empty() {
-                                item.summary = strip_html(&txt).trim().to_string();
-                            }
-                        }
-                        "pubdate" | "published" | "updated" | "date" => {
-                            item.pub_date = Some(txt.trim().to_string())
-                        }
-                        "deadline" | "closes" | "applicationdeadline" => {
-                            item.deadline = Some(txt.trim().to_string())
-                        }
-                        "guid" | "id" => item.guid = txt.trim().to_string(),
-                        "category" => item.categories.push(txt.trim().to_string()),
-                        _ => {}
-                    }
-                }
+                apply_text(&txt, in_item, &field, &mut feed, cur.as_mut());
+            }
+            Ok(quick_xml::events::Event::CData(c)) => {
+                let txt = String::from_utf8_lossy(c.as_ref()).into_owned();
+                apply_text(&txt, in_item, &field, &mut feed, cur.as_mut());
             }
             Ok(quick_xml::events::Event::Empty(e)) => {
                 let name = e.name().as_ref().to_vec();
@@ -136,6 +107,44 @@ pub fn parse_feed(xml: &[u8]) -> Result<Feed> {
         return Err(Error::Parse("rss: no items".into()));
     }
     Ok(feed)
+}
+
+fn apply_text(txt: &str, in_item: bool, field: &[u8], feed: &mut Feed, cur: Option<&mut FeedItem>) {
+    let trimmed = txt.trim();
+    if trimmed.is_empty() {
+        return;
+    }
+    if !in_item {
+        if local_name(field) == "title" {
+            if !feed.title.is_empty() {
+                feed.title.push(' ');
+            }
+            feed.title.push_str(trimmed);
+        }
+    } else if let Some(item) = cur {
+        match local_name(field).as_str() {
+            "title" => item.title = trimmed.to_string(),
+            "link" => {
+                if item.link.is_empty() {
+                    item.link = trimmed.to_string();
+                }
+            }
+            "description" | "summary" | "content" => {
+                if item.summary.is_empty() {
+                    item.summary = strip_html(txt).trim().to_string();
+                }
+            }
+            "pubdate" | "published" | "updated" | "date" => {
+                item.pub_date = Some(trimmed.to_string())
+            }
+            "deadline" | "closes" | "applicationdeadline" => {
+                item.deadline = Some(trimmed.to_string())
+            }
+            "guid" | "id" => item.guid = trimmed.to_string(),
+            "category" => item.categories.push(trimmed.to_string()),
+            _ => {}
+        }
+    }
 }
 
 fn local_name(name: &[u8]) -> String {
@@ -191,5 +200,17 @@ mod tests {
         let f = parse_feed(xml).unwrap();
         assert_eq!(f.items[0].link, "https://ex.org/g");
         assert_eq!(f.items[0].guid, "urn:1");
+    }
+
+    #[test]
+    fn parses_cdata_fields() {
+        let xml = r#"<rss><channel><title>Feed</title><item>
+        <title><![CDATA[Judul CDATA]]></title>
+        <description><![CDATA[<p>Ringkasan</p>]]></description>
+        </item></channel></rss>"#;
+        let f = parse_feed(xml.as_bytes()).unwrap();
+        assert_eq!(f.items.len(), 1);
+        assert_eq!(f.items[0].title, "Judul CDATA");
+        assert_eq!(f.items[0].summary, "Ringkasan");
     }
 }
