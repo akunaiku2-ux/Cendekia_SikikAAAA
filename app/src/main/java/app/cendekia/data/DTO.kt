@@ -26,7 +26,12 @@ data class SampleResult(val n: Int?, val nTotal: Int?, val nPerGroup: Int?, val 
 
 data class TestChoice(val mainTest: String, val alternative: String, val assumptions: List<String>, val reportTemplate: String, val interpretation: String)
 
-data class OverlapResult(val containment: Double, val jaccard: Double, val cosine: Double, val longestShared: String)
+data class OverlapResult(
+    val containment: Double,
+    val jaccard: Double,
+    val longestCommonWords: Int,
+    val flaggedSentences: List<String>,
+)
 
 data class JournalInfo(
     val found: Boolean,
@@ -76,8 +81,8 @@ object Dto {
     fun overlap(o: JSONObject): OverlapResult = OverlapResult(
         containment = o.optDouble("containment", 0.0),
         jaccard = o.optDouble("jaccard", 0.0),
-        cosine = o.optDouble("cosine", 0.0),
-        longestShared = o.optString("longest_shared"),
+        longestCommonWords = o.optInt("longest_common_words", 0),
+        flaggedSentences = JSONArr.strings(o, "flagged_sentences"),
     )
 
     fun journal(o: JSONObject): JournalInfo = JournalInfo(

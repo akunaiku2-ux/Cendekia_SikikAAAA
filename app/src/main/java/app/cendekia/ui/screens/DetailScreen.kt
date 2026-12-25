@@ -30,6 +30,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -85,10 +86,13 @@ fun DetailScreen(nav: NavController, recordId: String, vm: AppViewModel) {
     var badges by remember { mutableStateOf<JSONObject?>(null) }
     var contexts by remember { mutableStateOf<List<Triple<String, String, String>>>(emptyList()) }
     var reviews by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
+    var reviewsChecked by remember { mutableStateOf(false) }
     var funding by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
+    var fundingChecked by remember { mutableStateOf(false) }
     var threeMinute by remember { mutableStateOf<Repository.ThreeMinute?>(null) }
     var savedItemId by remember { mutableStateOf<Long?>(null) }
     var showGraph by remember { mutableStateOf(false) }
+    var licenseSheet by remember { mutableStateOf<JSONObject?>(null) }
 
     LaunchedEffect(recordId) {
         loading = true
@@ -150,7 +154,19 @@ fun DetailScreen(nav: NavController, recordId: String, vm: AppViewModel) {
                         }
                     }
                     rec.citationCount?.let { AssistChip(onClick = {}, label = { Text("${stringResource(R.string.detail_citations)}: $it") }) }
-                    rec.license?.let { AssistChip(onClick = {}, label = { Text(it) }) }
+                    rec.license?.let {
+                        AssistChip(
+                            onClick = {
+                                scope.launch {
+                                    val english = settingsFlow?.language == "en"
+                                    Repository.licenseInfo(rec.id, english)
+                                        .onSuccess { licenseSheet = it }
+                                        .onFailure { err -> snackbar(scope, snackbarHostState, ErrorText.of(context, err)) }
+                                }
+                            },
+                            label = { Text(it) },
+                        )
+                    }
                 }
 
                 Spacer(Modifier.height(10.dp))
@@ -160,7 +176,7 @@ fun DetailScreen(nav: NavController, recordId: String, vm: AppViewModel) {
                             Repository.libraryAdd(rec.id).onSuccess { id ->
                                 savedItemId = id
                                 snackbar(scope, snackbarHostState, context.getString(R.string.detail_saved))
-                            }
+                            }.onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) }
                         }
                     }) { Text(stringResource(R.string.detail_save)) }
                     OutlinedButton(onClick = {
@@ -226,7 +242,7 @@ fun DetailScreen(nav: NavController, recordId: String, vm: AppViewModel) {
                 if (access == null) {
                     OutlinedButton(onClick = {
                         scope.launch {
-                            Repository.access(rec.id).onSuccess { access = it }.onFailure { snackbar(scope, snackbarHostState, it.message ?: "") }
+                            Repository.access(rec.id).onSuccess { access = it }.onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) }
                         }
                     }) { Text(stringResource(R.string.detail_access)) }
                 } else {
@@ -275,7 +291,7 @@ fun DetailScreen(nav: NavController, recordId: String, vm: AppViewModel) {
                 if (contexts.isEmpty()) {
                     TextButton(onClick = {
                         scope.launch {
-                            Repository.citationContexts(rec.id).onSuccess { contexts = it }.onFailure { snackbar(scope, snackbarHostState, it.message ?: "") }
+                            Repository.citationContexts(rec.id).onSuccess { contexts = it }.onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) }
                         }
                     }) { Text(stringResource(R.string.common_open)) }
                 } else {
@@ -287,23 +303,37 @@ fun DetailScreen(nav: NavController, recordId: String, vm: AppViewModel) {
                 }
 
                 SectionTitle(stringResource(R.string.detail_open_reviews))
-                if (reviews.isEmpty()) {
+                if (!reviewsChecked) {
                     TextButton(onClick = {
                         scope.launch {
-                            Repository.openReviews(rec.id).onSuccess { reviews = it }
+                            Repository.openReviews(rec.id)
+                                .onSuccess { reviews = it; reviewsChecked = true }
+                                .onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) }
                         }
                     }) { Text(stringResource(R.string.common_open)) }
+                } else if (reviews.isEmpty()) {
+                    Text(stringResource(R.string.common_none), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
                 } else {
                     reviews.take(5).forEach { r ->
-                        Text("${r.optString("source")}: ${r.optString("rating")} ${r.optString("summary").take(200)}", style = MaterialTheme.typography.bodySmall)
+                        val body = listOf(r.optString("rating"), r.optString("summary"), r.optString("title"), r.optString("doi"))
+                            .filter { it.isNotBlank() }
+                            .joinToString(" · ")
+                            .take(200)
+                        Text("${r.optString("source")}: $body", style = MaterialTheme.typography.bodySmall)
                     }
                 }
 
                 SectionTitle(stringResource(R.string.detail_funding))
-                if (funding.isEmpty()) {
+                if (!fundingChecked) {
                     TextButton(onClick = {
-                        scope.launch { Repository.funding(rec.id).onSuccess { funding = it } }
+                        scope.launch {
+                            Repository.funding(rec.id)
+                                .onSuccess { funding = it; fundingChecked = true }
+                                .onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) }
+                        }
                     }) { Text(stringResource(R.string.common_open)) }
+                } else if (funding.isEmpty()) {
+                    Text(stringResource(R.string.common_none), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
                 } else {
                     funding.forEach { Text("• ${it.optString("type")}: ${it.optString("text").take(300)}", style = MaterialTheme.typography.bodySmall) }
                 }
@@ -324,6 +354,31 @@ fun DetailScreen(nav: NavController, recordId: String, vm: AppViewModel) {
             }
         }
     }
+
+    licenseSheet?.let { info ->
+        ModalBottomSheet(onDismissRequest = { licenseSheet = null }) {
+            Column(Modifier.padding(20.dp)) {
+                Text(info.optString("short").ifBlank { info.optString("id") }, style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    stringResource(if (info.optBoolean("can_share")) R.string.detail_license_share_ok else R.string.detail_license_share_no),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                val attr = info.optString("attribution")
+                if (attr.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(attr, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(onClick = {
+                        clipboard.setText(AnnotatedString(attr))
+                        licenseSheet = null
+                        snackbar(scope, snackbarHostState, context.getString(R.string.common_copied))
+                    }) { Text(stringResource(R.string.detail_license_attribution)) }
+                }
+                Spacer(Modifier.height(20.dp))
+            }
+        }
+    }
 }
 
 @Composable
@@ -338,7 +393,7 @@ private fun CitationGraphBlock(recordId: String) {
             .onFailure { failed = true }
     }
     val g = graph
-    if (g == null && failed) {
+    if ((g == null && failed) || (g != null && g.nodes.isEmpty())) {
         EmptyState(stringResource(R.string.graph_unavailable))
     } else if (g == null) {
         LoadingBox()

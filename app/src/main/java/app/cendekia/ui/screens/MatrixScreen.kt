@@ -44,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import app.cendekia.R
+import app.cendekia.data.ErrorText
 import app.cendekia.data.Repository
 import app.cendekia.ui.components.CendekiaTopBar
 import app.cendekia.ui.components.EmptyState
@@ -67,7 +68,7 @@ fun MatrixScreen(nav: NavController, projectId: Long) {
     var addRowOpen by remember { mutableStateOf(false) }
 
     fun refresh() {
-        scope.launch { Repository.matrixTable(projectId).onSuccess { table = it } }
+        scope.launch { Repository.matrixTable(projectId).onSuccess { table = it }.onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) } }
     }
     LaunchedEffect(projectId) { refresh() }
 
@@ -93,7 +94,7 @@ fun MatrixScreen(nav: NavController, projectId: Long) {
                         Repository.matrixAddColumn(projectId, newColumn).onSuccess {
                             newColumn = ""
                             refresh()
-                        }
+                        }.onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) }
                     }
                 }) { Text(stringResource(R.string.common_add)) }
                 OutlinedButton(onClick = { addRowOpen = true }) { Text(stringResource(R.string.matrix_row)) }
@@ -103,14 +104,14 @@ fun MatrixScreen(nav: NavController, projectId: Long) {
                     scope.launch {
                         val target = File(context.filesDir, "exports/matrix-$projectId.csv")
                         target.parentFile?.mkdirs()
-                        Repository.matrixExport(projectId, target, docx = false).onSuccess { snackbar(scope, snackbarHostState, target.absolutePath) }
+                        Repository.matrixExport(projectId, target, docx = false).onSuccess { snackbar(scope, snackbarHostState, target.absolutePath) }.onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) }
                     }
                 }) { Text("CSV") }
                 OutlinedButton(onClick = {
                     scope.launch {
                         val target = File(context.filesDir, "exports/matrix-$projectId.docx")
                         target.parentFile?.mkdirs()
-                        Repository.matrixExport(projectId, target, docx = true).onSuccess { snackbar(scope, snackbarHostState, target.absolutePath) }
+                        Repository.matrixExport(projectId, target, docx = true).onSuccess { snackbar(scope, snackbarHostState, target.absolutePath) }.onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) }
                     }
                 }) { Text("DOCX") }
             }
@@ -172,7 +173,7 @@ fun MatrixScreen(nav: NavController, projectId: Long) {
                             Repository.matrixSetCell(projectId, itemId, columnId, cellText, ai = aiFill).onSuccess {
                                 editing = null
                                 refresh()
-                            }.onFailure { snackbar(scope, snackbarHostState, it.message ?: "") }
+                            }.onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) }
                         }
                     }) { Text(stringResource(R.string.common_save)) }
                     OutlinedButton(onClick = {
@@ -180,7 +181,7 @@ fun MatrixScreen(nav: NavController, projectId: Long) {
                             Repository.matrixSetCell(projectId, itemId, columnId, cellText, ai = true).onSuccess {
                                 editing = null
                                 refresh()
-                            }.onFailure { snackbar(scope, snackbarHostState, it.message ?: "") }
+                            }.onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) }
                         }
                     }) { Text(stringResource(R.string.matrix_ai)) }
                 }
@@ -201,7 +202,7 @@ fun MatrixScreen(nav: NavController, projectId: Long) {
                             Repository.matrixAddRow(projectId, item.id).onSuccess {
                                 addRowOpen = false
                                 refresh()
-                            }
+                            }.onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) }
                         }
                     }) { Text(item.title, maxLines = 1) }
                 }

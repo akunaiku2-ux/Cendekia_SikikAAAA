@@ -2238,21 +2238,31 @@ fn op_thesis_create(args: &Value) -> Res<Value> {
     })
 }
 
+fn read_thesis_projects(conn: &Connection) -> Res<Vec<Value>> {
+    let sql = concat!(
+        "SELECT tp.id, tp.title, tp.deadline, tp.created_at, ",
+        "(SELECT COUNT(*) FROM thesis_chapters tc WHERE tc.project_id = tp.id) ",
+        "FROM thesis_projects tp ORDER BY tp.id DESC",
+    );
+    let mut stmt = conn.prepare(sql).map_err(AppError::db)?;
+    let rows = stmt
+        .query_map([], |r| {
+            Ok(json!({
+                "id": r.get::<_, i64>(0)?,
+                "title": r.get::<_, String>(1)?,
+                "deadline": r.get::<_, Option<String>>(2)?,
+                "created_at": r.get::<_, i64>(3)?,
+                "chapters": r.get::<_, i64>(4)?,
+            }))
+        })
+        .map_err(AppError::db)?;
+    Ok(rows.flatten().collect())
+}
+
 fn op_thesis_projects() -> Res<Value> {
     with_inner(|i| {
         let conn = i.conn.lock().map_err(|_| AppError::other("lock"))?;
-        let mut stmt = conn
-            .prepare("SELECT id, title, deadline, created_at FROM thesis_projects ORDER BY id DESC")
-            .map_err(AppError::db)?;
-        let rows = stmt
-            .query_map([], |r| {
-                Ok(json!({
-                    "id": r.get::<_, i64>(0)?, "title": r.get::<_, String>(1)?,
-                    "deadline": r.get::<_, Option<String>>(2)?, "created_at": r.get::<_, i64>(3)?
-                }))
-            })
-            .map_err(AppError::db)?;
-        Ok(json!(rows.flatten().collect::<Vec<_>>()))
+        Ok(json!(read_thesis_projects(&conn)?))
     })
 }
 
@@ -2965,7 +2975,10 @@ fn op_slovin(args: &Value) -> Res<Value> {
 fn op_cochran(args: &Value) -> Res<Value> {
     let p = arg_f64(args, "p");
     let margin = arg_f64(args, "margin");
-    let population = arg_opt_i64(args, "population").map(|n| n as f64);
+    let population = args
+        .get("population")
+        .and_then(|v| v.as_f64())
+        .filter(|&n| n > 0.0);
     let r = cendekia_data::samplesize::cochran_proportion(p, margin, population)
         .ok_or_else(|| AppError::new("config", "masukkan 0<p<1 dan 0<m<1"))?;
     Ok(serde_json::to_value(r).unwrap_or_default())
@@ -4678,5 +4691,98 @@ mod sinta_tests {
             None,
             "an empty table must answer None, not invent a level"
         );
+    }
+}
+
+// ── FFI contract regressions ────────────────────────────────────────────────
+//
+// Each test below locks down a JSON shape that `Repository.kt`, `DTO.kt` or a screen
+// reads directly. Every one of these broke silently in the app before being pinned here.
+
+#[cfg(test)]
+mod contract_tests {
+    use super::*;
+
+    #[test]
+    fn checklist_templates_carry_non_empty_key_and_name() {
+        let reply = answer("checklist_templates", &Value::Null);
+        assert_eq!(reply["ok"], json!(true));
+        let arr = reply["data"].as_array().expect("array of templates");
+        assert!(!arr.is_empty());
+        for t in arr {
+            let key = t["key"].as_str().unwrap_or("");
+            let name = t["name"].as_str().unwrap_or("");
+            assert!(!key.is_empty(), "WriteScreen ChecklistTab needs `key`");
+            assert!(!name.is_empty(), "template must carry display `name`");
+        }
+    }
+
+    #[test]
+    fn sample_cochran_treats_zero_population_as_infinite() {
+        // Repository.sampleCochran passes `population: 0` when the user clears N.
+        let args_inf = json!({"p": 0.5, "margin": 0.05, "population": 0});
+        let reply = answer("sample_cochran", &args_inf);
+        assert_eq!(reply["ok"], json!(true));
+        let data = &reply["data"];
+        assert_eq!(data["n"], json!(385.0));
+        let formula = data["formula"].as_str().unwrap_or("");
+        assert!(!formula.contains("/N"), "unexpected: {formula}");
+
+        let args_fin = json!({"p": 0.5, "margin": 0.05, "population": 500});
+        let finite = answer("sample_cochran", &args_fin);
+        assert_eq!(finite["ok"], json!(true));
+        let f = finite["data"]["formula"].as_str().unwrap_or("");
+        assert!(f.contains("/N"), "expected finite: {f}");
+    }
+
+    #[test]
+    fn overlap_check_emits_longest_common_words_and_flagged_sentences() {
+        let text = "Metode penelitian kualitatif deskriptif digunakan pada penelitian ini.";
+        let args = json!({"source": text, "paraphrase": text});
+        let reply = answer("overlap_check", &args);
+        assert_eq!(reply["ok"], json!(true));
+        let data = &reply["data"];
+        assert!(data.get("containment").and_then(|v| v.as_f64()).is_some());
+        assert!(data.get("jaccard").and_then(|v| v.as_f64()).is_some());
+        let lcw = data.get("longest_common_words").and_then(|v| v.as_u64());
+        assert!(lcw.unwrap_or(0) > 0);
+        let flagged = data.get("flagged_sentences").and_then(|v| v.as_array());
+        assert!(flagged.is_some());
+    }
+
+    #[test]
+    fn thesis_projects_include_chapter_count() {
+        let conn = cendekia_store::open_memory().expect("in-memory db");
+        let pid = cendekia_lib::writing::create_project(&conn, "Skripsi", None).expect("proj");
+        cendekia_lib::writing::add_chapter(&conn, pid, "Bab 1", Some(1500), None).expect("ch1");
+        cendekia_lib::writing::add_chapter(&conn, pid, "Bab 2", Some(3000), None).expect("ch2");
+        let rows = read_thesis_projects(&conn).ok().expect("rows");
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0]["chapters"], json!(2));
+        assert_eq!(rows[0]["title"], json!("Skripsi"));
+    }
+
+    #[test]
+    fn note_json_is_flat_for_repository_note() {
+        let conn = cendekia_store::open_memory().expect("in-memory db");
+        let id = cendekia_lib::notes::create(&conn, "Judul", "Isi catatan", None).expect("create");
+        let note = cendekia_lib::notes::get(&conn, id).expect("get");
+        let obj = note_json(&note);
+        assert_eq!(obj["id"], json!(id));
+        assert_eq!(obj["title"], json!("Judul"));
+        assert_eq!(obj["body"], json!("Isi catatan"));
+        assert!(obj.get("data").is_none());
+    }
+
+    #[test]
+    fn read_keys_surfaces_ai_and_zotero_keys() {
+        let conn = cendekia_store::open_memory().expect("in-memory db");
+        kv_set(&conn, "key_ai", "sk-test");
+        kv_set(&conn, "key_zotero_user", "12345");
+        kv_set(&conn, "key_zotero", "zot-secret");
+        let keys = read_keys(&conn);
+        assert_eq!(keys.get("ai"), Some("sk-test"));
+        assert_eq!(keys.get("zotero_user"), Some("12345"));
+        assert_eq!(keys.get("zotero"), Some("zot-secret"));
     }
 }

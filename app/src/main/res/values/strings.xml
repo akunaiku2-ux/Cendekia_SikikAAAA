@@ -951,4 +951,17 @@
     </plurals>
     <string name="export_bundle_share">Bagikan berkas .cendekia</string>
     <string name="export_qr">Kode QR</string>
+    <string name="settings_ai_key">Kunci API AI</string>
+    <string name="settings_zotero_user">ID Pengguna Zotero</string>
+    <string name="settings_zotero_key">Kunci API Zotero</string>
+    <string name="tool_overlap_longest">Frasa beruntun terpanjang: %1$d kata</string>
+    <string name="write_fitness_metrics">%1$d rujukan · usia median %2$d th · ≤5 th %3$.0f%% · OA %4$.0f%%</string>
+    <string name="write_fitness_types">Jurnal %1$d · Buku %2$d · Lainnya %3$d</string>
+    <string name="notes_cards_stats">%1$d kartu · %2$d ulasan</string>
+    <string name="detail_license_share_ok">Boleh dibagikan ulang</string>
+    <string name="detail_license_share_no">Berbagi ulang dibatasi</string>
+    <string name="detail_license_attribution">Salin atribusi</string>
+    <string name="data_csv_pearson">Korelasi Pearson</string>
+    <string name="data_csv_spearman">Korelasi Spearman</string>
+    <string name="data_map_json_error">Format JSON nilai peta tidak valid.</string>
 </resources>

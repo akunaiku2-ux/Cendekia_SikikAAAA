@@ -62,6 +62,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import app.cendekia.R
+import app.cendekia.data.ErrorText
 import app.cendekia.data.Repository
 import app.cendekia.ui.components.CendekiaTopBar
 import app.cendekia.ui.components.ErrorText
@@ -142,7 +143,7 @@ fun ReaderScreen(nav: NavController, itemId: Long) {
             Repository.pdfOutline(file).onSuccess { outline = it }
             Repository.pdfSections(file).onSuccess { sections = it }
         }.onFailure {
-            unavailable = it.message
+            unavailable = ErrorText.of(context, it)
         }
         Repository.highlights(itemId).onSuccess { highlights = it }
     }
@@ -169,7 +170,7 @@ fun ReaderScreen(nav: NavController, itemId: Long) {
             val (text, chunks) = Repository.pdfText(file, page).getOrElse { "" to emptyList() }
             rendered = RenderedPage(bitmap, chunks, text)
             Repository.setLastPage(itemId, (page + 1).toLong())
-        }.onFailure { unavailable = it.message }
+        }.onFailure { unavailable = ErrorText.of(context, it) }
     }
 
     val file = pdfFile
@@ -270,7 +271,7 @@ fun ReaderScreen(nav: NavController, itemId: Long) {
                 OutlinedTextField(searchNeedle, { searchNeedle = it }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 TextButton(onClick = {
                     val f = pdfFile ?: return@TextButton
-                    scope.launch { Repository.pdfSearch(f, searchNeedle).onSuccess { searchHits = it } }
+                    scope.launch { Repository.pdfSearch(f, searchNeedle).onSuccess { searchHits = it }.onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) } }
                 }) { Text(stringResource(R.string.common_search)) }
                 LazyRow {
                     items(searchHits) { hit ->

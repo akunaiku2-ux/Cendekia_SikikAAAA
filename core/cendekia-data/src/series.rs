@@ -228,60 +228,6 @@ pub const WB_ATTRIBUTION: &str =
 pub const BPS_ATTRIBUTION: &str =
     "Sumber: WebAPI BPS (Badan Pusat Statistik), diambil dari webapi.bps.go.id";
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn parses_indonesian_data_query() {
-        let q = parse_query("kemiskinan Aceh 2015–2024");
-        assert_eq!(q.region_code.as_deref(), Some("11"));
-        assert_eq!(q.year_from, Some(2015));
-        assert_eq!(q.year_to, Some(2024));
-        assert!(q.topic.to_lowercase().contains("kemiskinan"));
-    }
-
-    #[test]
-    fn maps_longest_province_name() {
-        assert_eq!(map_region("data Jawa Barat 2020").unwrap().0, "32");
-        assert_eq!(map_region("Sumatera Utara").unwrap().0, "12");
-    }
-
-    #[test]
-    fn csv_has_attribution_columns() {
-        let s = DataSeries {
-            id: "x".into(),
-            name: "Kemiskinan".into(),
-            source: "bps".into(),
-            unit: Some("%".into()),
-            region: "11".into(),
-            region_name: "Aceh".into(),
-            points: vec![SeriesPoint {
-                year: 2020,
-                value: Some(15.2),
-            }],
-            attribution: BPS_ATTRIBUTION.into(),
-            fetched_at: 1,
-        };
-        let csv = series_csv(&[s]);
-        assert!(csv.starts_with("series,region,source"));
-        assert!(csv.contains("15.2"));
-        assert!(csv.contains("WebAPI BPS"));
-    }
-
-    #[test]
-    fn slices_year_window() {
-        let pts = vec![
-            (2014, Some(1.0)),
-            (2015, Some(2.0)),
-            (2024, Some(3.0)),
-            (2025, Some(4.0)),
-        ];
-        let out = slice_years(&pts, Some(2015), Some(2024));
-        assert_eq!(out.len(), 2);
-    }
-}
-
 /// A number found in a pasted claim (F21): "kemiskinan Aceh 14,3% (2023)".
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ParsedClaim {
@@ -371,4 +317,58 @@ pub fn parse_claim(text: &str) -> ParsedClaim {
     }
     let _ = lower;
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_indonesian_data_query() {
+        let q = parse_query("kemiskinan Aceh 2015–2024");
+        assert_eq!(q.region_code.as_deref(), Some("11"));
+        assert_eq!(q.year_from, Some(2015));
+        assert_eq!(q.year_to, Some(2024));
+        assert!(q.topic.to_lowercase().contains("kemiskinan"));
+    }
+
+    #[test]
+    fn maps_longest_province_name() {
+        assert_eq!(map_region("data Jawa Barat 2020").unwrap().0, "32");
+        assert_eq!(map_region("Sumatera Utara").unwrap().0, "12");
+    }
+
+    #[test]
+    fn csv_has_attribution_columns() {
+        let s = DataSeries {
+            id: "x".into(),
+            name: "Kemiskinan".into(),
+            source: "bps".into(),
+            unit: Some("%".into()),
+            region: "11".into(),
+            region_name: "Aceh".into(),
+            points: vec![SeriesPoint {
+                year: 2020,
+                value: Some(15.2),
+            }],
+            attribution: BPS_ATTRIBUTION.into(),
+            fetched_at: 1,
+        };
+        let csv = series_csv(&[s]);
+        assert!(csv.starts_with("series,region,source"));
+        assert!(csv.contains("15.2"));
+        assert!(csv.contains("WebAPI BPS"));
+    }
+
+    #[test]
+    fn slices_year_window() {
+        let pts = vec![
+            (2014, Some(1.0)),
+            (2015, Some(2.0)),
+            (2024, Some(3.0)),
+            (2025, Some(4.0)),
+        ];
+        let out = slice_years(&pts, Some(2015), Some(2024));
+        assert_eq!(out.len(), 2);
+    }
 }

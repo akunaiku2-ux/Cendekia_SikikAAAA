@@ -61,10 +61,14 @@ private val kinds = listOf("" to R.string.opps_kind_all, "scholarship" to R.stri
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun OpportunitiesScreen(nav: NavController, embedded: Boolean = false) {
+fun OpportunitiesScreen(
+    nav: NavController,
+    embedded: Boolean = false,
+    snackbarHostState: SnackbarHostState? = null,
+) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
-    val snackbarHostState = remember { SnackbarHostState() }
+    val hostState = snackbarHostState ?: remember { SnackbarHostState() }
     val uriHandler = LocalUriHandler.current
     var items by remember { mutableStateOf<List<Opportunity>>(emptyList()) }
     var kind by remember { mutableStateOf("") }
@@ -99,7 +103,7 @@ fun OpportunitiesScreen(nav: NavController, embedded: Boolean = false) {
                 OutlinedButton(onClick = {
                     scope.launch {
                         Repository.refreshOpportunities().onSuccess { result ->
-                            snackbar(scope, snackbarHostState, result.optInt("added").toString())
+                            snackbar(scope, hostState, result.optInt("added").toString())
                             refresh()
                         }.onFailure { error = ErrorText.of(context, it) }
                     }
@@ -135,7 +139,7 @@ fun OpportunitiesScreen(nav: NavController, embedded: Boolean = false) {
     }
 
     if (embedded) content() else Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { SnackbarHost(hostState) },
         topBar = { CendekiaTopBar(stringResource(R.string.opps_title), null, onBack = { nav.popBackStack() }) },
     ) { padding ->
         androidx.compose.foundation.layout.Box(Modifier.padding(padding)) { content() }

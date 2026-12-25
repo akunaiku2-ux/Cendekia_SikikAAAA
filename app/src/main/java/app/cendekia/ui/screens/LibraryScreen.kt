@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import app.cendekia.AppViewModel
 import app.cendekia.R
+import app.cendekia.data.ErrorText
 import app.cendekia.data.LibraryItem
 import app.cendekia.data.Repository
 import app.cendekia.ui.Routes
@@ -147,10 +148,10 @@ fun LibraryScreen(nav: NavController, vm: AppViewModel) {
                             onOpen = { nav.navigate(Routes.detail(item.recordId)) },
                             onRead = { nav.navigate(Routes.reader(item.id)) },
                             onFavorite = {
-                                scope.launch { Repository.libraryFavorite(item.id).onSuccess { refresh() } }
+                                scope.launch { Repository.libraryFavorite(item.id).onSuccess { refresh() }.onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) } }
                             },
                             onStatus = { status ->
-                                scope.launch { Repository.libraryStatus(item.id, status).onSuccess { refresh() } }
+                                scope.launch { Repository.libraryStatus(item.id, status).onSuccess { refresh() }.onFailure { snackbar(scope, snackbarHostState, ErrorText.of(context, it)) } }
                             },
                             onCheck = {
                                 scope.launch {
@@ -228,7 +229,7 @@ fun LibraryScreen(nav: NavController, vm: AppViewModel) {
                                         snackbar(
                                             scope,
                                             snackbarHostState,
-                                            it.message ?: context.getString(R.string.common_failed),
+                                            ErrorText.of(context, it),
                                         )
                                     }
                             }
