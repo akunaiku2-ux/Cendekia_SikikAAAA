@@ -4738,7 +4738,8 @@ mod contract_tests {
     #[test]
     fn overlap_check_emits_longest_common_words_and_flagged_sentences() {
         let text = "Metode penelitian kualitatif deskriptif digunakan pada penelitian ini.";
-        let reply = answer("overlap_check", &json!({"source": text, "paraphrase": text}));
+        let args = json!({"source": text, "paraphrase": text});
+        let reply = answer("overlap_check", &args);
         assert_eq!(reply["ok"], json!(true));
         let data = &reply["data"];
         assert!(data.get("containment").and_then(|v| v.as_f64()).is_some());

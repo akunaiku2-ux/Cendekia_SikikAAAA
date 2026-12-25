@@ -568,7 +568,8 @@ mod tests {
 
     #[test]
     fn openai_requires_key_and_strips_trailing_slash() {
-        let target = ai_openai_target("openai", Some("gpt-4o"), Some("https://example.test/v1/"));
+        let base = "https://example.test/v1/";
+        let target = ai_openai_target("openai", Some("gpt-4o"), Some(base));
         let (url, model, needs_key) = target.expect("openai supported");
         assert_eq!(url, "https://example.test/v1/chat/completions");
         assert_eq!(model, "gpt-4o");
