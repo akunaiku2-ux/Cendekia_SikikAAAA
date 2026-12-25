@@ -863,17 +863,58 @@ fn op_test_key(args: &Value) -> Res<Value> {
     let service = arg_str(args, "service");
     with_inner(|i| {
         let ctx = i.ctx.lock().map_err(|_| AppError::other("lock"))?.clone();
-        let url = match service.as_str() {
-            "openalex" => "https://api.openalex.org/works?per-page=1",
-            "crossref" => "https://api.crossref.org/works?rows=1",
+        if let Some((req, need_ok)) = match service.as_str() {
+            "openalex" => {
+                let mut url = "https://api.openalex.org/works?per-page=1".to_string();
+                if let Some(k) = ctx.keys.get("openalex") {
+                    url.push_str(&format!("&api_key={k}"));
+                }
+                Some((ctx.client.get(&url), true))
+            }
             "semantic_scholar" => {
-                "https://api.semanticscholar.org/graph/v1/paper/search?query=test&limit=1"
+                let mut req = ctx
+                    .client
+                    .get("https://api.semanticscholar.org/graph/v1/paper/search?query=test&limit=1");
+                if let Some(k) = ctx.keys.get("semantic_scholar") {
+                    req = req.header("x-api-key", k);
+                }
+                Some((req, true))
             }
-            "core" => "https://api.core.ac.uk/v3/search/works?q=test&limit=1",
-            "bps" => "https://webapi.bps.go.id/v1/api/domain/type/prov",
+            "core" => {
+                let Some(k) = ctx.keys.get("core") else {
+                    return Ok(json!({"ok": false, "code": "key_missing", "ms": -1}));
+                };
+                let req = ctx
+                    .client
+                    .get("https://api.core.ac.uk/v3/search/works?q=test&limit=1")
+                    .header("Authorization", format!("Bearer {k}"));
+                Some((req, true))
+            }
+            "bps" => {
+                let Some(k) = ctx.keys.get("bps") else {
+                    return Ok(json!({"ok": false, "code": "key_missing", "ms": -1}));
+                };
+                let url = format!("https://webapi.bps.go.id/v1/api/domain?type=prov&key={k}");
+                Some((ctx.client.get(&url), true))
+            }
             "unpaywall" | "email" => {
-                "https://api.unpaywall.org/v2/10.1038/nature12373?email=test@example.com"
+                let mail = ctx.keys.get("email").unwrap_or("test@example.com");
+                let url = format!("https://api.unpaywall.org/v2/10.1038/nature12373?email={mail}");
+                Some((ctx.client.get(&url), true))
             }
+            _ => None,
+        } {
+            let started = std::time::Instant::now();
+            return match block_on(req.send()) {
+                Ok(resp) => Ok(json!({
+                    "ok": !need_ok || resp.status().is_success(),
+                    "ms": started.elapsed().as_millis() as i64,
+                })),
+                Err(_) => Ok(json!({"ok": false, "code": "network", "ms": -1})),
+            };
+        }
+        let url = match service.as_str() {
+            "crossref" => "https://api.crossref.org/works?rows=1",
             "wayback" => "https://archive.org/wayback/available?url=example.com",
             "zotero" => {
                 let uid = ctx.keys.get("zotero_user").unwrap_or("0");
@@ -2812,6 +2853,8 @@ fn op_data_series(args: &Value) -> Res<Value> {
             .as_ref()
             .map(|(_, n)| n.clone())
             .unwrap_or_else(|| "Indonesia".into());
+        let mut series_name = indicator.clone();
+        let mut unit_override: Option<String> = None;
         let points: Vec<cendekia_data::series::SeriesPoint> =
             if source == "bps" || indicator.starts_with("bps:") {
                 let var = indicator.trim_start_matches("bps:").to_string();
@@ -2821,21 +2864,28 @@ fn op_data_series(args: &Value) -> Res<Value> {
                     .unwrap_or_else(|| "0000".into());
                 let rows = block_on(cendekia_sources::bps::dynamic_data(&ctx, &prov, &var))
                     .map_err(AppError::from_src)?;
-                rows.iter()
+                if let Some(first) = rows.first() {
+                    if !first.label.trim().is_empty() {
+                        series_name = first.label.clone();
+                    }
+                    if !first.unit.trim().is_empty() {
+                        unit_override = Some(first.unit.clone());
+                    }
+                }
+                let raw_pts: Vec<(i32, Option<f64>)> = rows
+                    .iter()
                     .filter_map(|r| {
                         let year = r
                             .period
                             .chars()
                             .filter(|c| c.is_ascii_digit())
                             .collect::<String>();
-                        year.get(..4).and_then(|y| y.parse::<i32>().ok()).map(|y| {
-                            cendekia_data::series::SeriesPoint {
-                                year: y,
-                                value: r.value,
-                            }
-                        })
+                        year.get(..4)
+                            .and_then(|y| y.parse::<i32>().ok())
+                            .map(|y| (y, r.value))
                     })
-                    .collect()
+                    .collect();
+                cendekia_data::series::slice_years(&raw_pts, from, to)
             } else {
                 let country = mapped
                     .as_ref()
@@ -2847,13 +2897,17 @@ fn op_data_series(args: &Value) -> Res<Value> {
                     &ctx, &indicator, &country,
                 ))
                 .map_err(AppError::from_src)?;
+                if !s.indicator_name.trim().is_empty() {
+                    series_name = s.indicator_name.clone();
+                }
                 cendekia_data::series::slice_years(&s.points, from, to)
             };
+        let unit = unit_override.or_else(|| cendekia_data::series::unit_hint(&series_name));
         let series = cendekia_data::series::DataSeries {
             id: format!("{source}:{indicator}:{region}"),
-            name: indicator.clone(),
+            name: series_name,
             source: source.clone(),
-            unit: cendekia_data::series::unit_hint(&indicator),
+            unit,
             region: region.clone(),
             region_name,
             points,

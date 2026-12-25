@@ -134,6 +134,7 @@ private fun ScanTab(snackbarHostState: SnackbarHostState) {
         hasPermission = granted
     }
     var result by remember { mutableStateOf("") }
+    var lastQr by remember { mutableStateOf("") }
     var scanKind by remember { mutableStateOf("") }
     var translation by remember { mutableStateOf("") }
     var translateOn by remember { mutableStateOf(false) }
@@ -184,14 +185,17 @@ private fun ScanTab(snackbarHostState: SnackbarHostState) {
                                     barcodeScanner.process(image)
                                         .addOnSuccessListener { barcodes ->
                                             barcodes.firstOrNull()?.rawValue?.let { value ->
-                                                result = value
-                                                scanKind = "qr"
-                                                scope.launch {
-                                                    // QR may be a DOI/URL: resolve through lookup when possible.
-                                                    Repository.lookup(value).onSuccess { rec ->
-                                                        if (rec != null) {
-                                                            Repository.libraryAdd(rec.id)
-                                                            snackbar(scope, snackbarHostState, rec.title)
+                                                if (value != lastQr) {
+                                                    lastQr = value
+                                                    result = value
+                                                    scanKind = "qr"
+                                                    scope.launch {
+                                                        // QR may be a DOI/URL: resolve through lookup when possible.
+                                                        Repository.lookup(value).onSuccess { rec ->
+                                                            if (rec != null) {
+                                                                Repository.libraryAdd(rec.id)
+                                                                snackbar(scope, snackbarHostState, rec.title)
+                                                            }
                                                         }
                                                     }
                                                 }
@@ -527,7 +531,7 @@ private fun StorageTab(snackbarHostState: SnackbarHostState) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         SectionTitle(stringResource(R.string.tool_storage_cache))
         cache?.let { (entries, bytes) ->
-            Text(stringResource(R.string.tool_cache_bytes, bytes / 1024) + " · $entries", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.tool_cache_bytes, app.cendekia.util.humanBytes(bytes)) + " · $entries", style = MaterialTheme.typography.bodyMedium)
         }
         OutlinedButton(onClick = {
             scope.launch {

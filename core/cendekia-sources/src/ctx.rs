@@ -421,7 +421,16 @@ fn ai_openai_target(
         // OpenAI-compatible endpoint without demanding a cloud API key.
         "ollama" | "local" => {
             let raw_base = clean_base.unwrap_or("http://127.0.0.1:11434/v1");
-            let base = raw_base.trim_end_matches('/');
+            let trimmed = raw_base.trim_end_matches('/');
+            let has_path = url::Url::parse(trimmed)
+                .ok()
+                .map(|u| !u.path().is_empty() && u.path() != "/")
+                .unwrap_or(false);
+            let base = if has_path {
+                trimmed.to_string()
+            } else {
+                format!("{trimmed}/v1")
+            };
             let m = clean_model.unwrap_or("llama3.2").to_string();
             Some((format!("{base}/chat/completions"), m, false))
         }
@@ -574,6 +583,13 @@ mod tests {
         assert_eq!(url, "https://example.test/v1/chat/completions");
         assert_eq!(model, "gpt-4o");
         assert!(needs_key);
+    }
+
+    #[test]
+    fn ollama_appends_v1_when_path_is_root() {
+        let target = ai_openai_target("ollama", None, Some("http://127.0.0.1:11434"));
+        let (url, _, _) = target.expect("ollama supported");
+        assert_eq!(url, "http://127.0.0.1:11434/v1/chat/completions");
     }
 
     #[test]

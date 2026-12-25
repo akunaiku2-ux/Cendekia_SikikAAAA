@@ -6,6 +6,7 @@ package app.cendekia
 import android.app.LocaleManager
 import android.content.res.Configuration
 import android.os.Build
+import android.content.Intent
 import android.os.Bundle
 import android.os.LocaleList
 import androidx.activity.ComponentActivity
@@ -39,6 +40,17 @@ class AppViewModel : ViewModel() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _settings = MutableStateFlow<AppSettings?>(null)
     val settings: StateFlow<AppSettings?> = _settings.asStateFlow()
+    private val _incomingQuery = MutableStateFlow<String?>(null)
+    val incomingQuery: StateFlow<String?> = _incomingQuery.asStateFlow()
+
+    fun submitIncomingQuery(raw: String?) {
+        val cleaned = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return
+        _incomingQuery.value = cleaned
+    }
+
+    fun consumeIncomingQuery() {
+        _incomingQuery.value = null
+    }
 
     init {
         refreshSettings()
@@ -69,8 +81,28 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun handleIntent(intent: Intent?) {
+        when (intent?.action) {
+            Intent.ACTION_SEND -> vm.submitIncomingQuery(intent.getStringExtra(Intent.EXTRA_TEXT))
+            Intent.ACTION_VIEW -> {
+                val data = intent.data
+                val q = data?.getQueryParameter("q")
+                    ?: data?.getQueryParameter("doi")
+                    ?: data?.lastPathSegment?.takeIf { it.isNotBlank() }
+                vm.submitIncomingQuery(q)
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIntent(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        handleIntent(intent)
         enableEdgeToEdge()
         setContent {
             val settings by vm.settings.collectAsState()

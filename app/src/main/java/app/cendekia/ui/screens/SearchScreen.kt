@@ -107,8 +107,10 @@ fun SearchScreen(nav: NavController, vm: AppViewModel) {
     var yearTo by remember { mutableStateOf("") }
     var sort by remember { mutableStateOf("relevance") }
 
-    fun runSearch(p: Int = 1) {
-        val q = query.trim()
+    val incomingQuery by vm.incomingQuery.collectAsState()
+
+    fun runSearch(p: Int = 1, overrideQuery: String? = null) {
+        val q = (overrideQuery ?: query).trim().ifEmpty { submitted }
         if (q.isEmpty()) return
         scope.launch {
             loading = true
@@ -123,7 +125,7 @@ fun SearchScreen(nav: NavController, vm: AppViewModel) {
                 sort = sort,
                 page = p,
             ).onSuccess { result ->
-                records = if (p == 1) result.records else records + result.records
+                records = if (p == 1) result.records else (records + result.records).distinctBy { it.id }
                 statuses = result.statuses
                 expansions = result.expansions
                 page = p
@@ -139,6 +141,12 @@ fun SearchScreen(nav: NavController, vm: AppViewModel) {
 
     LaunchedEffect(Unit) {
         Repository.history().onSuccess { history = it }
+    }
+    LaunchedEffect(incomingQuery) {
+        val q = incomingQuery ?: return@LaunchedEffect
+        query = q
+        vm.consumeIncomingQuery()
+        runSearch(1, overrideQuery = q)
     }
 
     Scaffold(
