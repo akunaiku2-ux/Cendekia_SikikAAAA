@@ -2975,7 +2975,10 @@ fn op_slovin(args: &Value) -> Res<Value> {
 fn op_cochran(args: &Value) -> Res<Value> {
     let p = arg_f64(args, "p");
     let margin = arg_f64(args, "margin");
-    let population = args.get("population").and_then(|v| v.as_f64()).filter(|&n| n > 0.0);
+    let population = args
+        .get("population")
+        .and_then(|v| v.as_f64())
+        .filter(|&n| n > 0.0);
     let r = cendekia_data::samplesize::cochran_proportion(p, margin, population)
         .ok_or_else(|| AppError::new("config", "masukkan 0<p<1 dan 0<m<1"))?;
     Ok(serde_json::to_value(r).unwrap_or_default())
@@ -4723,13 +4726,13 @@ mod contract_tests {
         let data = &reply["data"];
         assert_eq!(data["n"], json!(385.0));
         let formula = data["formula"].as_str().unwrap_or("");
-        assert!(!formula.contains("/N"), "unexpected finite formula: {formula}");
+        assert!(!formula.contains("/N"), "unexpected: {formula}");
 
         let args_fin = json!({"p": 0.5, "margin": 0.05, "population": 500});
         let finite = answer("sample_cochran", &args_fin);
         assert_eq!(finite["ok"], json!(true));
         let f = finite["data"]["formula"].as_str().unwrap_or("");
-        assert!(f.contains("/N"), "expected finite-population formula: {f}");
+        assert!(f.contains("/N"), "expected finite: {f}");
     }
 
     #[test]
@@ -4742,7 +4745,8 @@ mod contract_tests {
         assert!(data.get("jaccard").and_then(|v| v.as_f64()).is_some());
         let lcw = data.get("longest_common_words").and_then(|v| v.as_u64());
         assert!(lcw.unwrap_or(0) > 0);
-        assert!(data.get("flagged_sentences").and_then(|v| v.as_array()).is_some());
+        let flagged = data.get("flagged_sentences").and_then(|v| v.as_array());
+        assert!(flagged.is_some());
     }
 
     #[test]
