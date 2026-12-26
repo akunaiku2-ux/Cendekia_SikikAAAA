@@ -15,6 +15,45 @@ pub const PORTALS: &[&str] = &[
 
 pub struct Katadata;
 
+pub fn parse_ckan_response(portal: &str, v: &serde_json::Value) -> Vec<crate::model::Record> {
+    let mut out = Vec::new();
+    if let Some(arr) = v
+        .get("result")
+        .and_then(|r| r.get("results"))
+        .and_then(|x| x.as_array())
+    {
+        for p in arr {
+            let mut r = crate::model::Record::new(
+                "katadata",
+                Kind::Dataset,
+                p.get("title")
+                    .and_then(|x| x.as_str())
+                    .unwrap_or("Dataset")
+                    .to_string(),
+            );
+            if let Some(url) = p
+                .get("url")
+                .and_then(|x| x.as_str())
+                .map(str::trim)
+                .filter(|u| !u.is_empty())
+            {
+                r.urls.push(url.to_string());
+            } else if let Some(name) = p
+                .get("name")
+                .and_then(|x| x.as_str())
+                .map(str::trim)
+                .filter(|n| !n.is_empty())
+            {
+                r.urls.push(format!("{portal}/dataset/{name}"));
+            }
+            r.venue = Some(portal.to_string());
+            r.oa_status = crate::model::OaStatus::Diamond;
+            out.push(r);
+        }
+    }
+    out
+}
+
 #[async_trait]
 impl Provider for Katadata {
     fn id(&self) -> &'static str {
@@ -38,35 +77,44 @@ impl Provider for Katadata {
                 10
             );
             if let Ok(v) = crate::ctx::fetch_json(ctx, &url, crate::cache::TTL_STATS).await {
-                if let Some(arr) = v
-                    .get("result")
-                    .and_then(|r| r.get("results"))
-                    .and_then(|x| x.as_array())
-                {
-                    for p in arr {
-                        let mut r = crate::model::Record::new(
-                            "katadata",
-                            Kind::Dataset,
-                            p.get("title")
-                                .and_then(|x| x.as_str())
-                                .unwrap_or("Dataset")
-                                .to_string(),
-                        );
-                        if let Some(url) = p.get("url").and_then(|x| x.as_str()) {
-                            r.urls.push(url.to_string());
-                        } else {
-                            r.urls.push(format!(
-                                "{portal}/dataset/{}",
-                                p.get("name").and_then(|x| x.as_str()).unwrap_or("")
-                            ));
-                        }
-                        r.venue = Some(portal.to_string());
-                        r.oa_status = crate::model::OaStatus::Diamond;
-                        out.push(r);
-                    }
-                }
+                out.extend(parse_ckan_response(portal, &v));
             }
         }
         Ok(out)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn empty_ckan_url_falls_back_to_dataset_slug() {
+        let payload = serde_json::json!({
+            "result": {
+                "results": [
+                    {
+                        "title": "Kemiskinan Jawa Barat",
+                        "name": "kemiskinan-jabar",
+                        "url": "   "
+                    },
+                    {
+                        "title": "Direct Link",
+                        "name": "direct-link",
+                        "url": "https://data.katadata.co.id/d/1"
+                    }
+                ]
+            }
+        });
+        let recs = parse_ckan_response("https://data.jabarprov.go.id", &payload);
+        assert_eq!(recs.len(), 2);
+        assert_eq!(
+            recs[0].urls.first().map(String::as_str),
+            Some("https://data.jabarprov.go.id/dataset/kemiskinan-jabar")
+        );
+        assert_eq!(
+            recs[1].urls.first().map(String::as_str),
+            Some("https://data.katadata.co.id/d/1")
+        );
     }
 }

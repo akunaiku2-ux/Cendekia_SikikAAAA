@@ -121,8 +121,12 @@ pub fn parse_query(text: &str) -> ParsedDataQuery {
         q.region_name = Some(name.clone());
         rest = rest.replace(&name, " ");
         let lower_name = name.to_lowercase();
-        if let Some(pos) = rest.to_lowercase().find(&lower_name) {
-            rest.replace_range(pos..pos + lower_name.len(), " ");
+        let lower_rest = rest.to_lowercase();
+        if let Some(pos) = lower_rest.find(&lower_name) {
+            let end = pos + lower_name.len();
+            if rest.is_char_boundary(pos) && rest.is_char_boundary(end) {
+                rest.replace_range(pos..end, " ");
+            }
         }
     }
     // years: "2015–2024", "2015-2024", "2015 sampai 2024"

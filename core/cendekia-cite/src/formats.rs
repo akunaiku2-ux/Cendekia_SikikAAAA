@@ -286,19 +286,45 @@ fn parse_bibtex_fields(body: &str) -> Vec<(String, String)> {
     fields
 }
 
+fn find_matching_brace(s: &str, open_idx: usize) -> Option<usize> {
+    let mut depth = 0i32;
+    let mut escaped = false;
+    for (rel, ch) in s[open_idx..].char_indices() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        if ch == '\\' {
+            escaped = true;
+            continue;
+        }
+        match ch {
+            '{' => depth += 1,
+            '}' => {
+                depth -= 1;
+                if depth == 0 {
+                    return Some(open_idx + rel);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
 pub fn from_bibtex(text: &str) -> Vec<Record> {
     let mut out = Vec::new();
     let mut rest = text;
     while let Some(at) = rest.find('@') {
         rest = &rest[at + 1..];
         let Some(open) = rest.find('{') else { break };
-        let Some(close) = rest.find("\n}\n").or_else(|| rest.rfind('}')) else {
+        let Some(close) = find_matching_brace(rest, open) else {
             break;
         };
         let entry_type = rest[..open].trim().to_ascii_lowercase();
-        let body = &rest[open + 1..close.min(rest.len())];
+        let body = &rest[open + 1..close];
         let body_trim = body.trim();
-        rest = &rest[close.min(rest.len())..];
+        rest = &rest[close + 1..];
         if entry_type.contains("comment") || entry_type.contains("string") {
             continue;
         }
@@ -351,6 +377,7 @@ pub fn from_bibtex(text: &str) -> Vec<Record> {
         if let Some((_, u)) = fields.iter().find(|(k, _)| k == "url") {
             r.urls.push(u.clone());
         }
+        r.compute_id();
         out.push(r);
     }
     out
@@ -581,5 +608,17 @@ mod tests {
         assert_eq!(obj["url"], "https://example.org/paper");
         assert_eq!(obj["creators"][0]["firstName"], "Budi");
         assert_eq!(obj["creators"][0]["lastName"], "Santoso");
+    }
+
+    #[test]
+    fn bibtex_parses_multiple_entries_with_crlf_or_nested_braces() {
+        let bib = "@article{k1,\r\n  author = {Budi Santoso},\r\n  title = {Study of {DNA} in Aceh},\r\n  year = {2022}\r\n}\r\n@book{k2, title = {Second Entry}, year = {2023}}";
+        let recs = from_bibtex(bib);
+        assert_eq!(recs.len(), 2);
+        assert_eq!(recs[0].title, "Study of {DNA} in Aceh");
+        assert_eq!(recs[0].year, Some(2022));
+        assert_eq!(recs[1].title, "Second Entry");
+        assert_eq!(recs[1].kind, Kind::Book);
+        assert_eq!(recs[1].year, Some(2023));
     }
 }

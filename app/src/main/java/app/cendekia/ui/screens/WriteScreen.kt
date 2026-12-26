@@ -299,9 +299,17 @@ private fun CheckTab() {
     ) { uri ->
         uri ?: return@rememberLauncherForActivityResult
         scope.launch {
+            error = null
+            check = null
+            fitness = null
             val target = File(context.cacheDir, "check.docx")
-            context.contentResolver.openInputStream(uri)?.use { input ->
+            val copied = context.contentResolver.openInputStream(uri)?.use { input ->
                 target.outputStream().use { output -> input.copyTo(output, 512 * 1024) }
+                true
+            } ?: false
+            if (!copied) {
+                error = context.getString(R.string.common_failed)
+                return@launch
             }
             Repository.checkDocx(target).onSuccess { check = it }.onFailure { error = ErrorText.of(context, it) }
             Repository.fitness(target).onSuccess { fitness = it }

@@ -85,6 +85,21 @@ pub fn extract_citations(wikitext: &str, article: &str, lang: &str) -> Vec<WikiR
     out
 }
 
+/// Build a Wikipedia article URL with proper percent-encoding for special characters.
+pub fn article_url(lang: &str, title: &str) -> String {
+    const WIKI_PATH: &percent_encoding::AsciiSet = &percent_encoding::NON_ALPHANUMERIC
+        .remove(b'_')
+        .remove(b'-')
+        .remove(b'.')
+        .remove(b':')
+        .remove(b'(')
+        .remove(b')')
+        .remove(b'/');
+    let slug = title.replace(' ', "_");
+    let encoded = percent_encoding::utf8_percent_encode(&slug, WIKI_PATH);
+    format!("https://{lang}.wikipedia.org/wiki/{encoded}")
+}
+
 /// Search Wikipedia (both languages) and return article hits as Records.
 pub async fn search_articles(ctx: &Ctx, text: &str, lang: &str) -> Result<Vec<Record>> {
     let api = if lang == "id" { ID_WIKI } else { EN_WIKI };
@@ -113,11 +128,7 @@ pub async fn search_articles(ctx: &Ctx, text: &str, lang: &str) -> Result<Vec<Re
             let mut r = Record::new("wikipedia", Kind::Other, title.clone());
             r.source_ids
                 .push(("wikipedia".into(), format!("{lang}:{title}")));
-            r.urls.push(format!(
-                "https://{}.wikipedia.org/wiki/{}",
-                lang,
-                title.replace(' ', "_")
-            ));
+            r.urls.push(article_url(lang, &title));
             r.abstract_ = json_str(s, &["snippet"]).map(crate::rss::strip_html);
             r.lang = Some(lang.to_string());
             r.oa_status = OaStatus::Diamond;
@@ -249,5 +260,17 @@ mod tests {
         assert_eq!(refs.len(), 2);
         assert_eq!(refs[0].doi.as_deref(), Some("10.1000/abc"));
         assert_eq!(refs[1].isbn.as_deref(), Some("9780306406157"));
+    }
+
+    #[test]
+    fn article_url_encodes_reserved_characters() {
+        assert_eq!(
+            article_url("en", "C# (programming language)"),
+            "https://en.wikipedia.org/wiki/C%23_(programming_language)"
+        );
+        assert_eq!(
+            article_url("id", "Tanya & Jawab?"),
+            "https://id.wikipedia.org/wiki/Tanya_%26_Jawab%3F"
+        );
     }
 }
