@@ -265,7 +265,10 @@ mod tests {
     #[test]
     fn article_url_encodes_reserved_characters() {
         let u1 = article_url("en", "C# (programming language)");
-        assert_eq!(u1, "https://en.wikipedia.org/wiki/C%23_(programming_language)");
+        assert_eq!(
+            u1,
+            "https://en.wikipedia.org/wiki/C%23_(programming_language)"
+        );
         let u2 = article_url("id", "Tanya & Jawab?");
         assert_eq!(u2, "https://id.wikipedia.org/wiki/Tanya_%26_Jawab%3F");
     }

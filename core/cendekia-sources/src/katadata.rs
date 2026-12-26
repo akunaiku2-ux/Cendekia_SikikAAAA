@@ -109,7 +109,10 @@ mod tests {
         let recs = parse_ckan_response("https://data.jabarprov.go.id", &payload);
         assert_eq!(recs.len(), 2);
         let u0 = recs[0].urls.first().map(String::as_str);
-        assert_eq!(u0, Some("https://data.jabarprov.go.id/dataset/kemiskinan-jabar"));
+        assert_eq!(
+            u0,
+            Some("https://data.jabarprov.go.id/dataset/kemiskinan-jabar")
+        );
         let u1 = recs[1].urls.first().map(String::as_str);
         assert_eq!(u1, Some("https://data.katadata.co.id/d/1"));
     }
