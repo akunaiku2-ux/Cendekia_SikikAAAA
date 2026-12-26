@@ -34,15 +34,19 @@ fn map_node(n: &Value) -> Record {
         .map(|s| crate::rss::strip_html(s).chars().take(600).collect());
     r.date = str_at(&attrs, &["date_created"]).map(|s| s.to_string());
     r.year = crate::util::safe_year(r.date.as_deref());
-    if let Some(contribs) = n
+    let contribs = n
         .get("embeds")
         .and_then(|e| e.get("contributors"))
-        .and_then(|c| c.get("data").and_then(|x| x.as_array()).or_else(|| c.as_array()))
-    {
+        .and_then(|c| {
+            c.get("data")
+                .and_then(|x| x.as_array())
+                .or_else(|| c.as_array())
+        });
+    if let Some(contribs) = contribs {
         for c in contribs {
-            if let Some(name) = str_at(c, &["embeds", "users", "data", "attributes", "full_name"])
-                .or_else(|| str_at(c, &["attributes", "full_name"]))
-            {
+            let name = str_at(c, &["embeds", "users", "data", "attributes", "full_name"])
+                .or_else(|| str_at(c, &["attributes", "full_name"]));
+            if let Some(name) = name {
                 r.authors.push(Author {
                     name: name.to_string(),
                     ..Default::default()

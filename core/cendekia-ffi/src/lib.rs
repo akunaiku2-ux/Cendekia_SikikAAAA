@@ -1295,7 +1295,8 @@ fn op_lookup(args: &Value) -> Res<Value> {
             }
         }
         if let Some(isbn) = cendekia_sources::normalize::norm_isbn(&identifier) {
-            if let Ok(Some(mut r)) = block_on(cendekia_sources::openlibrary::by_isbn(&ctx, &isbn)) {
+            let res = block_on(cendekia_sources::openlibrary::by_isbn(&ctx, &isbn));
+            if let Ok(Some(mut r)) = res {
                 if r.id_internal.is_empty() {
                     r.compute_id();
                 }
@@ -3235,7 +3236,8 @@ fn op_map_render(args: &Value) -> Res<Value> {
                 values
                     .iter()
                     .find(|(k, _)| {
-                        (!code_key.is_empty() && k.trim().to_ascii_lowercase() == code_key)
+                        let k_code = k.trim().to_ascii_lowercase();
+                        (!code_key.is_empty() && k_code == code_key)
                             || cendekia_data::mapdata::norm_region_name(k) == name_key
                     })
                     .map(|(_, v)| *v)
