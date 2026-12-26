@@ -110,14 +110,16 @@ fun ReaderScreen(nav: NavController, itemId: Long) {
             val savedPage = ((item?.lastPage ?: 1L).toInt() - 1).coerceAtLeast(0)
             if (savedPage > 0) page = savedPage
             val existing = item?.filePath?.let { File(it) }
-            if (existing != null && existing.exists()) {
+            if (existing != null && existing.exists() && isValidPdf(existing)) {
                 pdfFile = existing
                 return@onSuccess
             }
             val cached = File(File(context.filesDir, "downloads"), "item-$itemId.pdf")
-            if (cached.exists() && cached.length() > 1024) {
+            if (isValidPdf(cached)) {
                 pdfFile = cached
                 return@onSuccess
+            } else if (cached.exists()) {
+                cached.delete()
             }
             val recordId = item?.recordId
             if (recordId != null) {
@@ -241,14 +243,28 @@ fun ReaderScreen(nav: NavController, itemId: Long) {
                                     }
                                     if (hit != null) {
                                         val midY = (hit.optDouble("top", 0.0) + hit.optDouble("bottom", 0.0)) / 2.0
-                                        val line = page0.chunks
+                                        val lineChunks = page0.chunks
                                             .filter { c ->
                                                 val cy = (c.optDouble("top", 0.0) + c.optDouble("bottom", 0.0)) / 2.0
                                                 kotlin.math.abs(cy - midY) <= 8.0
                                             }
                                             .sortedBy { it.optDouble("left", 0.0) }
-                                            .joinToString("") { it.optString("text") }
-                                            .trim()
+                                        val line = buildString {
+                                            var prevRight: Double? = null
+                                            for (c in lineChunks) {
+                                                val chunkText = c.optString("text")
+                                                if (chunkText.isEmpty()) continue
+                                                val left = c.optDouble("left", 0.0)
+                                                val right = c.optDouble("right", left)
+                                                if (prevRight != null && left - prevRight > 1.5 &&
+                                                    isNotEmpty() && !last().isWhitespace() && !chunkText.first().isWhitespace()
+                                                ) {
+                                                    append(' ')
+                                                }
+                                                append(chunkText)
+                                                prevRight = maxOf(prevRight ?: right, right)
+                                            }
+                                        }.trim()
                                         val quote = line.ifBlank { hit.optString("text") }
                                         scope.launch {
                                             Repository.addHighlight(itemId, (page + 1).toLong(), quote, "amber", null, null, null)
@@ -350,18 +366,59 @@ fun ReaderScreen(nav: NavController, itemId: Long) {
     }
 }
 
+private fun isValidPdf(file: File): Boolean {
+    if (!file.exists() || file.length() < 1024L) return false
+    return runCatching {
+        val buf = ByteArray(1024)
+        val read = file.inputStream().use { it.read(buf) }
+        if (read < 5) false
+        else String(buf, 0, read, Charsets.US_ASCII).contains("%PDF-")
+    }.getOrDefault(false)
+}
+
 private fun downloadPdf(context: android.content.Context, url: String, itemId: Long): File? = runCatching {
     val dir = File(context.filesDir, "downloads").apply { mkdirs() }
     val target = File(dir, "item-$itemId.pdf")
-    val connection = URL(url).openConnection()
-    connection.connectTimeout = 15_000
-    connection.readTimeout = 60_000
-    connection.setRequestProperty("User-Agent", "Cendekia/1.0 (https://github.com/akunaiku2-ux/Cendekia_SikikAAAA)")
-    connection.getInputStream().use { input ->
-        target.outputStream().use { output -> input.copyTo(output, 256 * 1024) }
+    val tmp = File(dir, "item-$itemId.pdf.tmp")
+    var currentUrl = url
+    var conn: java.net.HttpURLConnection? = null
+    try {
+        for (hop in 0..5) {
+            val parsed = URL(currentUrl)
+            if (parsed.protocol != "https" && parsed.protocol != "http") return@runCatching null
+            val next = (parsed.openConnection() as? java.net.HttpURLConnection) ?: return@runCatching null
+            next.instanceFollowRedirects = false
+            next.connectTimeout = 15_000
+            next.readTimeout = 60_000
+            next.setRequestProperty("User-Agent", "Cendekia/1.0 (https://github.com/akunaiku2-ux/Cendekia_SikikAAAA)")
+            val code = next.responseCode
+            if (code in 300..399) {
+                val loc = next.getHeaderField("Location")?.takeIf { it.isNotBlank() }
+                next.disconnect()
+                if (loc == null || hop == 5) return@runCatching null
+                currentUrl = URL(parsed, loc).toString()
+                continue
+            }
+            conn = next
+            break
+        }
+        val active = conn ?: return@runCatching null
+        if (active.responseCode !in 200..299) return@runCatching null
+        active.inputStream.use { input ->
+            tmp.outputStream().use { output -> input.copyTo(output, 256 * 1024) }
+        }
+        if (!isValidPdf(tmp)) {
+            tmp.delete()
+            return@runCatching null
+        }
+        if (target.exists()) target.delete()
+        if (!tmp.renameTo(target)) {
+            tmp.copyTo(target, overwrite = true)
+            tmp.delete()
+        }
+        if (isValidPdf(target)) target else null
+    } finally {
+        conn?.disconnect()
+        if (tmp.exists()) tmp.delete()
     }
-    if (target.length() < 1024) return@runCatching null
-    val header = ByteArray(5)
-    target.inputStream().use { it.read(header) }
-    if (String(header).startsWith("%PDF")) target else null
 }.getOrNull()

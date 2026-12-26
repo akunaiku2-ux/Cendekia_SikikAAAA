@@ -188,10 +188,12 @@ fun DetailScreen(nav: NavController, recordId: String, vm: AppViewModel) {
                     }) { Text(stringResource(R.string.detail_cite)) }
                     IconButton(onClick = {
                         val url = rec.urls.firstOrNull() ?: rec.doi?.let { "https://doi.org/$it" } ?: return@IconButton
-                        context.startActivity(Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, "${rec.title}\n$url")
-                        })
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, "${rec.title}\n$url")
+                            })
+                        }.onFailure { snackbar(scope, snackbarHostState, context.getString(R.string.common_failed)) }
                     }) { Icon(Icons.Outlined.Share, contentDescription = stringResource(R.string.common_share)) }
                 }
 
@@ -215,7 +217,9 @@ fun DetailScreen(nav: NavController, recordId: String, vm: AppViewModel) {
                             maxLines = 1,
                         )
                         TextButton(onClick = {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                            }.onFailure { snackbar(scope, snackbarHostState, context.getString(R.string.common_failed)) }
                         }) {
                             Icon(Icons.Outlined.Language, null, Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
@@ -256,7 +260,9 @@ fun DetailScreen(nav: NavController, recordId: String, vm: AppViewModel) {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             TextButton(onClick = {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(loc.optString("url"))))
+                                runCatching {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(loc.optString("url"))))
+                                }.onFailure { snackbar(scope, snackbarHostState, context.getString(R.string.common_failed)) }
                             }) { Text(loc.optString("url"), maxLines = 1) }
                         }
                     }
@@ -273,13 +279,17 @@ fun DetailScreen(nav: NavController, recordId: String, vm: AppViewModel) {
                         }
                         TextButton(onClick = {
                             val mail = email.optString("email").ifBlank { "" }
-                            context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$mail?subject=${Uri.encode(email.optString("subject"))}&body=${Uri.encode(email.optString("body"))}")))
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$mail?subject=${Uri.encode(email.optString("subject"))}&body=${Uri.encode(email.optString("body"))}")))
+                            }.onFailure { snackbar(scope, snackbarHostState, context.getString(R.string.common_failed)) }
                         }) { Text(stringResource(R.string.detail_email_author)) }
                     }
                     route.proxy?.let { proxy ->
                         Text(stringResource(R.string.detail_campus_proxy), style = MaterialTheme.typography.titleMedium)
                         TextButton(onClick = {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(proxy.optString("url"))))
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(proxy.optString("url"))))
+                            }.onFailure { snackbar(scope, snackbarHostState, context.getString(R.string.common_failed)) }
                         }) { Text(proxy.optString("url"), maxLines = 1) }
                     }
                     route.alternatives.forEach { alt ->

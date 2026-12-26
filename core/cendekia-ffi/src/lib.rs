@@ -899,7 +899,10 @@ fn op_test_key(args: &Value) -> Res<Value> {
             }
             "unpaywall" | "email" => {
                 let mail = ctx.keys.get("email").unwrap_or("test@example.com");
-                let url = format!("https://api.unpaywall.org/v2/10.1038/nature12373?email={mail}");
+                let url = format!(
+                    "https://api.unpaywall.org/v2/10.1038/nature12373?{}",
+                    cendekia_sources::ctx::qs(&[("email", mail.to_string())])
+                );
                 Some((ctx.client.get(&url), true))
             }
             _ => None,
@@ -1069,45 +1072,51 @@ fn op_search(args: &Value) -> Res<Value> {
             .collect();
 
         // Identifier fast-path: DOI → OpenAlex → Crossref; ISBN → Open Library.
-        if let Some(doi) = analysis.doi.clone() {
-            let openalex = selected.iter().any(|p| p.id() == "openalex");
-            if openalex {
-                if let Ok(Some(mut rec)) =
-                    block_on(cendekia_sources::openalex::get_work(&ctx, &doi))
-                {
-                    if rec.doi.is_none() {
-                        rec.doi = Some(doi.clone());
+        if page == 1 && !only_oa {
+            if let Some(doi) = analysis.doi.clone() {
+                let openalex = selected.iter().any(|p| p.id() == "openalex");
+                if openalex {
+                    if let Ok(Some(mut rec)) =
+                        block_on(cendekia_sources::openalex::get_work(&ctx, &doi))
+                    {
+                        if rec.doi.is_none() {
+                            rec.doi = Some(doi.clone());
+                        }
+                        if rec.id_internal.is_empty() {
+                            rec.compute_id();
+                        }
+                        if let Ok(conn) = i.conn.lock() {
+                            persist(&conn, &rec);
+                        }
+                        return Ok(json!({
+                            "records": [record_json(&rec)],
+                            "statuses": [],
+                            "query_expanded": expanded,
+                            "expansions": expansions_json(&analysis),
+                            "page": page,
+                        }));
                     }
-                    if rec.id_internal.is_empty() {
-                        rec.compute_id();
-                    }
-                    if let Ok(conn) = i.conn.lock() {
-                        persist(&conn, &rec);
-                    }
-                    return Ok(json!({
-                        "records": [record_json(&rec)],
-                        "statuses": [],
-                        "query_expanded": expanded,
-                        "expansions": expansions_json(&analysis),
-                        "page": page,
-                    }));
                 }
             }
-        }
-        if let Some(isbn) = analysis.isbn.clone() {
-            if selected.iter().any(|p| p.id() == "openlibrary") {
-                if let Ok(Some(rec)) = block_on(cendekia_sources::openlibrary::by_isbn(&ctx, &isbn))
-                {
-                    if let Ok(conn) = i.conn.lock() {
-                        persist(&conn, &rec);
+            if let Some(isbn) = analysis.isbn.clone() {
+                if selected.iter().any(|p| p.id() == "openlibrary") {
+                    if let Ok(Some(mut rec)) =
+                        block_on(cendekia_sources::openlibrary::by_isbn(&ctx, &isbn))
+                    {
+                        if rec.id_internal.is_empty() {
+                            rec.compute_id();
+                        }
+                        if let Ok(conn) = i.conn.lock() {
+                            persist(&conn, &rec);
+                        }
+                        return Ok(json!({
+                            "records": [record_json(&rec)],
+                            "statuses": [],
+                            "query_expanded": expanded,
+                            "expansions": expansions_json(&analysis),
+                            "page": page,
+                        }));
                     }
-                    return Ok(json!({
-                        "records": [record_json(&rec)],
-                        "statuses": [],
-                        "query_expanded": expanded,
-                        "expansions": expansions_json(&analysis),
-                        "page": page,
-                    }));
                 }
             }
         }
@@ -1260,13 +1269,25 @@ fn op_lookup(args: &Value) -> Res<Value> {
         drop(conn);
         let ctx = i.ctx.lock().map_err(|_| AppError::other("lock"))?.clone();
         if let Some(doi) = cendekia_sources::normalize::norm_doi(&identifier) {
-            if let Ok(Some(r)) = block_on(cendekia_sources::openalex::get_work(&ctx, &doi)) {
+            if let Ok(Some(mut r)) = block_on(cendekia_sources::openalex::get_work(&ctx, &doi)) {
+                if r.doi.is_none() {
+                    r.doi = Some(doi.clone());
+                }
+                if r.id_internal.is_empty() {
+                    r.compute_id();
+                }
                 if let Ok(conn) = i.conn.lock() {
                     persist(&conn, &r);
                 }
                 return Ok(json!({"record": record_json(&r)}));
             }
-            if let Ok(Some(r)) = block_on(cendekia_sources::crossref::get_work(&ctx, &doi)) {
+            if let Ok(Some(mut r)) = block_on(cendekia_sources::crossref::get_work(&ctx, &doi)) {
+                if r.doi.is_none() {
+                    r.doi = Some(doi.clone());
+                }
+                if r.id_internal.is_empty() {
+                    r.compute_id();
+                }
                 if let Ok(conn) = i.conn.lock() {
                     persist(&conn, &r);
                 }
@@ -1274,7 +1295,11 @@ fn op_lookup(args: &Value) -> Res<Value> {
             }
         }
         if let Some(isbn) = cendekia_sources::normalize::norm_isbn(&identifier) {
-            if let Ok(Some(r)) = block_on(cendekia_sources::openlibrary::by_isbn(&ctx, &isbn)) {
+            let res = block_on(cendekia_sources::openlibrary::by_isbn(&ctx, &isbn));
+            if let Ok(Some(mut r)) = res {
+                if r.id_internal.is_empty() {
+                    r.compute_id();
+                }
                 if let Ok(conn) = i.conn.lock() {
                     persist(&conn, &r);
                 }
@@ -1282,7 +1307,10 @@ fn op_lookup(args: &Value) -> Res<Value> {
             }
         }
         if let Some(arxiv) = identifier.strip_prefix("arxiv:") {
-            if let Ok(Some(r)) = block_on(cendekia_sources::arxiv::by_id(&ctx, arxiv)) {
+            if let Ok(Some(mut r)) = block_on(cendekia_sources::arxiv::by_id(&ctx, arxiv)) {
+                if r.id_internal.is_empty() {
+                    r.compute_id();
+                }
                 if let Ok(conn) = i.conn.lock() {
                     persist(&conn, &r);
                 }
@@ -3203,10 +3231,15 @@ fn op_map_render(args: &Value) -> Res<Value> {
         let keyed: Vec<Option<f64>> = shapes
             .iter()
             .map(|sh| {
-                let key = cendekia_data::mapdata::norm_region_name(&sh.name);
+                let name_key = cendekia_data::mapdata::norm_region_name(&sh.name);
+                let code_key = sh.code.trim().to_ascii_lowercase();
                 values
                     .iter()
-                    .find(|(k, _)| cendekia_data::mapdata::norm_region_name(k) == key)
+                    .find(|(k, _)| {
+                        let k_code = k.trim().to_ascii_lowercase();
+                        (!code_key.is_empty() && k_code == code_key)
+                            || cendekia_data::mapdata::norm_region_name(k) == name_key
+                    })
                     .map(|(_, v)| *v)
             })
             .collect();
