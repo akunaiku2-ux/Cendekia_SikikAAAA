@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 448" width="880" height="448" role="img"><title>Kemampuan Cendekia</title><desc>Enam ubin kemampuan berikon, yaitu pencarian FTS5, tiga puluh sumber, sitasi asli, ekspor PDFium, tanpa akun, dan indeks mingguan.</desc><style>
+.sans{font-family:'Inter','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif}
+.serif{font-family:Georgia,'Times New Roman',serif}
+.mono{font-family:Consolas,'SF Mono','Liberation Mono',monospace}
+.eyebrow{font-size:12.5px;font-weight:600;letter-spacing:.22em}
+.title{font-size:20px;font-weight:700}
+.node-s{font-size:11px;letter-spacing:.04em}
+.foot{font-size:12px;letter-spacing:.05em}
+.phase{font-size:13px;font-weight:600}
+.band{font-size:12px;font-weight:700;letter-spacing:.2em}
+.tile-t{font-size:15.5px;font-weight:600}
+.tile-s{font-size:11px;letter-spacing:.03em}
+.step-t{font-size:15.5px;font-weight:600}
+.step-s{font-size:11.5px;letter-spacing:.03em}
+.rise{animation:riseIn .85s cubic-bezier(.37,0,.63,1) both;transform-box:fill-box}
+.breath{animation:breath 4.6s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+.drift{animation:drift 5.6s ease-in-out infinite alternate;transform-box:fill-box}
+.sway{animation:sway 6.8s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:top center}
+.spar{animation:spar 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.bar{animation:barP 3.4s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+.iconp{animation:iconP 4.4s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+.pkt{animation:travel 7.2s cubic-bezier(.37,0,.63,1) infinite}
+.echo{animation:echoA 7.2s ease-out infinite;transform-box:fill-box;transform-origin:center}
+.dest{animation:destG 7.2s linear infinite}
+.flow{stroke-dasharray:1 7;animation:flowA 1s linear infinite}
+.cone{animation:coneP 4.6s ease-in-out infinite alternate}
+.mote{animation:moteA 4.6s ease-in-out infinite;transform-box:fill-box}
+.orbit{animation:spinA 14s linear infinite;transform-box:fill-box;transform-origin:center}
+.flutter{animation:flutA 7.5s ease-in-out infinite;transform-box:fill-box;transform-origin:left center}
+.blob{animation:blobA 9s ease-in-out infinite alternate;transform-box:fill-box}
+.dotp{animation:dotA 2.8s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+.draw{animation:drawA .9s cubic-bezier(.37,0,.63,1) both;transform-box:fill-box;transform-origin:left center}
+.pa{animation:phA 7.2s linear infinite}
+.pb{animation:phB 7.2s linear infinite}
+.pc{animation:phC 7.2s linear infinite}
+@keyframes riseIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes breath{from{opacity:.5;transform:scale(.97)}to{opacity:.9;transform:scale(1.03)}}
+@keyframes drift{from{transform:translateY(-3px) rotate(-1deg)}to{transform:translateY(3px) rotate(1deg)}}
+@keyframes sway{from{transform:rotate(-3.5deg)}to{transform:rotate(3.5deg)}}
+@keyframes spar{0%,100%{transform:scale(.65) rotate(0deg);opacity:.4}50%{transform:scale(1.08) rotate(18deg);opacity:1}}
+@keyframes barP{from{transform:scaleY(.8)}to{transform:scaleY(1)}}
+@keyframes iconP{from{transform:scale(1)}to{transform:scale(1.07)}}
+@keyframes travel{0%{offset-distance:0%;opacity:0}5%{opacity:1}40%{opacity:1}47%{offset-distance:100%;opacity:0}100%{offset-distance:100%;opacity:0}}
+@keyframes echoA{0%,44%{transform:scale(.45);opacity:0}48%{opacity:.75}66%{transform:scale(1.55);opacity:0}100%{transform:scale(1.55);opacity:0}}
+@keyframes destG{0%,40%{opacity:.07}47%{opacity:.55}64%{opacity:.09}100%{opacity:.09}}
+@keyframes flowA{to{stroke-dashoffset:-8}}
+@keyframes coneP{from{opacity:.07}to{opacity:.18}}
+@keyframes moteA{0%{transform:translateY(0);opacity:0}30%{opacity:.95}100%{transform:translateY(-16px);opacity:0}}
+@keyframes spinA{to{transform:rotate(360deg)}}
+@keyframes flutA{0%{transform:scaleX(1)}8%{transform:scaleX(.35)}16%{transform:scaleX(1)}42%{transform:scaleX(1)}50%{transform:scaleX(.35)}58%{transform:scaleX(1)}100%{transform:scaleX(1)}}
+@keyframes blobA{from{transform:translate(-5px,-3px)}to{transform:translate(5px,4px)}}
+@keyframes dotA{from{transform:scale(.8)}to{transform:scale(1.18)}}
+@keyframes drawA{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes phA{0%,30%{opacity:1}35%,95%{opacity:0}100%{opacity:1}}
+@keyframes phB{0%,33%{opacity:0}38%,62%{opacity:1}67%,100%{opacity:0}}
+@keyframes phC{0%,65%{opacity:0}70%,94%{opacity:1}99%,100%{opacity:0}}
+@media (prefers-reduced-motion: reduce){
+.rise,.breath,.drift,.sway,.spar,.bar,.iconp,.pkt,.echo,.dest,.flow,.cone,.mote,.orbit,.flutter,.blob,.dotp,.draw{animation:none!important}
+.spar,.pkt,.echo,.dest,.mote,.orbit{opacity:0!important}
+.pb,.pc{opacity:0!important}
+.pa{opacity:1!important}
+}
+</style><rect x="1" y="1" width="878" height="446" rx="24" fill="#FFF8EE" stroke="#E6DAC3"/><text x="36" y="42" fill="#27685A" class="mono eyebrow">KEMAMPUAN · TINGGAL DI PERANGKAT</text><text x="36" y="72" font-size="20" fill="#2E3049" class="sans title">Enam hal yang tidak ikut pergi</text><g transform="translate(36 100)"><g class="rise" style="animation-delay:0.0s"><rect x="0" y="0" width="256" height="124" rx="16" fill="#DFF2EA" stroke="#57A58E" stroke-width="1.5"/><g transform="translate(44 62)"><g class="iconp" style="animation-delay:0.0s"><circle cx="0" cy="0" r="22" fill="#FFFFFF" stroke="#57A58E" stroke-width="1.6"/><g transform="scale(0.85)"><g fill="none" stroke="#27685A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="-2" cy="-2" r="6.5"/><path d="M3 3 L9.5 9.5 M-4.8 -2 H0.8"/></g></g></g></g><text x="240" y="26" text-anchor="end" fill="#27685A" font-size="11" font-weight="700" class="mono">01</text><text x="80" y="50" fill="#2E3049" class="sans tile-t">Pencarian FTS5</text><text x="80" y="72" fill="#5A5C70" class="mono tile-s">indeks teks penuh</text><text x="80" y="90" fill="#5A5C70" class="mono tile-s">SQLite WAL lokal</text></g></g><g transform="translate(312 100)"><g class="rise" style="animation-delay:0.09s"><rect x="0" y="0" width="256" height="124" rx="16" fill="#DFEDF7" stroke="#6FA3C7" stroke-width="1.5"/><g transform="translate(44 62)"><g class="iconp" style="animation-delay:0.09s"><circle cx="0" cy="0" r="22" fill="#FFFFFF" stroke="#6FA3C7" stroke-width="1.6"/><g transform="scale(0.85)"><g fill="none" stroke="#38657F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="0" cy="0" r="9.5"/><ellipse cx="0" cy="0" rx="4.2" ry="9.5"/><path d="M-8.8 -3.2 H8.8 M-8.8 3.2 H8.8"/></g></g></g></g><text x="240" y="26" text-anchor="end" fill="#38657F" font-size="11" font-weight="700" class="mono">02</text><text x="80" y="50" fill="#2E3049" class="sans tile-t">30 sumber terbuka</text><text x="80" y="72" fill="#5A5C70" class="mono tile-s">API publik</text><text x="80" y="90" fill="#5A5C70" class="mono tile-s">dan OAI-PMH</text></g></g><g transform="translate(588 100)"><g class="rise" style="animation-delay:0.18s"><rect x="0" y="0" width="256" height="124" rx="16" fill="#E9E3F5" stroke="#9B8CC7" stroke-width="1.5"/><g transform="translate(44 62)"><g class="iconp" style="animation-delay:0.18s"><circle cx="0" cy="0" r="22" fill="#FFFFFF" stroke="#9B8CC7" stroke-width="1.6"/><g transform="scale(0.85)"><g fill="none" stroke="#5B4A8A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M-6.5 -12 H6.5 V12 L0 7.2 L-6.5 12 Z" fill="#E9E3F5" fill-opacity=".9"/></g></g></g></g><text x="240" y="26" text-anchor="end" fill="#5B4A8A" font-size="11" font-weight="700" class="mono">03</text><text x="80" y="50" fill="#2E3049" class="sans tile-t">Sitasi sumber asli</text><text x="80" y="72" fill="#5A5C70" class="mono tile-s">quality · cite</text><text x="80" y="90" fill="#5A5C70" class="mono tile-s">bisa ditelusur balik</text></g></g><g transform="translate(36 240)"><g class="rise" style="animation-delay:0.27s"><rect x="0" y="0" width="256" height="124" rx="16" fill="#FDEBD3" stroke="#E8A06A" stroke-width="1.5"/><g transform="translate(44 62)"><g class="iconp" style="animation-delay:0.27s"><circle cx="0" cy="0" r="22" fill="#FFFFFF" stroke="#E8A06A" stroke-width="1.6"/><g transform="scale(0.85)"><g fill="none" stroke="#97582A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M-7 -12 H1.5 L8 -5.5 V12 H-7 Z M1.5 -12 V-5.5 H8"/><path d="M0 -2 V6 M-3.2 3.2 L0 6.4 L3.2 3.2"/></g></g></g></g><text x="240" y="26" text-anchor="end" fill="#97582A" font-size="11" font-weight="700" class="mono">04</text><text x="80" y="50" fill="#2E3049" class="sans tile-t">Ekspor PDFium</text><text x="80" y="72" fill="#5A5C70" class="mono tile-s">berkas .cendekia</text><text x="80" y="90" fill="#5A5C70" class="mono tile-s">berbagi lewat QR</text></g></g><g transform="translate(312 240)"><g class="rise" style="animation-delay:0.36s"><rect x="0" y="0" width="256" height="124" rx="16" fill="#FBE7EC" stroke="#E39AA8" stroke-width="1.5"/><g transform="translate(44 62)"><g class="iconp" style="animation-delay:0.36s"><circle cx="0" cy="0" r="22" fill="#FFFFFF" stroke="#E39AA8" stroke-width="1.6"/><g transform="scale(0.85)"><g fill="none" stroke="#9A4A5E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M0 -12 L8.5 -8.8 V-1 C8.5 4.8 4.8 8.8 0 11.2 C-4.8 8.8 -8.5 4.8 -8.5 -1 V-8.8 Z"/><path d="M-3.8 -0.6 L-1.1 2.4 L4.2 -3.4"/></g></g></g></g><text x="240" y="26" text-anchor="end" fill="#9A4A5E" font-size="11" font-weight="700" class="mono">05</text><text x="80" y="50" fill="#2E3049" class="sans tile-t">Tanpa akun</text><text x="80" y="72" fill="#5A5C70" class="mono tile-s">tanpa server</text><text x="80" y="90" fill="#5A5C70" class="mono tile-s">tanpa pelacak</text></g></g><g transform="translate(588 240)"><g class="rise" style="animation-delay:0.44999999999999996s"><rect x="0" y="0" width="256" height="124" rx="16" fill="#FAEFCB" stroke="#D9A83C" stroke-width="1.5"/><g transform="translate(44 62)"><g class="iconp" style="animation-delay:0.44999999999999996s"><circle cx="0" cy="0" r="22" fill="#FFFFFF" stroke="#D9A83C" stroke-width="1.6"/><g transform="scale(0.85)"><g fill="none" stroke="#7D6218" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="-10" y="-8" width="20" height="18" rx="2.5"/><path d="M-10 -1.5 H10 M-5 -11.5 V-5.5 M5 -11.5 V-5.5"/><circle cx="-4.6" cy="3.6" r="1.5" fill="#7D6218" stroke="none"/><circle cx="0" cy="3.6" r="1.5" fill="#7D6218" stroke="none"/><circle cx="4.6" cy="3.6" r="1.5" fill="#7D6218" stroke="none"/><circle cx="-4.6" cy="7.6" r="1.5" fill="#7D6218" stroke="none"/></g></g></g></g><text x="240" y="26" text-anchor="end" fill="#7D6218" font-size="11" font-weight="700" class="mono">06</text><text x="80" y="50" fill="#2E3049" class="sans tile-t">Indeks tiap Senin</text><text x="80" y="72" fill="#5A5C70" class="mono tile-s">28 shard zstd</text><text x="80" y="90" fill="#5A5C70" class="mono tile-s">manifest sha256</text></g></g><g transform="translate(760 56)"><g class="spar" style="animation-delay:0s"><polygon points="0.0,-6.0 1.6,-1.6 6.0,0.0 1.6,1.6 0.0,6.0 -1.6,1.6 -6.0,0.0 -1.6,-1.6" fill="#57A58E"/></g></g><g transform="translate(836 76)"><g class="spar" style="animation-delay:1.3s"><polygon points="0.0,-5.0 1.3,-1.3 5.0,0.0 1.3,1.3 0.0,5.0 -1.3,1.3 -5.0,0.0 -1.3,-1.3" fill="#E8A06A"/></g></g><text x="36" y="422" fill="#5A5C70" class="mono foot">semua berjalan di perangkat</text><text x="844" y="422" text-anchor="end" fill="#27685A" class="sans phase">tidak ada yang dikirim pulang</text></svg>

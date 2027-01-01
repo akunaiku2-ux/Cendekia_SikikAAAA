@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 404" width="880" height="404" role="img"><title>Perjalanan pertanyaan</title><desc>Empat tahap dari menulis pertanyaan, menyaring dengan mesin lokal, membuka sumber asli, sampai tersimpan di SQLite perangkat.</desc><style>
+.sans{font-family:'Inter','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif}
+.serif{font-family:Georgia,'Times New Roman',serif}
+.mono{font-family:Consolas,'SF Mono','Liberation Mono',monospace}
+.eyebrow{font-size:12.5px;font-weight:600;letter-spacing:.22em}
+.title{font-size:20px;font-weight:700}
+.node-s{font-size:11px;letter-spacing:.04em}
+.foot{font-size:12px;letter-spacing:.05em}
+.phase{font-size:13px;font-weight:600}
+.band{font-size:12px;font-weight:700;letter-spacing:.2em}
+.tile-t{font-size:15.5px;font-weight:600}
+.tile-s{font-size:11px;letter-spacing:.03em}
+.step-t{font-size:15.5px;font-weight:600}
+.step-s{font-size:11.5px;letter-spacing:.03em}
+.rise{animation:riseIn .85s cubic-bezier(.37,0,.63,1) both;transform-box:fill-box}
+.breath{animation:breath 4.6s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+.drift{animation:drift 5.6s ease-in-out infinite alternate;transform-box:fill-box}
+.sway{animation:sway 6.8s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:top center}
+.spar{animation:spar 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.bar{animation:barP 3.4s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+.iconp{animation:iconP 4.4s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+.pkt{animation:travel 7.2s cubic-bezier(.37,0,.63,1) infinite}
+.echo{animation:echoA 7.2s ease-out infinite;transform-box:fill-box;transform-origin:center}
+.dest{animation:destG 7.2s linear infinite}
+.flow{stroke-dasharray:1 7;animation:flowA 1s linear infinite}
+.cone{animation:coneP 4.6s ease-in-out infinite alternate}
+.mote{animation:moteA 4.6s ease-in-out infinite;transform-box:fill-box}
+.orbit{animation:spinA 14s linear infinite;transform-box:fill-box;transform-origin:center}
+.flutter{animation:flutA 7.5s ease-in-out infinite;transform-box:fill-box;transform-origin:left center}
+.blob{animation:blobA 9s ease-in-out infinite alternate;transform-box:fill-box}
+.dotp{animation:dotA 2.8s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+.draw{animation:drawA .9s cubic-bezier(.37,0,.63,1) both;transform-box:fill-box;transform-origin:left center}
+.pa{animation:phA 7.2s linear infinite}
+.pb{animation:phB 7.2s linear infinite}
+.pc{animation:phC 7.2s linear infinite}
+@keyframes riseIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes breath{from{opacity:.5;transform:scale(.97)}to{opacity:.9;transform:scale(1.03)}}
+@keyframes drift{from{transform:translateY(-3px) rotate(-1deg)}to{transform:translateY(3px) rotate(1deg)}}
+@keyframes sway{from{transform:rotate(-3.5deg)}to{transform:rotate(3.5deg)}}
+@keyframes spar{0%,100%{transform:scale(.65) rotate(0deg);opacity:.4}50%{transform:scale(1.08) rotate(18deg);opacity:1}}
+@keyframes barP{from{transform:scaleY(.8)}to{transform:scaleY(1)}}
+@keyframes iconP{from{transform:scale(1)}to{transform:scale(1.07)}}
+@keyframes travel{0%{offset-distance:0%;opacity:0}5%{opacity:1}40%{opacity:1}47%{offset-distance:100%;opacity:0}100%{offset-distance:100%;opacity:0}}
+@keyframes echoA{0%,44%{transform:scale(.45);opacity:0}48%{opacity:.75}66%{transform:scale(1.55);opacity:0}100%{transform:scale(1.55);opacity:0}}
+@keyframes destG{0%,40%{opacity:.07}47%{opacity:.55}64%{opacity:.09}100%{opacity:.09}}
+@keyframes flowA{to{stroke-dashoffset:-8}}
+@keyframes coneP{from{opacity:.07}to{opacity:.18}}
+@keyframes moteA{0%{transform:translateY(0);opacity:0}30%{opacity:.95}100%{transform:translateY(-16px);opacity:0}}
+@keyframes spinA{to{transform:rotate(360deg)}}
+@keyframes flutA{0%{transform:scaleX(1)}8%{transform:scaleX(.35)}16%{transform:scaleX(1)}42%{transform:scaleX(1)}50%{transform:scaleX(.35)}58%{transform:scaleX(1)}100%{transform:scaleX(1)}}
+@keyframes blobA{from{transform:translate(-5px,-3px)}to{transform:translate(5px,4px)}}
+@keyframes dotA{from{transform:scale(.8)}to{transform:scale(1.18)}}
+@keyframes drawA{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes phA{0%,30%{opacity:1}35%,95%{opacity:0}100%{opacity:1}}
+@keyframes phB{0%,33%{opacity:0}38%,62%{opacity:1}67%,100%{opacity:0}}
+@keyframes phC{0%,65%{opacity:0}70%,94%{opacity:1}99%,100%{opacity:0}}
+@media (prefers-reduced-motion: reduce){
+.rise,.breath,.drift,.sway,.spar,.bar,.iconp,.pkt,.echo,.dest,.flow,.cone,.mote,.orbit,.flutter,.blob,.dotp,.draw{animation:none!important}
+.spar,.pkt,.echo,.dest,.mote,.orbit{opacity:0!important}
+.pb,.pc{opacity:0!important}
+.pa{opacity:1!important}
+}
+</style><rect x="1" y="1" width="878" height="402" rx="24" fill="#FFF8EE" stroke="#E6DAC3"/><text x="36" y="42" fill="#27685A" class="mono eyebrow">PERJALANAN SEBUAH PERTANYAAN</text><text x="36" y="72" font-size="20" fill="#2E3049" class="sans title">Dari pertanyaan menjadi catatan yang tinggal</text><path d="M120 208 L780 208" fill="none" stroke="#57A58E" stroke-width="2.5" opacity=".35"/><path d="M120 208 L780 208" fill="none" stroke="#57A58E" stroke-width="2.5" class="flow"/><g transform="translate(770 208) rotate(0)"><path d="M-5 -6 L2.5 0 L-5 6" fill="none" stroke="#57A58E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g><circle r="4" fill="#57A58E" opacity="0" class="pkt" style="offset-path:path('M120 208 L780 208');animation-delay:0s"/><circle r="2.2" fill="#57A58E" fill-opacity=".55" opacity="0" class="pkt" style="offset-path:path('M120 208 L780 208');animation-delay:0.28s"/><circle r="3" fill="#6FA3C7" opacity="0" class="pkt" style="offset-path:path('M120 208 L780 208');animation-delay:1.8s"/><g transform="translate(236 208) rotate(0)"><path d="M-5 -6 L2.5 0 L-5 6" fill="none" stroke="#57A58E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(450 208) rotate(0)"><path d="M-5 -6 L2.5 0 L-5 6" fill="none" stroke="#57A58E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(663 208) rotate(0)"><path d="M-5 -6 L2.5 0 L-5 6" fill="none" stroke="#57A58E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(130 208)"><circle r="41" fill="#DFF2EA" opacity=".55" class="breath" style="animation-delay:0.0s"/></g><g transform="translate(130 208)"><g class="rise" style="animation-delay:0.0s"><circle cx="0" cy="0" r="33" fill="#DFF2EA" stroke="#57A58E" stroke-width="2"/><g class="iconp" style="animation-delay:0.0s"><g transform="scale(1.05)"><g fill="none" stroke="#27685A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-45)"><rect x="-3.6" y="-11" width="7.2" height="14.5" rx="1.6"/><path d="M-3.6 3.5 L0 9.8 L3.6 3.5 M-3.6 -6 H3.6"/></g></g></g></g></g></g><g transform="translate(153.76 184.24)"><circle r="10.5" fill="#FFFFFF" stroke="#57A58E" stroke-width="1.6"/><text y="4" text-anchor="middle" font-size="11" font-weight="700" fill="#27685A" class="sans">1</text></g><text x="130" y="294" text-anchor="middle" fill="#2E3049" class="sans step-t">Tulis pertanyaan</text><text x="130" y="316" text-anchor="middle" fill="#5A5C70" class="mono step-s">di bilah pencarian</text><text x="130" y="334" text-anchor="middle" fill="#5A5C70" class="mono step-s">satu kata kunci</text><g transform="translate(343 208)"><circle r="41" fill="#DFEDF7" opacity=".55" class="breath" style="animation-delay:0.12s"/></g><g transform="translate(343 208)"><g class="rise" style="animation-delay:0.12s"><circle cx="0" cy="0" r="33" fill="#DFEDF7" stroke="#6FA3C7" stroke-width="2"/><g class="iconp" style="animation-delay:0.12s"><g transform="scale(1.05)"><g fill="none" stroke="#38657F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M-10.5 -9.5 H10.5 L3.4 1.4 V10 H-3.4 V1.4 Z"/></g></g></g></g></g><g transform="translate(366.76 184.24)"><circle r="10.5" fill="#FFFFFF" stroke="#6FA3C7" stroke-width="1.6"/><text y="4" text-anchor="middle" font-size="11" font-weight="700" fill="#38657F" class="sans">2</text></g><text x="343" y="294" text-anchor="middle" fill="#2E3049" class="sans step-t">Mesin menyaring</text><text x="343" y="316" text-anchor="middle" fill="#5A5C70" class="mono step-s">quality · dedup</text><text x="343" y="334" text-anchor="middle" fill="#5A5C70" class="mono step-s">cache tujuh hari</text><g transform="translate(557 208)"><circle r="41" fill="#FDEBD3" opacity=".55" class="breath" style="animation-delay:0.24s"/></g><g transform="translate(557 208)"><g class="rise" style="animation-delay:0.24s"><circle cx="0" cy="0" r="33" fill="#FDEBD3" stroke="#E8A06A" stroke-width="2"/><g class="iconp" style="animation-delay:0.24s"><g transform="scale(1.05)"><g fill="none" stroke="#97582A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M-11 -3 V11 H6 V5 M10.5 -10.5 H4 M10.5 -10.5 V-4 M10 -10 L-0.5 -0.5"/></g></g></g></g></g><g transform="translate(580.76 184.24)"><circle r="10.5" fill="#FFFFFF" stroke="#E8A06A" stroke-width="1.6"/><text y="4" text-anchor="middle" font-size="11" font-weight="700" fill="#97582A" class="sans">3</text></g><text x="557" y="294" text-anchor="middle" fill="#2E3049" class="sans step-t">Buka sumber asli</text><text x="557" y="316" text-anchor="middle" fill="#5A5C70" class="mono step-s">30 sumber · OAI-PMH</text><text x="557" y="334" text-anchor="middle" fill="#5A5C70" class="mono step-s">sumber asli dibuka</text><g transform="translate(770 208)"><circle r="41" fill="#E9E3F5" opacity=".55" class="breath" style="animation-delay:0.36s"/></g><g transform="translate(770 208)"><g class="rise" style="animation-delay:0.36s"><circle cx="0" cy="0" r="33" fill="#E9E3F5" stroke="#9B8CC7" stroke-width="2"/><g class="iconp" style="animation-delay:0.36s"><g transform="scale(1.05)"><g fill="none" stroke="#5B4A8A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M-9 -8 V8 a9 3.4 0 0 0 18 0 V-8"/><ellipse cx="0" cy="-8" rx="9" ry="3.4" fill="#E9E3F5" opacity=".85"/><path d="M-9 0 a9 3.4 0 0 0 18 0"/></g></g></g></g></g><g transform="translate(793.76 184.24)"><circle r="10.5" fill="#FFFFFF" stroke="#9B8CC7" stroke-width="1.6"/><text y="4" text-anchor="middle" font-size="11" font-weight="700" fill="#5B4A8A" class="sans">4</text></g><text x="770" y="294" text-anchor="middle" fill="#2E3049" class="sans step-t">Tersimpan lokal</text><text x="770" y="316" text-anchor="middle" fill="#5A5C70" class="mono step-s">SQLite WAL + FTS5</text><text x="770" y="334" text-anchor="middle" fill="#5A5C70" class="mono step-s">tanpa akun sama sekali</text><g transform="translate(236 166)"><g class="spar" style="animation-delay:0s"><polygon points="0.0,-6.0 1.6,-1.6 6.0,0.0 1.6,1.6 0.0,6.0 -1.6,1.6 -6.0,0.0 -1.6,-1.6" fill="#6FA3C7"/></g></g><g transform="translate(450 158)"><g class="spar" style="animation-delay:1.2s"><polygon points="0.0,-5.0 1.3,-1.3 5.0,0.0 1.3,1.3 0.0,5.0 -1.3,1.3 -5.0,0.0 -1.3,-1.3" fill="#E8A06A"/></g></g><g transform="translate(663 166)"><g class="spar" style="animation-delay:2.1s"><polygon points="0.0,-6.0 1.6,-1.6 6.0,0.0 1.6,1.6 0.0,6.0 -1.6,1.6 -6.0,0.0 -1.6,-1.6" fill="#57A58E"/></g></g><g transform="translate(44 320)"><g class="spar" style="animation-delay:0.7s"><polygon points="0.0,-5.0 1.3,-1.3 5.0,0.0 1.3,1.3 0.0,5.0 -1.3,1.3 -5.0,0.0 -1.3,-1.3" fill="#9B8CC7"/></g></g><text x="36" y="378" fill="#5A5C70" class="mono foot">tanpa akun · tanpa server</text><text x="844" y="378" text-anchor="end" fill="#27685A" class="sans phase">pertanyaan tidak bepergian</text></svg>
