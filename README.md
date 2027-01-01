@@ -19,9 +19,19 @@
 
 </div>
 
-Cendekia itu aplikasi Android buat nyari skripsi, jurnal, sama sumber terbuka lain. Sumbernya ada 30, bisa dicari satu-satu. Datanya disimpan di perangkat sendiri, pakai SQLite. Jadi internet mati pun nggak masalah, hasil pencarian tetap bisa dibuka lagi. Nggak perlu akun. Analitik juga nggak ada yang mantau. Hasil pencariannya masuk cache tujuh hari, cari yang sama besoknya tidak perlu ditarik ulang dari sumbernya.
+Cendekia itu aplikasi Android buat nyari skripsi, jurnal, sama sumber terbuka lain.
 
-Soal cakupan, masih terbatas sih. Datanya juga nggak selalu lengkap. Memang begitu adanya lah. Tapi nggak bikin mulai dari nol kok, aplikasi dibuka kapan pun hasilnya dah ada di perangkat.
+Sumbernya 30. Dicari satu-satu.
+
+Datanya disimpan di perangkat sendiri pakai SQLite. Internet mati? Nggak masalah. Hasil pencarian tetap bisa dibuka lagi.
+
+Nggak perlu akun. Analitik juga nggak ada yang mantau.
+
+Hasil pencariannya masuk cache tujuh hari. Besoknya cari yang sama, tidak perlu ditarik ulang dari sumbernya.
+
+Soal cakupan, masih terbatas sih. Datanya juga nggak selalu lengkap. Memang begitu adanya lah.
+
+Tapi nggak bikin mulai dari nol kok. Aplikasi dibuka kapan pun, hasilnya dah ada di perangkat.
 
 <div align="center">
 
@@ -57,7 +67,7 @@ Versi **v1.0.2** sudah ada di halaman [rilis v1.0.2](https://github.com/akunaiku
 
 *Di tengah diagram ada `nativeCall`. Delapan modul di sekelilingnya nyambung lewat jalur yang sama. Ke server, data nggak dikirim.*
 
-Hubungannya gini. Aplikasi Android di [`app/`](app/) nyambung ke inti native di [`core/`](core/) pakai `nativeCall` di `cendekia-ffi`, cuma itu jalurnya. JSON bolak-balik lewat JNI, tanpa `uniffi` nyelip di tengah. Selesai, prosesnya berhenti aja. Nunggu panggilan berikutnya masuk. Delapan modul lain di diagram hub juga gitu, jalurnya sama.
+Hubungannya gini. Aplikasi Android di [`app/`](app/) nyambung ke inti native di [`core/`](core/) pakai `nativeCall` di `cendekia-ffi`, cuma itu jalurnya. JSON bolak-balik lewat JNI, tanpa `uniffi` nyelip di tengah. Beres, prosesnya berhenti aja. Nunggu panggilan berikutnya masuk, baru jalan lagi. Delapan modul lain di diagram hub juga gitu, jalurnya sama.
 
 <div align="center">
 
@@ -86,7 +96,7 @@ Hubungannya gini. Aplikasi Android di [`app/`](app/) nyambung ke inti native di 
 
 ## Kemampuan
 
-Kelihatannya sih aplikasi pencari biasa aja. Prosesnya semua lokal, bedanya di situ. Hasil saringan tidak langsung tampil begitu aja, harus lolos aturan kualitas dulu. Status lengkap F01 sampai F57 ada semua di [`docs/FEATURES_MATRIX.md`](docs/FEATURES_MATRIX.md). Tabel di bawah ini cuma yang paling sering kepakai.
+Kelihatannya sih aplikasi pencari biasa aja. Tapi prosesnya semua lokal, bedanya di situ. Hasil saringan tidak langsung tampil begitu aja. Harus lolos aturan kualitas dulu, baru ditampilkan. Status lengkapnya, F01 sampai F57 semua ada di [`docs/FEATURES_MATRIX.md`](docs/FEATURES_MATRIX.md). Tabel di bawah ini cuma yang paling sering kepakai.
 
 <div align="center">
 
@@ -197,7 +207,7 @@ Soal catatan pengguna, nyimpannya di penyimpanan privat perangkat, di dalam SQLi
 <details>
 <summary>Berkontribusi dan menjaga README tetap jujur</summary>
 
-Perubahan ke `main` lewat pull request, pemeriksaannya sama kayak push biasa, `.github/workflows/ci.yml` juga. Jumlah crate, jumlah provider, versi rilis, prasyarat build, alur indeks, atau dokumen di `docs/` yang berubah, sekalian perbarui `README.md` sama SVG yang kena dampaknya di pull request yang sama. Aturan lengkapnya ada di [`.agents/skills/repo-readme/SKILL.md`](.agents/skills/repo-readme/SKILL.md), termasuk larangan naruh gambar dokumentasi di folder aset, karena `tools/ci/check_assets.py` nganggep semua rujukan ke folder aset itu aset APK di dalam aplikasi.
+Perubahan ke `main` lewat pull request. Pemeriksaannya sama kayak push biasa, `.github/workflows/ci.yml` juga. Ada yang berubah dari jumlah crate, jumlah provider, versi rilis, prasyarat build, alur indeks, atau dokumen di `docs/`? Sekalian perbarui `README.md` sama SVG yang kena dampaknya di pull request yang sama. Aturan lengkapnya ada di [`.agents/skills/repo-readme/SKILL.md`](.agents/skills/repo-readme/SKILL.md). Di situ juga ditulis larangan naruh gambar dokumentasi di folder aset. Soalnya `tools/ci/check_assets.py` nganggep semua rujukan ke folder aset itu aset APK di dalam aplikasi.
 
 </details>
 
