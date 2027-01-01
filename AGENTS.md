@@ -23,5 +23,5 @@
 
 - Sebelum mengakhiri tugas atau pull request apa pun, wajib mengevaluasi `.agents/skills/repo-readme/SKILL.md` dan memutuskan `MUST UPDATE` atau `SKIP` berdasarkan matriks pemicu di dalamnya.
 - Bila pemicu menyala, perbarui `README.md` dan SVG terdampak dalam pull request yang sama, lalu tulis baris `README: Updated (<bagian>)` pada ringkasan PR. Bila sepi, tulis `README: N/A (<alasan>)` tanpa menyentuh README.
-- Hukum suara pada skill bersifat mengikat untuk semua suntingan README berikutnya, yaitu nol kata `aku` mandiri pada prosa dan teks SVG serta nol titik dua prosa di luar konteks sintaksis mesin.
+- Hukum suara pada skill bersifat mengikat untuk semua suntingan README berikutnya, yaitu gaya Medan tongkrongan yang aman dengan kata ganti `awak` dan `kau` pada prosa dan teks SVG serta nol titik dua prosa di luar konteks sintaksis mesin. Makian kasar, rasisme, SARA, dan ujaran kebencian dilarang keras dalam gaya itu.
 - `.github/workflows/readme-guard.yml` hanya menjadi penjaga keras untuk aset yang rusak, tautan yang putus, dan media terlarang. Peringatan suara dan pengingat sinkronisasi di dalamnya bersifat advisory dan tidak pernah menggantikan penilaian manusia atas matriks pemicu.
