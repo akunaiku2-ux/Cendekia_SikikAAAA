@@ -1,86 +1,60 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 240" width="880" height="302" role="img" aria-labelledby="hero-title-light hero-desc-light">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 380" width="880" height="380" role="img" aria-labelledby="hero-title-light hero-desc-light">
   <title id="hero-title-light">Cendekia - catatan pinggir meja belajar</title>
-  <desc id="hero-desc-light">Ilustrasi tinta di atas kertas, sebuah meja belajar dengan buku terbuka, lampu yang berpendar pelan, dan jendela kecil yang menyala. Di sisi kanan tertulis Cendekia dan kalimat Riset yang tetap tinggal saat sinyal pergi.</desc>
+  <desc id="hero-desc-light">Ilustrasi tinta di atas kertas. Sebuah buku terbuka dengan lampu meja yang berpendar pelan, kartu indeks melayang, dan jendela kecil yang menyala. Di sisi kanan tertulis Cendekia dan kalimat Riset yang tetap tinggal saat sinyal pergi.</desc>
   <style>
     .sans { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
     .serif { font-family: Georgia, 'Times New Roman', Times, serif; }
     .mono { font-family: ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace; }
-    .ink-draw { stroke-dasharray: var(--len, 400); stroke-dashoffset: 0; animation: inkIn 3.6s cubic-bezier(0.4, 0, 0.2, 1) both; }
+    .ink-draw { stroke-dasharray: var(--len, 420); stroke-dashoffset: 0; animation: inkIn 3.2s cubic-bezier(0.4, 0, 0.2, 1) both; }
     .breathe { animation: breathe 5.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
     .breathe-slow { animation: breathe 6.8s cubic-bezier(0.37, 0, 0.63, 1) -1.6s infinite; }
     .sway { transform-box: fill-box; transform-origin: top center; animation: sway 6.8s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
     .drift { transform-box: fill-box; transform-origin: center; animation: drift 5.6s cubic-bezier(0.37, 0, 0.63, 1) -0.8s infinite; }
     .drift-late { transform-box: fill-box; transform-origin: center; animation: drift 5.6s cubic-bezier(0.37, 0, 0.63, 1) -2.4s infinite; }
-    @keyframes inkIn { from { stroke-dashoffset: var(--len, 400); } to { stroke-dashoffset: 0; } }
-    @keyframes breathe { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
-    @keyframes sway { 0%, 100% { transform: rotate(-2.2deg); } 50% { transform: rotate(2.2deg); } }
-    @keyframes drift { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(2px); } }
+    @keyframes inkIn { from { stroke-dashoffset: var(--len, 420); } to { stroke-dashoffset: 0; } }
+    @keyframes breathe { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+    @keyframes sway { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
+    @keyframes drift { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(3px); } }
     @media (prefers-reduced-motion: reduce) {
-      .ink-draw, .breathe, .breathe-slow, .sway, .drift, .drift-late { animation: none !important; }
-      .pkt, .ring, .glow { animation: none !important; visibility: hidden; }
+      .ink-draw, .breathe, .breathe-slow, .sway, .drift, .drift-late, .pkt, .ring { animation: none !important; }
+      .pkt, .ring { visibility: hidden; }
     }
-
   </style>
-
-  <rect x="1" y="1" width="698" height="238" rx="12" fill="#FDF8EC" stroke="#888070" stroke-width="1" opacity="0.96"/>
-  <rect x="1" y="1" width="698" height="238" rx="12" fill="none" stroke="#0B6A57" stroke-width="0.6" opacity="0.28"/>
-
-  <!-- Kelompok ilustrasi statis, animasi hanya pada anak dalam pembungkus terpisah -->
-  <g transform="translate(0, 0)">
-    <circle class="breathe" cx="152" cy="108" r="34" fill="#0B6A57" opacity="0.09"/>
-    <circle class="breathe-slow" cx="152" cy="108" r="20" fill="#0B6A57" opacity="0.09"/>
+  <defs><clipPath id="clip-hero-light"><rect x="2" y="2" width="876" height="376" rx="24"/></clipPath></defs>
+  <rect x="1" y="1" width="878" height="378" rx="24" fill="#FFF8EE" stroke="#E6DAC3" stroke-width="1.2"/>
+  <g clip-path="url(#clip-hero-light)">
+    <circle cx="850" cy="6" r="130" fill="#DFF2EA" opacity="0.35"/>
+    <circle cx="0" cy="370" r="100" fill="#FDEBD3" opacity="0.28"/>
   </g>
-
-  <!-- Lampu meja, garis tinta tipis -->
-  <g transform="translate(0, 0)">
-    <path class="ink-draw" style="--len: 180;" d="M112 198 L134 128 L156 82" fill="none" stroke="#1B1F3B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-    <path class="ink-draw" style="--len: 120;" d="M140 74 L176 82 L166 100 L144 94 Z" fill="#FFFBF2" stroke="#1B1F3B" stroke-width="1.4" stroke-linejoin="round"/>
-    <path d="M146 96 L158 118 M164 100 L172 116" fill="none" stroke="#0B6A57" stroke-width="1" stroke-linecap="round" opacity="0.55"/>
-    <circle class="breathe" cx="158" cy="108" r="2.6" fill="#0B6A57"/>
-  </g>
-
-  <!-- Buku terbuka dengan halaman bergaris -->
-  <g transform="translate(0, 0)">
-    <path class="ink-draw" style="--len: 380;" d="M112 152 C92 136 68 132 42 138 L42 186 C68 180 92 184 112 198" fill="#FFFBF2" stroke="#1B1F3B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-    <path class="ink-draw" style="--len: 380;" d="M112 152 C132 136 156 132 182 138 L182 186 C156 180 132 184 112 198" fill="#FFFBF2" stroke="#1B1F3B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M112 152 V198" fill="none" stroke="#0B6A57" stroke-width="1.4" stroke-linecap="round"/>
-    <path class="ink-draw" style="--len: 140; animation-delay: -0.8s;" d="M54 150 C72 146 88 149 101 158 M54 161 C72 157 88 160 101 169 M54 172 C72 168 88 171 101 180" fill="none" stroke="#1B1F3B" stroke-width="0.9" stroke-linecap="round" opacity="0.70"/>
-    <path class="ink-draw" style="--len: 140; animation-delay: -1.4s;" d="M123 158 C136 149 152 146 170 150 M123 169 C136 160 152 157 170 161 M123 180 C136 171 152 168 170 172" fill="none" stroke="#1B1F3B" stroke-width="0.9" stroke-linecap="round" opacity="0.70"/>
-  </g>
-
-  <!-- Pita penanda yang bergoyang pelan -->
-  <g transform="translate(112, 152)">
-    <g class="sway">
-      <path d="M0 0 V36 L4 31 L8 36 V0" fill="none" stroke="#0B6A57" stroke-width="1.3" stroke-linejoin="round"/>
+  <g transform="translate(198, 202) scale(0.98)">
+    <circle class="breathe" cx="0" cy="8" r="96" fill="#FAEFCB" opacity="0.55"/>
+    <circle class="breathe-slow" cx="0" cy="8" r="60" fill="#FAEFCB" opacity="0.5"/>
+    <g>
+      <path class="ink-draw" style="--len: 160;" d="M-118 18 L-112 -20 L-88 -70" fill="none" stroke="#2E3049" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <path class="ink-draw" style="--len: 140;" d="M-104 -88 L-64 -76 L-76 -50 L-110 -62 Z" fill="#FAEFCB" stroke="#2E3049" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M-90 -36 L-97 -20 M-72 -34 L-65 -18" fill="none" stroke="#57A58E" stroke-width="2" stroke-linecap="round" opacity="0.6"/>
+      <circle class="breathe" cx="-84" cy="-47" r="4.5" fill="#57A58E"/>
     </g>
-  </g>
-
-  <!-- Jendela kecil yang menyala, jeda siang dan malam -->
-  <g transform="translate(628, 44)">
-    <rect x="0" y="0" width="36" height="36" rx="3" fill="none" stroke="#888070" stroke-width="1.2"/>
-    <path d="M18 0 V36 M0 18 H36" fill="none" stroke="#888070" stroke-width="1"/>
-    <rect class="breathe" x="20" y="2" width="14" height="14" rx="1" fill="#0B6A57" opacity="0.09"/>
-    <rect class="breathe-slow" x="2" y="20" width="14" height="14" rx="1" fill="#0B6A57" opacity="0.09"/>
-  </g>
-
-  <!-- Kartu indeks yang melayang perlahan -->
-  <g transform="translate(196, 48)">
-    <g class="drift">
-      <rect x="0" y="0" width="24" height="16" rx="2" fill="#FFFBF2" stroke="#888070" stroke-width="1"/>
-      <path d="M4 6 H18 M4 11 H13" fill="none" stroke="#0B6A57" stroke-width="0.9" stroke-linecap="round"/>
+    <g>
+      <path class="ink-draw" style="--len: 420;" d="M0 -6 C-34 -30 -78 -36 -126 -26 V58 C-78 48 -34 54 0 78 Z" fill="#FFFFFF" stroke="#2E3049" stroke-width="2.2" stroke-linejoin="round"/>
+      <path class="ink-draw" style="--len: 420;" d="M0 -6 C34 -30 78 -36 126 -26 V58 C78 48 34 54 0 78 Z" fill="#FFFFFF" stroke="#2E3049" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M0 -6 V78" fill="none" stroke="#57A58E" stroke-width="3" stroke-linecap="round"/>
+      <path class="ink-draw" style="--len: 130; animation-delay: -0.7s;" d="M-104 -8 C-76 -16 -48 -15 -22 -4 M-104 10 C-76 2 -48 3 -22 14 M-104 28 C-76 20 -48 21 -22 32" fill="none" stroke="#5A5C70" stroke-width="2" stroke-linecap="round" opacity="0.75"/>
+      <path class="ink-draw" style="--len: 130; animation-delay: -1.3s;" d="M22 -4 C48 -15 76 -16 104 -8 M22 14 C48 3 76 2 104 10 M22 32 C48 21 76 20 104 28" fill="none" stroke="#5A5C70" stroke-width="2" stroke-linecap="round" opacity="0.75"/>
     </g>
-  </g>
-  <g transform="translate(204, 166)">
-    <g class="drift-late">
-      <rect x="0" y="0" width="24" height="16" rx="2" fill="#FFFBF2" stroke="#888070" stroke-width="1"/>
-      <path d="M4 6 H18 M4 11 H13" fill="none" stroke="#0B6A57" stroke-width="0.9" stroke-linecap="round"/>
-    </g>
-  </g>
-
-  <!-- Tipografi -->
-  <text class="mono" x="244" y="66" font-size="11" fill="#0B6A57" letter-spacing="1.8">CATATAN PINGGIR MEJA BELAJAR</text>
-  <text class="serif" x="242" y="124" font-size="52" fill="#1B1F3B" letter-spacing="-0.6">Cendekia</text>
-  <path class="ink-draw" style="--len: 340;" d="M244 142 H612" fill="none" stroke="#888070" stroke-width="1" stroke-linecap="round"/>
-  <text class="sans" x="244" y="174" font-size="20" fill="#1B1F3B" opacity="0.92">Riset yang tetap tinggal saat sinyal pergi</text>
-  <text class="mono" x="244" y="202" font-size="12" fill="#1B1F3B" opacity="0.70">Android · 30 sumber · SQLite WAL + FTS5 · tanpa akun</text>
+    <g transform="translate(0, -6)"><g class="sway"><path d="M-7 0 V46 L0 37 L7 46 V0" fill="none" stroke="#E8A06A" stroke-width="2.6" stroke-linejoin="round"/></g></g>
+    <g transform="translate(-150, -122)"><g class="drift"><rect x="-27" y="-19" width="54" height="38" rx="9" fill="#DFF2EA" stroke="#E6DAC3" stroke-width="1.2"/><path d="M-16 -6 H16 M-16 4 H8" fill="none" stroke="#27685A" stroke-width="2" stroke-linecap="round"/></g></g>
+    <g transform="translate(140, 66)"><g class="drift-late"><rect x="-27" y="-19" width="54" height="38" rx="9" fill="#DFEDF7" stroke="#E6DAC3" stroke-width="1.2"/><path d="M-16 -6 H16 M-16 4 H8" fill="none" stroke="#27685A" stroke-width="2" stroke-linecap="round"/></g></g>
+  </g>  <g transform="translate(792, 34)">
+    <rect x="0" y="0" width="48" height="48" rx="8" fill="#FFFFFF" stroke="#E6DAC3" stroke-width="1.4"/>
+    <rect class="breathe" x="4" y="4" width="18" height="18" rx="4" fill="#DFF2EA" opacity="0.8"/>
+    <rect class="breathe-slow" x="26" y="26" width="18" height="18" rx="4" fill="#FAEFCB" opacity="0.8"/>
+    <path d="M24 2 V46 M2 24 H46" fill="none" stroke="#E6DAC3" stroke-width="1.2"/>
+  </g>  <rect x="380" y="56" width="338" height="34" rx="17" fill="#DFF2EA"/>
+  <text class="mono" x="549" y="77" font-size="12" letter-spacing="1.8" text-anchor="middle" fill="#27685A">CATATAN PINGGIR MEJA BELAJAR</text>  <text class="serif" x="376" y="160" font-size="66" fill="#2E3049">Cendekia</text>
+  <path class="ink-draw" style="--len: 170;" d="M382 180 H542" fill="none" stroke="#57A58E" stroke-width="4" stroke-linecap="round"/>
+  <path d="M558 180 H816" fill="none" stroke="#E6DAC3" stroke-width="2" stroke-linecap="round"/>
+  <text class="sans" x="380" y="226" font-size="21.5" fill="#2E3049" opacity="0.94">Riset yang tetap tinggal saat sinyal pergi</text>
+  <text class="mono" x="382" y="262" font-size="13.5" fill="#5A5C70">Android · 30 sumber · SQLite WAL + FTS5 · tanpa akun</text>
+  <g><circle cx="352" cy="304" r="5" fill="#57A58E"/><circle cx="374" cy="304" r="5" fill="#6FA3C7"/><circle cx="396" cy="304" r="5" fill="#D9A83C"/><circle cx="418" cy="304" r="5" fill="#E8A06A"/><circle cx="440" cy="304" r="5" fill="#9B8CC7"/></g>
 </svg>
