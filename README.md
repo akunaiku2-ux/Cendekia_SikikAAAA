@@ -1,89 +1,105 @@
-# Cendekia — riset akademik, luring-first, tanpa server
+<div align="center">
 
-Aplikasi Android untuk mencari literatur, mengelola perpustakaan pribadi, membaca PDF,
-menyusun skripsi, dan memeriksa kualitas sitasi — semua data pengguna tinggal di perangkat.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/svg/hero-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset=".github/svg/hero-light.svg">
+  <img alt="Cendekia: aplikasi Android riset akademik luring-first tanpa akun dan tanpa server" src=".github/svg/hero-light.svg" width="880">
+</picture>
 
-**Tanpa akun. Tanpa backend. Tanpa analitik.** Satu-satunya infrastruktur adalah GitHub
-Actions + GitHub Releases milik repo ini (indeks statis skripsi, F56).
+<br>
 
-Rilis terbaru: **[v1.0.2](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/v1.0.2)**
-— APK arm64 bertanda tangan (`cendekia-v1.0.2.apk`) + `cendekia-release.sha256`.
+[![Rilis v1.0.2](https://img.shields.io/badge/rilis-v1.0.2-0B6A57?style=flat-square)](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/v1.0.2)
+[![CI](https://img.shields.io/github/actions/workflow/status/akunaiku2-ux/Cendekia_SikikAAAA/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/actions/workflows/ci.yml)
+[![Lisensi Apache-2.0](https://img.shields.io/badge/lisensi-Apache--2.0-1B1F3B?style=flat-square)](LICENSE)
+[![Android arm64](https://img.shields.io/badge/Android-arm64%20%C2%B7%20minSdk%2026-49463C?style=flat-square)](app/build.gradle.kts)
 
-## Isi repo
+**Riset akademik di Android tanpa akun, tanpa backend pengembang, dan tanpa analitik.**
+
+[Rilis v1.0.2](#rilis-terbaru) · [Arsitektur](#arsitektur-dan-isi-repo) · [Bangun](#bangun-dari-sumber) · [Indeks Skripsi](#indeks-skripsi-statis-f56) · [Dokumen](#dokumen-dan-privasi)
+
+</div>
+
+Cendekia menggabungkan pencarian literatur federasi, pustaka pribadi, pembaca PDF, penyusun naskah skripsi, dan pemeriksa kualitas sitasi dalam satu aplikasi Android. Semua data pengguna tinggal di penyimpanan privat perangkat dalam SQLite WAL + FTS5. Satu-satunya infrastruktur daring repo ini adalah GitHub Actions dan GitHub Releases untuk indeks statis skripsi (F56).
+
+## Rilis terbaru
+
+Unduh APK arm64-v8a **[v1.0.2](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/v1.0.2)** (`cendekia-v1.0.2.apk` + `cendekia-release.sha256`). Pembaruan indeks skripsi mingguan terbit terpisah pada rilis bergulir [`index-latest`](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/index-latest).
+
+## Arsitektur dan isi repo
+
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/svg/arch-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset=".github/svg/arch-light.svg">
+  <img alt="Diagram arsitektur Cendekia: UI Jetpack Compose berkomunikasi lewat panggilan JSON nativeCall dengan 11 crate Rust, cache HTTP 30 sumber, SQLite WAL FTS5, dan PDFium" src=".github/svg/arch-light.svg" width="880">
+</picture>
+
+</div>
+
+Aplikasi Android (`app/`) berbicara dengan inti native (`core/`) melalui satu titik masuk JSON bernama `nativeCall` di `cendekia-ffi` tanpa lapisan perantara seperti `uniffi`.
 
 | Path | Isi |
 |------|-----|
-| `core/` | Workspace Rust 11 crate: `sources` (30+ provider), `search`, `access`, `quality`, `cite`, `data`, `pdf`, `index`, `lib`, `store`, `ffi` (JNI) |
-| `app/` | Aplikasi Jetpack Compose (Kotlin 2.0, Material 3), 5 tab: Cari, Data, Perpustakaan, Tulis, Alat |
-| `tools/harvest` | Pemanen OAI-PMH (polite, `data/oai_repositories.json`) |
-| `tools/index` | `build-index`: JSONL → shard SQLite FTS5 + `manifest.json` (zstd, sha256) |
-| `tools/geo` | GeoJSON → format peta biner `CNDM` (F49) |
-| `tools/glossary` | Glosarium ID↔EN untuk ekspansi kueri (F33/F06) |
-| `data/` | Input kurasi: glosarium, endpoint OAI, templat daftar periksa, override kode wilayah |
-| `docs/` | `FEATURES_MATRIX.md` (F01–F57), `SOURCES.md`, `KNOWN_LIMITS.md`, `DECISIONS.md`, `PRIVACY.md` |
+| [`core/`](core/) | Workspace Rust 11 crate: `sources` (30 provider), `search`, `access`, `quality`, `cite`, `data`, `pdf`, `index`, `lib`, `store`, `ffi` (JNI) |
+| [`app/`](app/) | Aplikasi Jetpack Compose (Kotlin 2.0.21, Material 3, SDK 26-35) dengan 5 tab: `Cari`, `Data`, `Perpustakaan`, `Tulis`, `Alat` |
+| [`tools/harvest/`](tools/harvest/) | Pemanen OAI-PMH dengan batas laju sopan berdasarkan `data/oai_repositories.json` |
+| [`tools/index/`](tools/index/) | `build-index`: mengonversi JSONL menjadi shard SQLite FTS5 terkompresi zstd + `manifest.json` (sha256) |
+| [`tools/geo/`](tools/geo/) | Pengonversi GeoJSON ke format peta biner `CNDM` (F49) |
+| [`tools/glossary/`](tools/glossary/) | Glosarium ID-EN untuk ekspansi kueri lintas bahasa luring (F33/F06) |
+| [`data/`](data/) | Input kurasi: glosarium, daftar endpoint OAI, templat daftar periksa, override kode wilayah |
+| [`docs/`](docs/) | `FEATURES_MATRIX.md` (F01-F57), `SOURCES.md`, `KNOWN_LIMITS.md`, `DECISIONS.md`, `PRIVACY.md` |
 
-## Bangun
+## Kemampuan dan batasan
 
-Prasyarat: Rust 1.82+, Android SDK 35, NDK 27, Java 17, Gradle 8.9 (tidak ada wrapper).
+Cendekia menerapkan fitur F01 sampai F57 di [`docs/FEATURES_MATRIX.md`](docs/FEATURES_MATRIX.md): pencarian federasi 30 sumber (pemeringkatan RRF `k=60`, deduplikasi DOI/ISBN/arXiv/PMID/judul), pembaca PDF berbasis PDFium dengan sorotan dan TTS, ekspor sitasi CSL (APA, Harvard, IEEE, Vancouver, MLA, Chicago, ACS), pemeriksa sitasi DOCX, deteksi tumpang-tindih teks lokal, kartu hafalan SM-2, catatan Zettelkasten, analisis CSV di perangkat, serta berbagi berkas `.cendekia` via QR.
+
+> [!NOTE]
+> Beberapa komponen bergantung pada aset eksternal atau kunci opsional pengguna:
+> - **Peta koroplet (F49)** berstatus `geo_missing` sampai `tools/geo/build_geo.py` dijalankan dengan data geoBoundaries ADM2 untuk menghasilkan `indonesia_adm2.cndm`.
+> - **Lencana SINTA** sudah terpasang di inti native, tetapi `data/sinta_journals.json` dikirim kosong sambil menunggu sumber data yang mengizinkan penggunaan ulang.
+> - **AI BYOK dan beberapa penyedia** (CORE, BPS WebAPI, Zotero, Unpaywall, Semantic Scholar) memakai kunci atau email pengguna di pengaturan aplikasi; model OCR/terjemahan ML Kit diunduh saat dipakai pertama kali.
+
+Daftar lengkap host dan batasan lain tertulis di [`docs/SOURCES.md`](docs/SOURCES.md) dan [`docs/KNOWN_LIMITS.md`](docs/KNOWN_LIMITS.md).
+
+## Bangun dari sumber
+
+Prasyarat: Rust `1.82+`, Android SDK `35`, NDK `27`, Java `17`, dan Gradle `8.9` (repo tidak menyertakan Gradle wrapper).
 
 ```bash
-# 1. muat libpdfium.so arm64 ke app/src/main/jniLibs/arm64-v8a/ (lihat .github/workflows/ci.yml)
-# 2. bangun inti native
+# 1. Unduh libpdfium.so arm64-v8a ke app/src/main/jniLibs/arm64-v8a/ (lihat .github/workflows/ci.yml)
+# 2. Kompilasi inti Rust menjadi shared library Android
 cargo build -p cendekia-ffi --release --target aarch64-linux-android
 cp target/aarch64-linux-android/release/libcendekia_ffi.so app/src/main/jniLibs/arm64-v8a/libcendekia.so
-# 3. bangun APK
+# 3. Bangun APK rilis
 gradle :app:assembleRelease
 ```
 
-CI (`.github/workflows/ci.yml`) melakukan semuanya: `cargo fmt --check`, `clippy -D warnings`,
-`cargo test --workspace`, unduh PDFium, `lintRelease`, `assembleRelease`, unggah APK.
-Tag `v*` memicu `.github/workflows/release.yml` yang membuat GitHub Release.
+<details>
+<summary>Detail jalur CI, pemeriksaan versi, dan rilis bertanda tangan</summary>
 
-## Indeks skripsi (F56)
+1. **Pemicu `.github/workflows/ci.yml`**: berjalan pada setiap PR ke `main` (membangun APK **debug** untuk menghemat waktu runner) dan pada `push` ke `main` (menjalankan `lintRelease` + `assembleRelease`). Blok `concurrency` membatalkan proses lama pada ref yang sama.
+2. **Rust core**: `cargo fmt --check`, `cargo build --workspace --all-targets`, `cargo clippy --workspace --all-targets -- -D warnings`, dan `cargo test --workspace`.
+3. **Guardrails repo**: `tools/ci/check_workflows.py`, `tools/ci/check_version.py` (memastikan `vX.Y.Z` di README, `cendekia-ffi`, `cendekia-sources`, dan `app/build.gradle.kts` seragam), serta `tools/ci/check_assets.py`.
+4. **PDFium & Android**: mengunduh `libpdfium.so` pra-bangun dari `bblanchon/pdfium-binaries`, lalu mengunggah APK hasil build. Kegagalan build mengirim ekor log sebagai komentar commit lewat `tools/ci/annotate.py`.
+5. **Rilis (`tag v*`)**: `.github/workflows/release.yml` menandatangani APK memakai secret keystore CI (atau jatuh ke kunci debug bila secret kosong) dan menerbitkan GitHub Release.
 
-`.github/workflows/index.yml` berjalan mingguan: memulihkan korpus yang sudah terkumpul →
-memanen OAI-PMH → `build-index` → mengunggah shard `*.db.zst` + `manifest.json` ke rilis
-bergulir `index-latest` → memverifikasi aset yang baru terbit.
+</details>
 
-Rilis `index-latest` **sudah terisi** (24.200+ catatan dalam 28 shard per provinsi, Desember
-2026) dan bertambah tiap minggu karena korpusnya diakumulasi, bukan ditimpa. Aplikasi mengambil `manifest.json` lewat lapisan HTTP-nya sendiri (UA, cache, batas
-laju), mengunduh tiap shard di luar cache API, memverifikasi sha256, lalu menukar berkas
-secara atomik. `tools/index/verify_release.py` mengulang seluruh urutan itu terhadap aset
-yang benar-benar terbit, sehingga manifest yang menunjuk shard hilang/rusak ketahuan di CI.
+## Indeks skripsi statis (F56)
 
-Korpus bersifat **akumulatif**: hasil panen disimpan sebagai aset rilis `index-corpus`, jadi
-satu repositori yang sedang mati tidak pernah mengecilkan indeks yang sudah bisa dicari.
+`.github/workflows/index.yml` berjalan setiap minggu: memulihkan korpus dari aset rilis `index-corpus`, memanen OAI-PMH, menjalankan `build-index`, mengunggah shard `*.db.zst` dan `manifest.json` ke rilis bergulir `index-latest`, lalu memverifikasi ulang seluruh aset terbit menggunakan `tools/index/verify_release.py`.
 
-Endpoint yang benar-benar menjawab dari runner GitHub diukur oleh
-`tools/harvest/probe.py`: `doaj` dan `neliti`. Repositori kampus (uinsu, unimal, unsyiah)
-404/sertifikat kedaluwarsa/NXDOMAIN dari CI dan hanya dicatat di
-`data/oai_repositories.json`.
+Per Desember 2026, `index-latest` menyimpan **24.200+ catatan** dalam **28 shard per provinsi**. Korpusnya bersifat akumulatif, sehingga gangguan sementara pada satu endpoint tidak menyusutkan indeks yang sudah ada. Di perangkat, aplikasi mengambil `manifest.json` melalui lapisan HTTP internalnya (User-Agent sopan, cache, pembatas laju), mengunduh tiap shard, memeriksa `sha256`, lalu menukar berkas secara atomik. Pengukuran `tools/harvest/probe.py` menunjukkan hanya `doaj` dan `neliti` yang merespons dari runner GitHub, sedangkan endpoint kampus (`uinsu`, `unimal`, `unsyiah`) tercatat di `data/oai_repositories.json` dengan status galat/kedaluwarsa dari jaringan CI.
 
-## Integrasi berkelanjutan
+## Dokumen dan privasi
 
-`.github/workflows/ci.yml` berjalan pada `push` ke `main` saja dan pada setiap pull request
-ke `main` (juga PR bertumpuk). Satu commit karena itu tidak pernah dibangun dua kali, dan
-`concurrency` membatalkan proses lama saat ada commit baru pada ref yang sama. Pekerjaan
-`changes` memilih apa yang perlu dibangun: PR hanya mendapat APK **debug**, sedangkan
-`push` ke `main` menjalankan jalur penuh `lintRelease` + `assembleRelease`.
+Semua kunci API dan email pengguna disimpan secara lokal di `settings_kv` (terenkripsi Keystore Android) dan tidak ikut diekspor atau dicatat ke log. Aplikasi menyediakan layar lalu lintas host lokal, ekspor ZIP penuh (`export_all`), dan penghapusan tabel menyeluruh (`wipe_all`).
 
-1. **Rust core** — `cargo fmt --check` (gagal bila ada yang belum diformat; CI tidak lagi
-   mengomit sendiri), `cargo build`, `clippy -D warnings` (nol peringatan, gaya sekalipun),
-   lalu seluruh tes.
-2. **PDFium (arm64)** — mengunduh `libpdfium.so` pra-bangun dari `pdfium-binaries`.
-3. **Android** — cdylib arm64 via NDK → `lintRelease` → `assembleRelease` (APK
-   diunggah sebagai artefak).
+- [`docs/FEATURES_MATRIX.md`](docs/FEATURES_MATRIX.md): matriks status fitur F01-F57
+- [`docs/SOURCES.md`](docs/SOURCES.md): daftar host jaringan dan status verifikasi
+- [`docs/KNOWN_LIMITS.md`](docs/KNOWN_LIMITS.md): batasan teknis yang disengaja
+- [`docs/DECISIONS.md`](docs/DECISIONS.md): 13 keputusan arsitektur inti
+- [`docs/PRIVACY.md`](docs/PRIVACY.md): kebijakan penyimpanan lokal dan kontrol data
 
-Setiap kegagalan menerbitkan ekor log build sebagai komentar commit supaya dapat
-didignosis tanpa membuka UI Actions (`tools/ci/annotate.py`).
-
-## Dokumen
-
-- [`docs/FEATURES_MATRIX.md`](docs/FEATURES_MATRIX.md) — status F01–F57
-- [`docs/SOURCES.md`](docs/SOURCES.md) — setiap host yang dihubungi + status verifikasi
-- [`docs/KNOWN_LIMITS.md`](docs/KNOWN_LIMITS.md) — batasan yang disengaja
-- [`docs/DECISIONS.md`](docs/DECISIONS.md) — keputusan arsitektur
-- [`docs/PRIVACY.md`](docs/PRIVACY.md) — tidak ada akun/pelacak
-
-Lisensi: lihat [`LICENSE`](LICENSE). Data pihak ketiga tetap milik penyedianya
-(geoBoundaries CC BY 4.0, CSL CC BY-SA, Wikidata CC0).
+Lisensi repositori: [Apache-2.0](LICENSE) (catatan: metadata crate workspace di `Cargo.toml` mencantumkan `MIT`). Data pihak ketiga tetap tunduk pada lisensi penyedianya (geoBoundaries CC BY 4.0, CSL CC BY-SA, Wikidata CC0).
