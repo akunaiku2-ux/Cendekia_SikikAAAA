@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 812" width="620" height="812" role="img" aria-labelledby="flow-mobile-title-dark flow-mobile-desc-dark">
   <title id="flow-mobile-title-dark">Alur indeks skripsi statis Cendekia</title>
-  <desc id="flow-mobile-desc-dark">Lima langkah tersusun ke bawah dengan aliran titik yang bergerak pada garis penghubung. GitHub Actions memanen OAI-PMH dan menggabungkan korpus, build-index menghasilkan shard SQLite FTS5 terkompresi zstd, rilis index-latest menyimpan manifest sha256, lalu perangkat mengunduh, memverifikasi, dan menukar berkas secara atomik.</desc>
+  <desc id="flow-mobile-desc-dark">Lima langkah tersusun ke bawah dengan aliran titik yang bergerak pada garis penghubung. GitHub Actions memanen OAI-PMH dan menggabungkan korpus, build-index menghasilkan shard SQLite FTS5 terkompresi zstd, rilis index-latest menyimpan manifest sha256, lalu perangkat mengunduh, memverifikasi, dan menukar berkas secara atomik. Keterangan di kaki berganti fase mengikuti perjalanan paket.</desc>
   <style>
     .sans { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
     .serif { font-family: Georgia, 'Times New Roman', Times, serif; }
@@ -9,6 +9,11 @@
     .breathe { animation: breathe 5.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
     .breathe-slow { animation: breathe 6.8s cubic-bezier(0.37, 0, 0.63, 1) -1.6s infinite; }
     .halo { transform-box: fill-box; transform-origin: center; animation: halo 4.6s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    .cone { animation: conePulse 4.6s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    .mote { opacity: 0; transform-box: fill-box; animation: mote 3.8s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    .orbit-dot { opacity: 0; transform-box: fill-box; animation: orbit 14s linear infinite; }
+    .flip { transform-box: fill-box; transform-origin: bottom left; animation: flipper 7.5s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    .drift-bg { transform-box: fill-box; animation: driftBg 9s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
     .sway { transform-box: fill-box; transform-origin: top center; animation: sway 6.8s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
     .drift { transform-box: fill-box; transform-origin: center; animation: drift 5.6s cubic-bezier(0.37, 0, 0.63, 1) -0.8s infinite; }
     .drift-late { transform-box: fill-box; transform-origin: center; animation: drift 5.6s cubic-bezier(0.37, 0, 0.63, 1) -2.4s infinite; }
@@ -19,6 +24,11 @@
     @keyframes inkIn { from { stroke-dashoffset: var(--len, 420); } to { stroke-dashoffset: 0; } }
     @keyframes breathe { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
     @keyframes halo { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+    @keyframes conePulse { 0%, 100% { opacity: 0.1; } 50% { opacity: 0.21; } }
+    @keyframes mote { 0% { transform: translateY(6px); opacity: 0; } 30% { opacity: 0.85; } 100% { transform: translateY(-14px); opacity: 0; } }
+    @keyframes orbit { 0% { transform: translate(78px, 0px); opacity: 0; } 3% { opacity: 0.9; } 12.5% { transform: translate(55px, 55px); } 25% { transform: translate(0px, 78px); } 37.5% { transform: translate(-55px, 55px); } 50% { transform: translate(-78px, 0px); } 62.5% { transform: translate(-55px, -55px); } 75% { transform: translate(0px, -78px); } 87.5% { transform: translate(55px, -55px); } 97% { opacity: 0.9; } 100% { transform: translate(78px, 0px); opacity: 0; } }
+    @keyframes flipper { 0%, 100% { transform: scaleX(1); } 8% { transform: scaleX(1); } 14% { transform: scaleX(0.3); } 20% { transform: scaleX(1); } 58% { transform: scaleX(1); } 64% { transform: scaleX(0.3); } 70% { transform: scaleX(1); } }
+    @keyframes driftBg { 0%, 100% { transform: translateY(-4px); } 50% { transform: translateY(4px); } }
     @keyframes sway { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
     @keyframes drift { 0%, 100% { transform: translateY(-3px) rotate(-1.4deg); } 50% { transform: translateY(3px) rotate(1.4deg); } }
     @keyframes twinkle { 0%, 100% { opacity: 0.15; transform: scale(0.6) rotate(0deg); } 50% { opacity: 1; transform: scale(1.15) rotate(22deg); } }
@@ -26,8 +36,8 @@
     @keyframes barPulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
     @keyframes dashmove { to { stroke-dashoffset: -8.1; } }
     @media (prefers-reduced-motion: reduce) {
-      .ink-draw, .breathe, .breathe-slow, .halo, .sway, .drift, .drift-late, .twinkle, .rise, .bar-pulse, .flowline, .pkt, .ring { animation: none !important; }
-      .pkt, .ring, .spark, .flowline { visibility: hidden; }
+      .ink-draw, .breathe, .breathe-slow, .halo, .cone, .mote, .orbit-dot, .flip, .drift-bg, .sway, .drift, .drift-late, .twinkle, .rise, .bar-pulse, .flowline, .pkt, .ring, .dest, .phase-a, .phase-b, .phase-c { animation: none !important; }
+      .pkt, .ring, .spark, .flowline, .mote, .orbit-dot, .dest { visibility: hidden; }
     }
     .pkt, .ring { transform-box: fill-box; transform-origin: center; opacity: 0; }
     .pkt-a { animation: pkt-a 7.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
@@ -101,16 +111,78 @@
     .trail-a { animation-delay: 0.24s; }
     .trail-b { animation-delay: 0.48s; }
     .ring-echo { animation-delay: 0.28s; }
+    .dest-oai { opacity: 0; animation: dest-oai 7.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    @keyframes dest-oai {
+      0% { opacity: 0; }
+      20% { opacity: 0; }
+      21.5% { opacity: 0.22; }
+      27% { opacity: 0; }
+      100% { opacity: 0; }
+    }
+    .dest-build { opacity: 0; animation: dest-build 7.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    @keyframes dest-build {
+      0% { opacity: 0; }
+      40% { opacity: 0; }
+      41.5% { opacity: 0.22; }
+      47% { opacity: 0; }
+      100% { opacity: 0; }
+    }
+    .dest-index { opacity: 0; animation: dest-index 7.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    @keyframes dest-index {
+      0% { opacity: 0; }
+      60% { opacity: 0; }
+      61.5% { opacity: 0.22; }
+      67% { opacity: 0; }
+      100% { opacity: 0; }
+    }
+    .dest-device { opacity: 0; animation: dest-device 7.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    @keyframes dest-device {
+      0% { opacity: 0; }
+      85% { opacity: 0; }
+      86.5% { opacity: 0.22; }
+      92% { opacity: 0; }
+      100% { opacity: 0; }
+    }
+    .phase-b, .phase-c { opacity: 0; }
+    .phase-a { animation: phaseA 7.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    @keyframes phaseA {
+      0% { opacity: 1; }
+      38% { opacity: 1; }
+      42% { opacity: 0; }
+      96% { opacity: 0; }
+      100% { opacity: 1; }
+    }
+    .phase-b { animation: phaseB 7.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    @keyframes phaseB {
+      0% { opacity: 0; }
+      38% { opacity: 0; }
+      42% { opacity: 1; }
+      59% { opacity: 1; }
+      63% { opacity: 0; }
+      100% { opacity: 0; }
+    }
+    .phase-c { animation: phaseC 7.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    @keyframes phaseC {
+      0% { opacity: 0; }
+      59% { opacity: 0; }
+      63% { opacity: 1; }
+      96% { opacity: 1; }
+      100% { opacity: 0; }
+    }
   </style>
   <defs><clipPath id="clip-flow-mobile-dark"><rect x="2" y="2" width="616" height="808" rx="24"/></clipPath></defs>
   <rect x="1" y="1" width="618" height="810" rx="24" fill="#262A42" stroke="#51566F" stroke-width="1.2"/>
   <g clip-path="url(#clip-flow-mobile-dark)">
-    <circle cx="590" cy="6" r="130" fill="#2C4A41" opacity="0.35"/>
-    <circle cx="0" cy="802" r="100" fill="#4E4234" opacity="0.28"/>
+    <circle class="drift-bg" cx="590" cy="6" r="130" fill="#2C4A41" opacity="0.35"/>
+    <circle class="drift-bg" style="animation-delay: -4.5s" cx="0" cy="802" r="100" fill="#4E4234" opacity="0.28"/>
   </g>
   <g class="rise" style="animation-delay: 0.05s"><text class="mono" x="310" y="46" font-size="12.5" letter-spacing="1.8" text-anchor="middle" fill="#9ADCC4">INDEKS SKRIPSI STATIS · F56</text></g>
   <g class="rise" style="animation-delay: 0.18s"><text class="sans" x="310" y="76" font-size="20" font-weight="600" text-anchor="middle" fill="#F5F0E4">Rak yang tidak pernah mengosongkan diri</text></g>
-  <g><path class="twinkle spark" style="animation-delay: -0.6s; animation-duration: 3.1s;" d="M568 43 Q568 50 575 50 Q568 50 568 57 Q568 50 561 50 Q568 50 568 43 Z" fill="#9ADCC4"/><path class="twinkle spark" style="animation-delay: -1.9s; animation-duration: 2.7s;" d="M48 95 Q48 100 53 100 Q48 100 48 105 Q48 100 43 100 Q48 100 48 95 Z" fill="#F0BE96"/></g>  <g><path d="M310 206 V252" fill="none" stroke="#C0C4D6" stroke-width="1.8" opacity="0.55" stroke-linecap="round"/><path d="M310 340 V386" fill="none" stroke="#C0C4D6" stroke-width="1.8" opacity="0.55" stroke-linecap="round"/><path d="M310 474 V520" fill="none" stroke="#C0C4D6" stroke-width="1.8" opacity="0.55" stroke-linecap="round"/><path d="M310 608 V654" fill="none" stroke="#C0C4D6" stroke-width="1.8" opacity="0.55" stroke-linecap="round"/><path class="flowline" d="M310 206 V252" fill="none" stroke="#9ADCC4" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M310 340 V386" fill="none" stroke="#9ADCC4" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M310 474 V520" fill="none" stroke="#9ADCC4" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M310 608 V654" fill="none" stroke="#9ADCC4" stroke-width="3.2" opacity="0.5"/><path d="M305 246 L310 252 L315 246 Z" fill="#C0C4D6"/><path d="M305 380 L310 386 L315 380 Z" fill="#C0C4D6"/><path d="M305 514 L310 520 L315 514 Z" fill="#C0C4D6"/><path d="M305 648 L310 654 L315 648 Z" fill="#C0C4D6"/></g>  <g transform="translate(90, 118)">
+  <g><path class="twinkle spark" style="animation-delay: -0.6s; animation-duration: 3.1s;" d="M568 43 Q568 50 575 50 Q568 50 568 57 Q568 50 561 50 Q568 50 568 43 Z" fill="#9ADCC4"/><path class="twinkle spark" style="animation-delay: -1.9s; animation-duration: 2.7s;" d="M48 95 Q48 100 53 100 Q48 100 48 105 Q48 100 43 100 Q48 100 48 95 Z" fill="#F0BE96"/></g>  <g><path d="M310 206 V252" fill="none" stroke="#C0C4D6" stroke-width="1.8" opacity="0.55" stroke-linecap="round"/><path d="M310 340 V386" fill="none" stroke="#C0C4D6" stroke-width="1.8" opacity="0.55" stroke-linecap="round"/><path d="M310 474 V520" fill="none" stroke="#C0C4D6" stroke-width="1.8" opacity="0.55" stroke-linecap="round"/><path d="M310 608 V654" fill="none" stroke="#C0C4D6" stroke-width="1.8" opacity="0.55" stroke-linecap="round"/><path class="flowline" d="M310 206 V252" fill="none" stroke="#9ADCC4" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M310 340 V386" fill="none" stroke="#9ADCC4" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M310 474 V520" fill="none" stroke="#9ADCC4" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M310 608 V654" fill="none" stroke="#9ADCC4" stroke-width="3.2" opacity="0.5"/><path d="M305 246 L310 252 L315 246 Z" fill="#C0C4D6"/><path d="M305 380 L310 386 L315 380 Z" fill="#C0C4D6"/><path d="M305 514 L310 520 L315 514 Z" fill="#C0C4D6"/><path d="M305 648 L310 654 L315 648 Z" fill="#C0C4D6"/></g>  <rect class="dest dest-oai" x="83" y="245" width="454" height="102" rx="22" fill="#9ADCC4"/>
+  <rect class="dest dest-build" x="83" y="379" width="454" height="102" rx="22" fill="#9ADCC4"/>
+  <rect class="dest dest-index" x="83" y="513" width="454" height="102" rx="22" fill="#9ADCC4"/>
+  <rect class="dest dest-device" x="83" y="647" width="454" height="102" rx="22" fill="#9ADCC4"/>
+  <g transform="translate(90, 118)">
     <g class="rise" style="animation-delay: 0.15s">
     <rect x="0" y="0" width="440" height="88" rx="16" fill="#2C4A41" stroke="#9ADCC4" stroke-width="1.8"/>
     <rect class="bar-pulse" style="animation-delay: -0.00s" x="13" y="14" width="6" height="60" rx="3" fill="#9ADCC4"/>
@@ -165,5 +237,5 @@
   <g transform="translate(310, 530)"><g opacity="0.45"><circle class="ring ring-c ring-echo" r="11" fill="none" stroke="#9ADCC4" stroke-width="1.2"/></g></g>
   <g transform="translate(310, 664)"><circle class="ring ring-d" r="11" fill="none" stroke="#9ADCC4" stroke-width="1.8"/></g>
   <g transform="translate(310, 664)"><g opacity="0.45"><circle class="ring ring-d ring-echo" r="11" fill="none" stroke="#9ADCC4" stroke-width="1.2"/></g></g>
-  <g class="rise" style="animation-delay: 1.15s"><text class="mono" x="36" y="786" font-size="12" fill="#C0C4D6">sha256 · tukar atomik</text><text class="sans" x="584" y="786" font-size="13" font-weight="600" text-anchor="end" fill="#9ADCC4">Rak tetap penuh</text></g>
+  <g class="rise" style="animation-delay: 1.15s"><text class="mono" x="36" y="786" font-size="12" fill="#C0C4D6">sha256 · tukar atomik</text><text class="sans phase-a" x="584" y="786" font-size="13" font-weight="600" text-anchor="end" fill="#9ADCC4">Actions memanen tiap Senin</text><text class="sans phase-b" x="584" y="786" font-size="13" font-weight="600" text-anchor="end" fill="#9ADCC4">Indeks terbit di index-latest</text><text class="sans phase-c" x="584" y="786" font-size="13" font-weight="600" text-anchor="end" fill="#9ADCC4">Perangkat menukar secara atomik</text></g>
 </svg>

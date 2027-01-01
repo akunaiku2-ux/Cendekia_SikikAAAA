@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 612" width="620" height="612" role="img" aria-labelledby="hero-mobile-title-light hero-mobile-desc-light">
   <title id="hero-mobile-title-light">Cendekia - catatan pinggir meja belajar</title>
-  <desc id="hero-mobile-desc-light">Ilustrasi tinta di atas kertas. Sebuah buku terbuka di tengah dengan lampu meja yang berpendar pelan, kartu indeks melayang, dan bintang kecil berkelip. Di bawahnya tertulis Cendekia dan kalimat Riset yang tetap tinggal saat sinyal pergi.</desc>
+  <desc id="hero-mobile-desc-light">Ilustrasi tinta di atas kertas. Sebuah buku terbuka di tengah diterangi kerucut cahaya lampu dengan debu kecil yang melayang dan sudut halaman yang berkibar pelan. Di bawahnya tertulis Cendekia dan kalimat Riset yang tetap tinggal saat sinyal pergi.</desc>
   <style>
     .sans { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
     .serif { font-family: Georgia, 'Times New Roman', Times, serif; }
@@ -9,6 +9,11 @@
     .breathe { animation: breathe 5.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
     .breathe-slow { animation: breathe 6.8s cubic-bezier(0.37, 0, 0.63, 1) -1.6s infinite; }
     .halo { transform-box: fill-box; transform-origin: center; animation: halo 4.6s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    .cone { animation: conePulse 4.6s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    .mote { opacity: 0; transform-box: fill-box; animation: mote 3.8s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    .orbit-dot { opacity: 0; transform-box: fill-box; animation: orbit 14s linear infinite; }
+    .flip { transform-box: fill-box; transform-origin: bottom left; animation: flipper 7.5s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    .drift-bg { transform-box: fill-box; animation: driftBg 9s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
     .sway { transform-box: fill-box; transform-origin: top center; animation: sway 6.8s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
     .drift { transform-box: fill-box; transform-origin: center; animation: drift 5.6s cubic-bezier(0.37, 0, 0.63, 1) -0.8s infinite; }
     .drift-late { transform-box: fill-box; transform-origin: center; animation: drift 5.6s cubic-bezier(0.37, 0, 0.63, 1) -2.4s infinite; }
@@ -19,6 +24,11 @@
     @keyframes inkIn { from { stroke-dashoffset: var(--len, 420); } to { stroke-dashoffset: 0; } }
     @keyframes breathe { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
     @keyframes halo { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+    @keyframes conePulse { 0%, 100% { opacity: 0.1; } 50% { opacity: 0.21; } }
+    @keyframes mote { 0% { transform: translateY(6px); opacity: 0; } 30% { opacity: 0.85; } 100% { transform: translateY(-14px); opacity: 0; } }
+    @keyframes orbit { 0% { transform: translate(78px, 0px); opacity: 0; } 3% { opacity: 0.9; } 12.5% { transform: translate(55px, 55px); } 25% { transform: translate(0px, 78px); } 37.5% { transform: translate(-55px, 55px); } 50% { transform: translate(-78px, 0px); } 62.5% { transform: translate(-55px, -55px); } 75% { transform: translate(0px, -78px); } 87.5% { transform: translate(55px, -55px); } 97% { opacity: 0.9; } 100% { transform: translate(78px, 0px); opacity: 0; } }
+    @keyframes flipper { 0%, 100% { transform: scaleX(1); } 8% { transform: scaleX(1); } 14% { transform: scaleX(0.3); } 20% { transform: scaleX(1); } 58% { transform: scaleX(1); } 64% { transform: scaleX(0.3); } 70% { transform: scaleX(1); } }
+    @keyframes driftBg { 0%, 100% { transform: translateY(-4px); } 50% { transform: translateY(4px); } }
     @keyframes sway { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
     @keyframes drift { 0%, 100% { transform: translateY(-3px) rotate(-1.4deg); } 50% { transform: translateY(3px) rotate(1.4deg); } }
     @keyframes twinkle { 0%, 100% { opacity: 0.15; transform: scale(0.6) rotate(0deg); } 50% { opacity: 1; transform: scale(1.15) rotate(22deg); } }
@@ -26,15 +36,15 @@
     @keyframes barPulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
     @keyframes dashmove { to { stroke-dashoffset: -8.1; } }
     @media (prefers-reduced-motion: reduce) {
-      .ink-draw, .breathe, .breathe-slow, .halo, .sway, .drift, .drift-late, .twinkle, .rise, .bar-pulse, .flowline, .pkt, .ring { animation: none !important; }
-      .pkt, .ring, .spark, .flowline { visibility: hidden; }
+      .ink-draw, .breathe, .breathe-slow, .halo, .cone, .mote, .orbit-dot, .flip, .drift-bg, .sway, .drift, .drift-late, .twinkle, .rise, .bar-pulse, .flowline, .pkt, .ring, .dest, .phase-a, .phase-b, .phase-c { animation: none !important; }
+      .pkt, .ring, .spark, .flowline, .mote, .orbit-dot, .dest { visibility: hidden; }
     }
   </style>
   <defs><clipPath id="clip-hero-mobile-light"><rect x="2" y="2" width="616" height="608" rx="24"/></clipPath></defs>
   <rect x="1" y="1" width="618" height="610" rx="24" fill="#FFF8EE" stroke="#E6DAC3" stroke-width="1.2"/>
   <g clip-path="url(#clip-hero-mobile-light)">
-    <circle cx="590" cy="6" r="130" fill="#DFF2EA" opacity="0.35"/>
-    <circle cx="0" cy="602" r="100" fill="#FDEBD3" opacity="0.28"/>
+    <circle class="drift-bg" cx="590" cy="6" r="130" fill="#DFF2EA" opacity="0.35"/>
+    <circle class="drift-bg" style="animation-delay: -4.5s" cx="0" cy="602" r="100" fill="#FDEBD3" opacity="0.28"/>
   </g>
   <g transform="translate(540, 30)">
     <rect x="0" y="0" width="46" height="46" rx="8" fill="#FFFFFF" stroke="#E6DAC3" stroke-width="1.4"/>
@@ -62,6 +72,10 @@
       <path class="ink-draw" style="--len: 130; animation-delay: 1s;" d="M-104 -8 C-76 -16 -48 -15 -22 -4 M-104 10 C-76 2 -48 3 -22 14 M-104 28 C-76 20 -48 21 -22 32" fill="none" stroke="#5A5C70" stroke-width="2" stroke-linecap="round" opacity="0.75"/>
       <path class="ink-draw" style="--len: 130; animation-delay: 1.25s;" d="M22 -4 C48 -15 76 -16 104 -8 M22 14 C48 3 76 2 104 10 M22 32 C48 21 76 20 104 28" fill="none" stroke="#5A5C70" stroke-width="2" stroke-linecap="round" opacity="0.75"/>
     </g>
+    <path class="flip" d="M126 -26 L102 -20 L118 -4 Z" fill="#FFFFFF" stroke="#2E3049" stroke-width="1.6" stroke-linejoin="round"/>
+    <polygon class="cone" points="-86,-46 -34,26 -120,38" fill="#FAEFCB" opacity="0.14"/>
+    <g><circle class="mote" style="animation-delay: -0.5s; animation-duration: 3.8s" cx="-92" cy="-12" r="2.6" fill="#D9A83C"/><circle class="mote" style="animation-delay: -1.7s; animation-duration: 3.3s" cx="-66" cy="10" r="2.1" fill="#57A58E"/><circle class="mote" style="animation-delay: -2.8s; animation-duration: 4.3s" cx="-112" cy="24" r="2.9" fill="#D9A83C"/></g>
+    <circle class="orbit-dot" cx="0" cy="8" r="3.5" fill="#6FA3C7"/>
     <g transform="translate(0, -6)"><g class="sway"><path d="M-7 0 V46 L0 37 L7 46 V0" fill="none" stroke="#E8A06A" stroke-width="2.6" stroke-linejoin="round"/></g></g>
     <g transform="translate(-150, -122)"><g class="drift"><rect x="-27" y="-19" width="54" height="38" rx="9" fill="#DFF2EA" stroke="#E6DAC3" stroke-width="1.2"/><path d="M-16 -6 H16 M-16 4 H8" fill="none" stroke="#27685A" stroke-width="2" stroke-linecap="round"/></g></g>
     <g transform="translate(140, 66)"><g class="drift-late"><rect x="-27" y="-19" width="54" height="38" rx="9" fill="#DFEDF7" stroke="#E6DAC3" stroke-width="1.2"/><path d="M-16 -6 H16 M-16 4 H8" fill="none" stroke="#27685A" stroke-width="2" stroke-linecap="round"/></g></g>
