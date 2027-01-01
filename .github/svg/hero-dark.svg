@@ -1,125 +1,86 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 220" width="880" height="220" role="img" aria-labelledby="hero-title-dark hero-desc-dark">
-  <title id="hero-title-dark">Cendekia - riset akademik luring-first untuk Android</title>
-  <desc id="hero-desc-dark">Banner Cendekia menampilkan ikon buku, judul, ringkasan arsitektur luring-first tanpa server, dan alur lokal dari 30 API serta OAI-PMH melalui JNI Core menuju SQLite FTS5.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 240" width="880" height="302" role="img" aria-labelledby="hero-title-dark hero-desc-dark">
+  <title id="hero-title-dark">Cendekia - catatan pinggir meja belajar</title>
+  <desc id="hero-desc-dark">Ilustrasi tinta di atas kertas, sebuah meja belajar dengan buku terbuka, lampu yang berpendar pelan, dan jendela kecil yang menyala. Di sisi kanan tertulis Cendekia dan kalimat Riset yang tetap tinggal saat sinyal pergi.</desc>
   <style>
-    .serif { font-family: Georgia, 'Times New Roman', Times, serif; }
     .sans { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    .serif { font-family: Georgia, 'Times New Roman', Times, serif; }
     .mono { font-family: ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace; }
-    .dot-pulse { animation: pulse 4s ease-in-out infinite; }
-    .pkt-a { opacity: 0; animation: pktA 6s linear infinite; }
-    .pkt-b { opacity: 0; animation: pktB 6s linear infinite; }
-    .pkt-c { opacity: 0; animation: pktC 6s linear infinite; }
-    .ring-end { transform-box: fill-box; transform-origin: center; opacity: 0; animation: ringEnd 6s linear infinite; }
-    @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.35; }
-    }
-    @keyframes pktA {
-      0%, 4% { transform: translate(0px, 0px); opacity: 0; }
-      8% { transform: translate(0px, 0px); opacity: 1; }
-      26% { transform: translate(32px, 0px); opacity: 1; }
-      36% { transform: translate(32px, 30px); opacity: 1; }
-      46% { transform: translate(61px, 30px); opacity: 1; }
-      50%, 100% { transform: translate(61px, 30px); opacity: 0; }
-    }
-    @keyframes pktB {
-      0%, 10% { transform: translate(0px, 0px); opacity: 0; }
-      14% { transform: translate(0px, 0px); opacity: 1; }
-      30% { transform: translate(32px, 0px); opacity: 1; }
-      40% { transform: translate(32px, -30px); opacity: 1; }
-      50% { transform: translate(61px, -30px); opacity: 1; }
-      54%, 100% { transform: translate(61px, -30px); opacity: 0; }
-    }
-    @keyframes pktC {
-      0%, 54% { transform: translate(0px, 0px); opacity: 0; }
-      58% { transform: translate(0px, 0px); opacity: 1; }
-      78% { transform: translate(31px, 0px); opacity: 1; }
-      83%, 100% { transform: translate(31px, 0px); opacity: 0; }
-    }
-    @keyframes ringEnd {
-      0%, 76% { transform: scale(0.45); opacity: 0; }
-      80% { transform: scale(0.65); opacity: 0.85; }
-      90%, 100% { transform: scale(1.55); opacity: 0; }
-    }
+    .ink-draw { stroke-dasharray: var(--len, 400); stroke-dashoffset: 0; animation: inkIn 3.6s cubic-bezier(0.4, 0, 0.2, 1) both; }
+    .breathe { animation: breathe 5.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    .breathe-slow { animation: breathe 6.8s cubic-bezier(0.37, 0, 0.63, 1) -1.6s infinite; }
+    .sway { transform-box: fill-box; transform-origin: top center; animation: sway 6.8s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    .drift { transform-box: fill-box; transform-origin: center; animation: drift 5.6s cubic-bezier(0.37, 0, 0.63, 1) -0.8s infinite; }
+    .drift-late { transform-box: fill-box; transform-origin: center; animation: drift 5.6s cubic-bezier(0.37, 0, 0.63, 1) -2.4s infinite; }
+    @keyframes inkIn { from { stroke-dashoffset: var(--len, 400); } to { stroke-dashoffset: 0; } }
+    @keyframes breathe { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+    @keyframes sway { 0%, 100% { transform: rotate(-2.2deg); } 50% { transform: rotate(2.2deg); } }
+    @keyframes drift { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(2px); } }
     @media (prefers-reduced-motion: reduce) {
-      .dot-pulse { animation: none !important; opacity: 1; }
-      .pkt-a, .pkt-b, .pkt-c, .ring-end { animation: none !important; visibility: hidden; }
+      .ink-draw, .breathe, .breathe-slow, .sway, .drift, .drift-late { animation: none !important; }
+      .pkt, .ring, .glow { animation: none !important; visibility: hidden; }
     }
+
   </style>
 
-  <!-- Outer card frame -->
-  <rect x="1" y="1" width="878" height="218" rx="14" fill="#12141F" stroke="#5D6785" stroke-width="1.5"/>
+  <rect x="1" y="1" width="698" height="238" rx="12" fill="#12141F" stroke="#5D6785" stroke-width="1" opacity="0.96"/>
+  <rect x="1" y="1" width="698" height="238" rx="12" fill="none" stroke="#7CD9C4" stroke-width="0.6" opacity="0.28"/>
 
-  <!-- Left architectural accent bar -->
-  <rect x="28" y="34" width="4" height="152" rx="2" fill="#7CD9C4"/>
-
-  <!-- Geometric book emblem -->
-  <g transform="translate(50, 40)">
-    <rect x="0" y="0" width="38" height="38" rx="9" fill="#191C28" stroke="#5D6785" stroke-width="1.2"/>
-    <path d="M10 11 H18 C19.5 11 20 12 20 13.5 V27 C19 26 17.5 25.5 16 25.5 H10 Z" fill="none" stroke="#E6E2D9" stroke-width="1.6" stroke-linejoin="round"/>
-    <path d="M28 11 H20 C18.5 11 18 12 18 13.5 V27 C19 26 20.5 25.5 22 25.5 H28 Z" fill="none" stroke="#7CD9C4" stroke-width="1.6" stroke-linejoin="round"/>
+  <!-- Kelompok ilustrasi statis, animasi hanya pada anak dalam pembungkus terpisah -->
+  <g transform="translate(0, 0)">
+    <circle class="breathe" cx="152" cy="108" r="34" fill="#7CD9C4" opacity="0.14"/>
+    <circle class="breathe-slow" cx="152" cy="108" r="20" fill="#7CD9C4" opacity="0.14"/>
   </g>
 
-  <!-- Wordmark + Version pill -->
-  <text x="102" y="68" class="serif" font-size="34" font-weight="700" fill="#E6E2D9" letter-spacing="-0.3">Cendekia</text>
-  <rect x="276" y="47" width="68" height="22" rx="6" fill="#1D3837" stroke="#7CD9C4" stroke-width="1"/>
-  <text x="310" y="62" class="mono" font-size="11.5" font-weight="600" fill="#7CD9C4" text-anchor="middle">v1.0.2</text>
-
-  <!-- Subtitle -->
-  <text x="50" y="108" class="sans" font-size="15.5" font-weight="600" fill="#E6E2D9">Riset akademik luring-first untuk Android, tanpa akun dan tanpa server.</text>
-  <text x="50" y="131" class="sans" font-size="13" fill="#B8B4AA">Pencarian federasi, pembaca PDF, sitasi CSL, dan indeks skripsi lokal dalam satu aplikasi.</text>
-
-  <!-- 3 grounded spec pills -->
-  <g transform="translate(50, 154)">
-    <rect x="0" y="0" width="136" height="28" rx="6" fill="#191C28" stroke="#5D6785" stroke-width="1"/>
-    <circle cx="13" cy="14" r="3.5" fill="#7CD9C4" class="dot-pulse"/>
-    <text x="24" y="18" class="mono" font-size="11.5" fill="#E6E2D9">11 crate Rust</text>
-
-    <rect x="148" y="0" width="144" height="28" rx="6" fill="#191C28" stroke="#5D6785" stroke-width="1"/>
-    <text x="220" y="18" class="mono" font-size="11.5" fill="#E6E2D9" text-anchor="middle">30 sumber literatur</text>
-
-    <rect x="304" y="0" width="150" height="28" rx="6" fill="#191C28" stroke="#5D6785" stroke-width="1"/>
-    <text x="379" y="18" class="mono" font-size="11.5" fill="#E6E2D9" text-anchor="middle">SQLite WAL + FTS5</text>
+  <!-- Lampu meja, garis tinta tipis -->
+  <g transform="translate(0, 0)">
+    <path class="ink-draw" style="--len: 180;" d="M112 198 L134 128 L156 82" fill="none" stroke="#E6E2D9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path class="ink-draw" style="--len: 120;" d="M140 74 L176 82 L166 100 L144 94 Z" fill="#191C28" stroke="#E6E2D9" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="M146 96 L158 118 M164 100 L172 116" fill="none" stroke="#7CD9C4" stroke-width="1" stroke-linecap="round" opacity="0.55"/>
+    <circle class="breathe" cx="158" cy="108" r="2.6" fill="#7CD9C4"/>
   </g>
 
-  <!-- Right-side calm micro-schematic (transparent container on bg to avoid stacked low-contrast rect warning) -->
-  <g>
-    <rect x="536" y="28" width="316" height="164" rx="10" fill="none" stroke="#5D6785" stroke-width="1.2"/>
-    <text x="554" y="48" class="mono" font-size="10.5" fill="#B8B4AA" letter-spacing="0.4">ALUR DATA LOKAL</text>
+  <!-- Buku terbuka dengan halaman bergaris -->
+  <g transform="translate(0, 0)">
+    <path class="ink-draw" style="--len: 380;" d="M112 152 C92 136 68 132 42 138 L42 186 C68 180 92 184 112 198" fill="#191C28" stroke="#E6E2D9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path class="ink-draw" style="--len: 380;" d="M112 152 C132 136 156 132 182 138 L182 186 C156 180 132 184 112 198" fill="#191C28" stroke="#E6E2D9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M112 152 V198" fill="none" stroke="#7CD9C4" stroke-width="1.4" stroke-linecap="round"/>
+    <path class="ink-draw" style="--len: 140; animation-delay: -0.8s;" d="M54 150 C72 146 88 149 101 158 M54 161 C72 157 88 160 101 169 M54 172 C72 168 88 171 101 180" fill="none" stroke="#E6E2D9" stroke-width="0.9" stroke-linecap="round" opacity="0.68"/>
+    <path class="ink-draw" style="--len: 140; animation-delay: -1.4s;" d="M123 158 C136 149 152 146 170 150 M123 169 C136 160 152 157 170 161 M123 180 C136 171 152 168 170 172" fill="none" stroke="#E6E2D9" stroke-width="0.9" stroke-linecap="round" opacity="0.68"/>
+  </g>
 
-    <!-- Orthogonal connectors -->
-    <g fill="none" stroke="#5D6785" stroke-width="1.6">
-      <path d="M620,72 H652 V102 H683"/>
-      <path d="M620,148 H652 V118 H683"/>
-      <path d="M753,110 H786"/>
+  <!-- Pita penanda yang bergoyang pelan -->
+  <g transform="translate(112, 152)">
+    <g class="sway">
+      <path d="M0 0 V36 L4 31 L8 36 V0" fill="none" stroke="#7CD9C4" stroke-width="1.3" stroke-linejoin="round"/>
     </g>
-    <g fill="#5D6785">
-      <polygon points="683,102 676,98.5 676,105.5"/>
-      <polygon points="683,118 676,114.5 676,121.5"/>
-      <polygon points="786,110 779,106.5 779,113.5"/>
-    </g>
-
-    <!-- Source node A -->
-    <rect x="554" y="57" width="66" height="30" rx="6" fill="#191C28" stroke="#5D6785" stroke-width="1.1"/>
-    <text x="587" y="76" class="mono" font-size="11" fill="#E6E2D9" text-anchor="middle">30 API</text>
-
-    <!-- Source node B -->
-    <rect x="554" y="133" width="66" height="30" rx="6" fill="#191C28" stroke="#5D6785" stroke-width="1.1"/>
-    <text x="587" y="152" class="mono" font-size="11" fill="#E6E2D9" text-anchor="middle">OAI-PMH</text>
-
-    <!-- Middle junction badge -->
-    <rect x="683" y="92" width="70" height="36" rx="6" fill="#191C28" stroke="#7CD9C4" stroke-width="1.2"/>
-    <text x="718" y="114" class="mono" font-size="11" font-weight="600" fill="#7CD9C4" text-anchor="middle">JNI Core</text>
-
-    <!-- Target Vault node -->
-    <rect x="786" y="88" width="50" height="44" rx="7" fill="#1D3837" stroke="#7CD9C4" stroke-width="1.3"/>
-    <text x="811" y="108" class="mono" font-size="10.5" font-weight="600" fill="#E6E2D9" text-anchor="middle">SQLite</text>
-    <text x="811" y="122" class="mono" font-size="10.5" fill="#7CD9C4" text-anchor="middle">FTS5</text>
-
-    <!-- Arrival ring & packets positioned at their own origin ports -->
-    <circle cx="786" cy="110" r="8" fill="none" stroke="#7CD9C4" stroke-width="1.5" class="ring-end"/>
-    <circle cx="620" cy="72" r="3.8" fill="#7CD9C4" class="pkt-a"/>
-    <circle cx="620" cy="148" r="3.8" fill="#7CD9C4" class="pkt-b"/>
-    <circle cx="753" cy="110" r="4" fill="#7CD9C4" class="pkt-c"/>
   </g>
+
+  <!-- Jendela kecil yang menyala, jeda siang dan malam -->
+  <g transform="translate(628, 44)">
+    <rect x="0" y="0" width="36" height="36" rx="3" fill="none" stroke="#5D6785" stroke-width="1.2"/>
+    <path d="M18 0 V36 M0 18 H36" fill="none" stroke="#5D6785" stroke-width="1"/>
+    <rect class="breathe" x="20" y="2" width="14" height="14" rx="1" fill="#7CD9C4" opacity="0.14"/>
+    <rect class="breathe-slow" x="2" y="20" width="14" height="14" rx="1" fill="#7CD9C4" opacity="0.14"/>
+  </g>
+
+  <!-- Kartu indeks yang melayang perlahan -->
+  <g transform="translate(196, 48)">
+    <g class="drift">
+      <rect x="0" y="0" width="24" height="16" rx="2" fill="#191C28" stroke="#5D6785" stroke-width="1"/>
+      <path d="M4 6 H18 M4 11 H13" fill="none" stroke="#7CD9C4" stroke-width="0.9" stroke-linecap="round"/>
+    </g>
+  </g>
+  <g transform="translate(204, 166)">
+    <g class="drift-late">
+      <rect x="0" y="0" width="24" height="16" rx="2" fill="#191C28" stroke="#5D6785" stroke-width="1"/>
+      <path d="M4 6 H18 M4 11 H13" fill="none" stroke="#7CD9C4" stroke-width="0.9" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <!-- Tipografi -->
+  <text class="mono" x="244" y="66" font-size="11" fill="#7CD9C4" letter-spacing="1.8">CATATAN PINGGIR MEJA BELAJAR</text>
+  <text class="serif" x="242" y="124" font-size="52" fill="#E6E2D9" letter-spacing="-0.6">Cendekia</text>
+  <path class="ink-draw" style="--len: 340;" d="M244 142 H612" fill="none" stroke="#5D6785" stroke-width="1" stroke-linecap="round"/>
+  <text class="sans" x="244" y="174" font-size="20" fill="#E6E2D9" opacity="0.92">Riset yang tetap tinggal saat sinyal pergi</text>
+  <text class="mono" x="244" y="202" font-size="12" fill="#E6E2D9" opacity="0.68">Android · 30 sumber · SQLite WAL + FTS5 · tanpa akun</text>
 </svg>
