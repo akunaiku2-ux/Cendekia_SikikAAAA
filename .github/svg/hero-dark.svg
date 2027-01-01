@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 380" width="880" height="380" role="img" aria-labelledby="hero-title-dark hero-desc-dark">
   <title id="hero-title-dark">Cendekia - catatan pinggir meja belajar</title>
-  <desc id="hero-desc-dark">Ilustrasi tinta di atas kertas. Sebuah buku terbuka dengan lampu meja yang berpendar pelan, kartu indeks melayang, dan jendela kecil yang menyala. Di sisi kanan tertulis Cendekia dan kalimat Riset yang tetap tinggal saat sinyal pergi.</desc>
+  <desc id="hero-desc-dark">Ilustrasi tinta di atas kertas. Sebuah buku terbuka dengan lampu meja yang berpendar pelan, kartu indeks melayang, bintang kecil berkelip, dan jendela kecil yang menyala. Di sisi kanan tertulis Cendekia dan kalimat Riset yang tetap tinggal saat sinyal pergi.</desc>
   <style>
     .sans { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
     .serif { font-family: Georgia, 'Times New Roman', Times, serif; }
@@ -8,16 +8,26 @@
     .ink-draw { stroke-dasharray: var(--len, 420); stroke-dashoffset: 0; animation: inkIn 3.2s cubic-bezier(0.4, 0, 0.2, 1) both; }
     .breathe { animation: breathe 5.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
     .breathe-slow { animation: breathe 6.8s cubic-bezier(0.37, 0, 0.63, 1) -1.6s infinite; }
+    .halo { transform-box: fill-box; transform-origin: center; animation: halo 4.6s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
     .sway { transform-box: fill-box; transform-origin: top center; animation: sway 6.8s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
     .drift { transform-box: fill-box; transform-origin: center; animation: drift 5.6s cubic-bezier(0.37, 0, 0.63, 1) -0.8s infinite; }
     .drift-late { transform-box: fill-box; transform-origin: center; animation: drift 5.6s cubic-bezier(0.37, 0, 0.63, 1) -2.4s infinite; }
+    .twinkle { transform-box: fill-box; transform-origin: center; animation: twinkle 3s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    .rise { transform-box: fill-box; animation: riseIn 0.85s cubic-bezier(0.37, 0, 0.63, 1) both; }
+    .bar-pulse { animation: barPulse 3.4s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    .flowline { stroke-dasharray: 0.1 8; stroke-linecap: round; animation: dashmove 1s linear infinite; }
     @keyframes inkIn { from { stroke-dashoffset: var(--len, 420); } to { stroke-dashoffset: 0; } }
     @keyframes breathe { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+    @keyframes halo { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
     @keyframes sway { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
-    @keyframes drift { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(3px); } }
+    @keyframes drift { 0%, 100% { transform: translateY(-3px) rotate(-1.4deg); } 50% { transform: translateY(3px) rotate(1.4deg); } }
+    @keyframes twinkle { 0%, 100% { opacity: 0.15; transform: scale(0.6) rotate(0deg); } 50% { opacity: 1; transform: scale(1.15) rotate(22deg); } }
+    @keyframes riseIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0px); } }
+    @keyframes barPulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+    @keyframes dashmove { to { stroke-dashoffset: -8.1; } }
     @media (prefers-reduced-motion: reduce) {
-      .ink-draw, .breathe, .breathe-slow, .sway, .drift, .drift-late, .pkt, .ring { animation: none !important; }
-      .pkt, .ring { visibility: hidden; }
+      .ink-draw, .breathe, .breathe-slow, .halo, .sway, .drift, .drift-late, .twinkle, .rise, .bar-pulse, .flowline, .pkt, .ring { animation: none !important; }
+      .pkt, .ring, .spark, .flowline { visibility: hidden; }
     }
   </style>
   <defs><clipPath id="clip-hero-dark"><rect x="2" y="2" width="876" height="376" rx="24"/></clipPath></defs>
@@ -27,34 +37,49 @@
     <circle cx="0" cy="370" r="100" fill="#4E4234" opacity="0.28"/>
   </g>
   <g transform="translate(198, 202) scale(0.98)">
-    <circle class="breathe" cx="0" cy="8" r="96" fill="#504A34" opacity="0.55"/>
+    <circle class="halo" cx="0" cy="8" r="96" fill="#504A34" opacity="0.55"/>
     <circle class="breathe-slow" cx="0" cy="8" r="60" fill="#504A34" opacity="0.5"/>
     <g>
       <path class="ink-draw" style="--len: 160;" d="M-118 18 L-112 -20 L-88 -70" fill="none" stroke="#F5F0E4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-      <path class="ink-draw" style="--len: 140;" d="M-104 -88 L-64 -76 L-76 -50 L-110 -62 Z" fill="#504A34" stroke="#F5F0E4" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M-90 -36 L-97 -20 M-72 -34 L-65 -18" fill="none" stroke="#9ADCC4" stroke-width="2" stroke-linecap="round" opacity="0.6"/>
+      <path class="ink-draw" style="--len: 140; animation-delay: 0.15s;" d="M-104 -88 L-64 -76 L-76 -50 L-110 -62 Z" fill="#504A34" stroke="#F5F0E4" stroke-width="2" stroke-linejoin="round"/>
+      <path class="twinkle" style="animation-delay: -0.8s; animation-duration: 3.8s;" d="M-90 -36 L-97 -20 M-72 -34 L-65 -18" fill="none" stroke="#9ADCC4" stroke-width="2" stroke-linecap="round" opacity="0.6"/>
       <circle class="breathe" cx="-84" cy="-47" r="4.5" fill="#9ADCC4"/>
     </g>
     <g>
-      <path class="ink-draw" style="--len: 420;" d="M0 -6 C-34 -30 -78 -36 -126 -26 V58 C-78 48 -34 54 0 78 Z" fill="#333850" stroke="#F5F0E4" stroke-width="2.2" stroke-linejoin="round"/>
-      <path class="ink-draw" style="--len: 420;" d="M0 -6 C34 -30 78 -36 126 -26 V58 C78 48 34 54 0 78 Z" fill="#333850" stroke="#F5F0E4" stroke-width="2.2" stroke-linejoin="round"/>
+      <path class="ink-draw" style="--len: 420; animation-delay: 0.35s;" d="M0 -6 C-34 -30 -78 -36 -126 -26 V58 C-78 48 -34 54 0 78 Z" fill="#333850" stroke="#F5F0E4" stroke-width="2.2" stroke-linejoin="round"/>
+      <path class="ink-draw" style="--len: 420; animation-delay: 0.5s;" d="M0 -6 C34 -30 78 -36 126 -26 V58 C78 48 34 54 0 78 Z" fill="#333850" stroke="#F5F0E4" stroke-width="2.2" stroke-linejoin="round"/>
       <path d="M0 -6 V78" fill="none" stroke="#9ADCC4" stroke-width="3" stroke-linecap="round"/>
-      <path class="ink-draw" style="--len: 130; animation-delay: -0.7s;" d="M-104 -8 C-76 -16 -48 -15 -22 -4 M-104 10 C-76 2 -48 3 -22 14 M-104 28 C-76 20 -48 21 -22 32" fill="none" stroke="#C0C4D6" stroke-width="2" stroke-linecap="round" opacity="0.75"/>
-      <path class="ink-draw" style="--len: 130; animation-delay: -1.3s;" d="M22 -4 C48 -15 76 -16 104 -8 M22 14 C48 3 76 2 104 10 M22 32 C48 21 76 20 104 28" fill="none" stroke="#C0C4D6" stroke-width="2" stroke-linecap="round" opacity="0.75"/>
+      <path class="ink-draw" style="--len: 130; animation-delay: 1s;" d="M-104 -8 C-76 -16 -48 -15 -22 -4 M-104 10 C-76 2 -48 3 -22 14 M-104 28 C-76 20 -48 21 -22 32" fill="none" stroke="#C0C4D6" stroke-width="2" stroke-linecap="round" opacity="0.75"/>
+      <path class="ink-draw" style="--len: 130; animation-delay: 1.25s;" d="M22 -4 C48 -15 76 -16 104 -8 M22 14 C48 3 76 2 104 10 M22 32 C48 21 76 20 104 28" fill="none" stroke="#C0C4D6" stroke-width="2" stroke-linecap="round" opacity="0.75"/>
     </g>
     <g transform="translate(0, -6)"><g class="sway"><path d="M-7 0 V46 L0 37 L7 46 V0" fill="none" stroke="#F0BE96" stroke-width="2.6" stroke-linejoin="round"/></g></g>
     <g transform="translate(-150, -122)"><g class="drift"><rect x="-27" y="-19" width="54" height="38" rx="9" fill="#2C4A41" stroke="#51566F" stroke-width="1.2"/><path d="M-16 -6 H16 M-16 4 H8" fill="none" stroke="#9ADCC4" stroke-width="2" stroke-linecap="round"/></g></g>
     <g transform="translate(140, 66)"><g class="drift-late"><rect x="-27" y="-19" width="54" height="38" rx="9" fill="#33465C" stroke="#51566F" stroke-width="1.2"/><path d="M-16 -6 H16 M-16 4 H8" fill="none" stroke="#9ADCC4" stroke-width="2" stroke-linecap="round"/></g></g>
+    <g><path class="twinkle spark" style="animation-delay: -0.4s; animation-duration: 3.2s;" d="M-72 -119 Q-72 -110 -63 -110 Q-72 -110 -72 -101 Q-72 -110 -81 -110 Q-72 -110 -72 -119 Z" fill="#9ADCC4"/><path class="twinkle spark" style="animation-delay: -1.4s; animation-duration: 2.8s;" d="M-154 -52 Q-154 -46 -148 -46 Q-154 -46 -154 -40 Q-154 -46 -160 -46 Q-154 -46 -154 -52 Z" fill="#E8CD8A"/><path class="twinkle spark" style="animation-delay: -2.1s; animation-duration: 3.6s;" d="M96 -131 Q96 -124 103 -124 Q96 -124 96 -117 Q96 -124 89 -124 Q96 -124 96 -131 Z" fill="#A9CBE8"/><path class="twinkle spark" style="animation-delay: -0.9s; animation-duration: 2.6s;" d="M154 1 Q154 6 159 6 Q154 6 154 11 Q154 6 149 6 Q154 6 154 1 Z" fill="#F0BE96"/><path class="twinkle spark" style="animation-delay: -1.8s; animation-duration: 3.4s;" d="M-170 90 Q-170 96 -164 96 Q-170 96 -170 102 Q-170 96 -176 96 Q-170 96 -170 90 Z" fill="#C4B8E8"/></g>
   </g>  <g transform="translate(792, 34)">
     <rect x="0" y="0" width="48" height="48" rx="8" fill="#333850" stroke="#51566F" stroke-width="1.4"/>
     <rect class="breathe" x="4" y="4" width="18" height="18" rx="4" fill="#2C4A41" opacity="0.8"/>
     <rect class="breathe-slow" x="26" y="26" width="18" height="18" rx="4" fill="#504A34" opacity="0.8"/>
+    <circle cx="11" cy="11" r="4.2" fill="#E8CD8A"/><circle cx="13.2" cy="9.2" r="3.6" fill="#333850"/><path class="twinkle spark" style="animation-delay: -1.2s; animation-duration: 2.9s;" d="M37 7 Q37 11 41 11 Q37 11 37 15 Q37 11 33 11 Q37 11 37 7 Z" fill="#C4B8E8"/>
     <path d="M24 2 V46 M2 24 H46" fill="none" stroke="#51566F" stroke-width="1.2"/>
-  </g>  <rect x="380" y="56" width="338" height="34" rx="17" fill="#2C4A41"/>
-  <text class="mono" x="549" y="77" font-size="12" letter-spacing="1.8" text-anchor="middle" fill="#9ADCC4">CATATAN PINGGIR MEJA BELAJAR</text>  <text class="serif" x="376" y="160" font-size="66" fill="#F5F0E4">Cendekia</text>
-  <path class="ink-draw" style="--len: 170;" d="M382 180 H542" fill="none" stroke="#9ADCC4" stroke-width="4" stroke-linecap="round"/>
+  </g>  <g class="rise" style="animation-delay: 0.2s">
+  <rect x="380" y="56" width="338" height="34" rx="17" fill="#2C4A41"/>
+  <text class="mono" x="549" y="77" font-size="12" letter-spacing="1.8" text-anchor="middle" fill="#9ADCC4">CATATAN PINGGIR MEJA BELAJAR</text>
+  </g>
+  <g class="rise" style="animation-delay: 0.35s">
+  <text class="serif" x="376" y="160" font-size="66" fill="#F5F0E4">Cendekia</text>
+  </g>
+  <g class="rise" style="animation-delay: 0.55s">
+  <path class="ink-draw" style="--len: 170; animation-delay: 0.7s;" d="M382 180 H542" fill="none" stroke="#9ADCC4" stroke-width="4" stroke-linecap="round"/>
   <path d="M558 180 H816" fill="none" stroke="#51566F" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g class="rise" style="animation-delay: 0.7s">
   <text class="sans" x="380" y="226" font-size="21.5" fill="#F5F0E4" opacity="0.94">Riset yang tetap tinggal saat sinyal pergi</text>
+  </g>
+  <g class="rise" style="animation-delay: 0.85s">
   <text class="mono" x="382" y="262" font-size="13.5" fill="#C0C4D6">Android · 30 sumber · SQLite WAL + FTS5 · tanpa akun</text>
-  <g><circle cx="352" cy="304" r="5" fill="#9ADCC4"/><circle cx="374" cy="304" r="5" fill="#A9CBE8"/><circle cx="396" cy="304" r="5" fill="#E8CD8A"/><circle cx="418" cy="304" r="5" fill="#F0BE96"/><circle cx="440" cy="304" r="5" fill="#C4B8E8"/></g>
+  </g>
+  <g class="rise" style="animation-delay: 1s">
+  <g><circle class="bar-pulse" style="animation-delay: -0.0s" cx="352" cy="304" r="5" fill="#9ADCC4"/><circle class="bar-pulse" style="animation-delay: -0.4s" cx="374" cy="304" r="5" fill="#A9CBE8"/><circle class="bar-pulse" style="animation-delay: -0.8s" cx="396" cy="304" r="5" fill="#E8CD8A"/><circle class="bar-pulse" style="animation-delay: -1.2s" cx="418" cy="304" r="5" fill="#F0BE96"/><circle class="bar-pulse" style="animation-delay: -1.6s" cx="440" cy="304" r="5" fill="#C4B8E8"/></g>
+  </g>
 </svg>
