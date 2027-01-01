@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 420" width="880" height="420" role="img" aria-labelledby="arch-title-light arch-desc-light">
   <title id="arch-title-light">Arsitektur Cendekia, satu pintu JSON menuju penyimpanan lokal</title>
-  <desc id="arch-desc-light">Tujuh komponen tersambung oleh garis tegak lurus dengan aliran titik yang bergerak. Jetpack Compose memanggil nativeCall lewat JSON, lalu workspace sebelas crate Rust mengatur pencarian, kualitas, sitasi, HTTP ber-cache menuju tiga puluh sumber, PDFium, dan SQLite WAL FTS5 di perangkat. Keterangan di kaki berganti fase mengikuti perjalanan paket.</desc>
+  <desc id="arch-desc-light">Tujuh komponen tersambung oleh garis tegak lurus dengan aliran titik yang bergerak. Jetpack Compose memanggil nativeCall lewat JSON, lalu workspace sebelas crate Rust mengatur pencarian, kualitas, sitasi, HTTP ber-cache menuju tiga puluh sumber, PDFium, dan SQLite WAL FTS5 di perangkat. Jalur utama berwarna mint, jalur sumber dan HTTP berwarna sage dan sky, jalur PDF berwarna rose. Keterangan di kaki berganti fase mengikuti perjalanan paket.</desc>
   <style>
     .sans { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
     .serif { font-family: Georgia, 'Times New Roman', Times, serif; }
@@ -215,13 +215,14 @@
   <g clip-path="url(#clip-arch-light)">
     <circle class="drift-bg" cx="850" cy="6" r="130" fill="#DFF2EA" opacity="0.35"/>
     <circle class="drift-bg" style="animation-delay: -4.5s" cx="0" cy="410" r="100" fill="#FDEBD3" opacity="0.28"/>
+    <circle class="drift-bg" style="animation-delay: -2.2s" cx="864" cy="414" r="76" fill="#E4F0DF" opacity="0.26"/>
   </g>
   <g class="rise" style="animation-delay: 0.05s"><text class="mono" x="36" y="42" font-size="12.5" letter-spacing="1.8" fill="#27685A">SATU MEJA KERJA TANPA SERVER</text></g>
   <g class="rise" style="animation-delay: 0.18s"><text class="sans" x="36" y="72" font-size="20" font-weight="600" fill="#2E3049">Semua pulang ke laci yang sama di perangkat</text></g>
-  <g><path class="twinkle spark" style="animation-delay: -0.6s; animation-duration: 3.1s;" d="M826 36 Q826 44 834 44 Q826 44 826 52 Q826 44 818 44 Q826 44 826 36 Z" fill="#57A58E"/><path class="twinkle spark" style="animation-delay: -1.9s; animation-duration: 2.7s;" d="M792 79 Q792 84 797 84 Q792 84 792 89 Q792 84 787 84 Q792 84 792 79 Z" fill="#E8A06A"/></g>  <g><path d="M214 144 H248" fill="none" stroke="#5A5C70" stroke-width="1.8" opacity="0.75" stroke-linecap="round"/><path d="M426 144 H460" fill="none" stroke="#5A5C70" stroke-width="1.8" opacity="0.75" stroke-linecap="round"/><path d="M638 144 H672" fill="none" stroke="#5A5C70" stroke-width="1.8" opacity="0.75" stroke-linecap="round"/><path d="M214 304 H248" fill="none" stroke="#5A5C70" stroke-width="1.8" opacity="0.75" stroke-linecap="round"/><path d="M337 264 V186" fill="none" stroke="#5A5C70" stroke-width="1.8" opacity="0.75" stroke-linecap="round"/><path d="M549 264 V186" fill="none" stroke="#5A5C70" stroke-width="1.8" opacity="0.75" stroke-linecap="round"/><path class="flowline" d="M214 144 H248" fill="none" stroke="#57A58E" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M426 144 H460" fill="none" stroke="#57A58E" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M638 144 H672" fill="none" stroke="#57A58E" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M214 304 H248" fill="none" stroke="#57A58E" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M337 264 V186" fill="none" stroke="#57A58E" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M549 264 V186" fill="none" stroke="#57A58E" stroke-width="3.2" opacity="0.5"/><path d="M242 139 L248 144 L242 149 Z" fill="#5A5C70"/><path d="M454 139 L460 144 L454 149 Z" fill="#5A5C70"/><path d="M666 139 L672 144 L666 149 Z" fill="#5A5C70"/><path d="M242 299 L248 304 L242 309 Z" fill="#5A5C70"/><path d="M332 192 L337 186 L342 192 Z" fill="#5A5C70"/><path d="M544 192 L549 186 L554 192 Z" fill="#5A5C70"/></g>  <rect class="dest dest-native" x="241" y="97" width="192" height="94" rx="22" fill="#57A58E"/>
-  <rect class="dest dest-rust" x="453" y="97" width="192" height="94" rx="22" fill="#57A58E"/>
-  <rect class="dest dest-sqlite" x="665" y="97" width="186" height="94" rx="22" fill="#57A58E"/>
-  <rect class="dest dest-http" x="241" y="257" width="192" height="94" rx="22" fill="#57A58E"/>
+  <g><path class="twinkle spark" style="animation-delay: -0.6s; animation-duration: 3.1s;" d="M826 36 Q826 44 834 44 Q826 44 826 52 Q826 44 818 44 Q826 44 826 36 Z" fill="#57A58E"/><path class="twinkle spark" style="animation-delay: -1.9s; animation-duration: 2.7s;" d="M792 79 Q792 84 797 84 Q792 84 792 89 Q792 84 787 84 Q792 84 792 79 Z" fill="#E8A06A"/></g>  <g><path d="M214 144 H248" fill="none" stroke="#5A5C70" stroke-width="1.8" opacity="0.75" stroke-linecap="round"/><path d="M426 144 H460" fill="none" stroke="#5A5C70" stroke-width="1.8" opacity="0.75" stroke-linecap="round"/><path d="M638 144 H672" fill="none" stroke="#5A5C70" stroke-width="1.8" opacity="0.75" stroke-linecap="round"/><path d="M214 304 H248" fill="none" stroke="#5A5C70" stroke-width="1.8" opacity="0.75" stroke-linecap="round"/><path d="M337 264 V186" fill="none" stroke="#5A5C70" stroke-width="1.8" opacity="0.75" stroke-linecap="round"/><path d="M549 264 V186" fill="none" stroke="#5A5C70" stroke-width="1.8" opacity="0.75" stroke-linecap="round"/><path class="flowline" d="M214 144 H248" fill="none" stroke="#57A58E" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M426 144 H460" fill="none" stroke="#57A58E" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M638 144 H672" fill="none" stroke="#57A58E" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M214 304 H248" fill="none" stroke="#8DB580" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M337 264 V186" fill="none" stroke="#6FA3C7" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M549 264 V186" fill="none" stroke="#E39AA8" stroke-width="3.2" opacity="0.5"/><path d="M242 139 L248 144 L242 149 Z" fill="#5A5C70"/><path d="M454 139 L460 144 L454 149 Z" fill="#5A5C70"/><path d="M666 139 L672 144 L666 149 Z" fill="#5A5C70"/><path d="M242 299 L248 304 L242 309 Z" fill="#5A5C70"/><path d="M332 192 L337 186 L342 192 Z" fill="#5A5C70"/><path d="M544 192 L549 186 L554 192 Z" fill="#5A5C70"/></g>  <rect class="dest dest-native" x="241" y="97" width="192" height="94" rx="22" fill="#D9A83C"/>
+  <rect class="dest dest-rust" x="453" y="97" width="192" height="94" rx="22" fill="#6FA3C7"/>
+  <rect class="dest dest-sqlite" x="665" y="97" width="186" height="94" rx="22" fill="#E8A06A"/>
+  <rect class="dest dest-http" x="241" y="257" width="192" height="94" rx="22" fill="#73BFC6"/>
   <g transform="translate(36, 104)">
     <g class="rise" style="animation-delay: 0.15s">
     <rect x="0" y="0" width="178" height="80" rx="16" fill="#DFF2EA" stroke="#27685A" stroke-width="1.8"/>
@@ -231,8 +232,8 @@
     </g>
   </g>  <g transform="translate(248, 104)">
     <g class="rise" style="animation-delay: 0.27s">
-    <rect x="0" y="0" width="178" height="80" rx="16" fill="#FFFFFF" stroke="#E6DAC3" stroke-width="1.2"/>
-    <rect class="bar-pulse" style="animation-delay: -0.45s" x="13" y="14" width="6" height="52" rx="3" fill="#6FA3C7"/>
+    <rect x="0" y="0" width="178" height="80" rx="16" fill="#FAEFCB" stroke="#E6DAC3" stroke-width="1.2"/>
+    <rect class="bar-pulse" style="animation-delay: -0.90s" x="13" y="14" width="6" height="52" rx="3" fill="#D9A83C"/>
     <text class="sans" x="30" y="36" font-size="16.5" font-weight="600" fill="#2E3049">nativeCall</text>
     <text class="mono" x="30" y="60" font-size="11" fill="#5A5C70">pintu JSON · JNI</text>
     </g>
@@ -245,29 +246,29 @@
     </g>
   </g>  <g transform="translate(672, 104)">
     <g class="rise" style="animation-delay: 0.51s">
-    <rect x="0" y="0" width="172" height="80" rx="16" fill="#FAEFCB" stroke="#27685A" stroke-width="1.8"/>
-    <rect class="bar-pulse" style="animation-delay: -0.90s" x="13" y="14" width="6" height="52" rx="3" fill="#D9A83C"/>
+    <rect x="0" y="0" width="172" height="80" rx="16" fill="#FDEBD3" stroke="#27685A" stroke-width="1.8"/>
+    <rect class="bar-pulse" style="animation-delay: -1.35s" x="13" y="14" width="6" height="52" rx="3" fill="#E8A06A"/>
     <text class="sans" x="30" y="36" font-size="16.5" font-weight="600" fill="#2E3049">SQLite WAL</text>
     <text class="mono" x="30" y="60" font-size="11" fill="#5A5C70">FTS5 privat</text>
     </g>
   </g>  <g transform="translate(36, 264)">
     <g class="rise" style="animation-delay: 0.63s">
-    <rect x="0" y="0" width="178" height="80" rx="16" fill="#FDEBD3" stroke="#E6DAC3" stroke-width="1.2"/>
-    <rect class="bar-pulse" style="animation-delay: -1.35s" x="13" y="14" width="6" height="52" rx="3" fill="#E8A06A"/>
+    <rect x="0" y="0" width="178" height="80" rx="16" fill="#E4F0DF" stroke="#E6DAC3" stroke-width="1.2"/>
+    <rect class="bar-pulse" style="animation-delay: -2.70s" x="13" y="14" width="6" height="52" rx="3" fill="#8DB580"/>
     <text class="sans" x="30" y="36" font-size="16.5" font-weight="600" fill="#2E3049">30 sumber</text>
     <text class="mono" x="30" y="60" font-size="11" fill="#5A5C70">API + OAI-PMH</text>
     </g>
   </g>  <g transform="translate(248, 264)">
     <g class="rise" style="animation-delay: 0.75s">
-    <rect x="0" y="0" width="178" height="80" rx="16" fill="#FFFFFF" stroke="#E6DAC3" stroke-width="1.2"/>
-    <rect class="bar-pulse" style="animation-delay: -1.80s" x="13" y="14" width="6" height="52" rx="3" fill="#9B8CC7"/>
+    <rect x="0" y="0" width="178" height="80" rx="16" fill="#DDF1F2" stroke="#E6DAC3" stroke-width="1.2"/>
+    <rect class="bar-pulse" style="animation-delay: -3.15s" x="13" y="14" width="6" height="52" rx="3" fill="#73BFC6"/>
     <text class="sans" x="30" y="36" font-size="16.5" font-weight="600" fill="#2E3049">HTTP + cache</text>
     <text class="mono" x="30" y="60" font-size="11" fill="#5A5C70">breaker 6s/12s</text>
     </g>
   </g>  <g transform="translate(460, 264)">
     <g class="rise" style="animation-delay: 0.87s">
-    <rect x="0" y="0" width="178" height="80" rx="16" fill="#E9E3F5" stroke="#E6DAC3" stroke-width="1.2"/>
-    <rect class="bar-pulse" style="animation-delay: -1.80s" x="13" y="14" width="6" height="52" rx="3" fill="#9B8CC7"/>
+    <rect x="0" y="0" width="178" height="80" rx="16" fill="#FBE7EC" stroke="#E6DAC3" stroke-width="1.2"/>
+    <rect class="bar-pulse" style="animation-delay: -2.25s" x="13" y="14" width="6" height="52" rx="3" fill="#E39AA8"/>
     <text class="sans" x="30" y="36" font-size="16.5" font-weight="600" fill="#2E3049">PDFium · ekspor</text>
     <text class="mono" x="30" y="60" font-size="11" fill="#5A5C70">lokal · .cendekia</text>
     </g>
@@ -280,26 +281,26 @@
   <g transform="translate(638, 144)"><g class="pkt pkt-c"><circle r="10.5" fill="#57A58E" opacity="0.22"/><circle r="5" fill="#57A58E" stroke="#FFFFFF" stroke-width="1.4"/></g></g>
   <g transform="translate(638, 144)"><g opacity="0.5"><g class="pkt pkt-c trail-a"><circle r="3.3" fill="#57A58E"/></g></g></g>
   <g transform="translate(638, 144)"><g opacity="0.28"><g class="pkt pkt-c trail-b"><circle r="2.2" fill="#57A58E"/></g></g></g>
-  <g transform="translate(214, 304)"><g class="pkt pkt-e"><circle r="10.5" fill="#57A58E" opacity="0.22"/><circle r="5" fill="#57A58E" stroke="#FFFFFF" stroke-width="1.4"/></g></g>
-  <g transform="translate(214, 304)"><g opacity="0.5"><g class="pkt pkt-e trail-a"><circle r="3.3" fill="#57A58E"/></g></g></g>
-  <g transform="translate(214, 304)"><g opacity="0.28"><g class="pkt pkt-e trail-b"><circle r="2.2" fill="#57A58E"/></g></g></g>
-  <g transform="translate(337, 264)"><g class="pkt pkt-f"><circle r="10.5" fill="#57A58E" opacity="0.22"/><circle r="5" fill="#57A58E" stroke="#FFFFFF" stroke-width="1.4"/></g></g>
-  <g transform="translate(337, 264)"><g opacity="0.5"><g class="pkt pkt-f trail-a"><circle r="3.3" fill="#57A58E"/></g></g></g>
-  <g transform="translate(337, 264)"><g opacity="0.28"><g class="pkt pkt-f trail-b"><circle r="2.2" fill="#57A58E"/></g></g></g>
-  <g transform="translate(549, 264)"><g class="pkt pkt-g"><circle r="10.5" fill="#57A58E" opacity="0.22"/><circle r="5" fill="#57A58E" stroke="#FFFFFF" stroke-width="1.4"/></g></g>
-  <g transform="translate(549, 264)"><g opacity="0.5"><g class="pkt pkt-g trail-a"><circle r="3.3" fill="#57A58E"/></g></g></g>
-  <g transform="translate(549, 264)"><g opacity="0.28"><g class="pkt pkt-g trail-b"><circle r="2.2" fill="#57A58E"/></g></g></g>
+  <g transform="translate(214, 304)"><g class="pkt pkt-e"><circle r="10.5" fill="#8DB580" opacity="0.22"/><circle r="5" fill="#8DB580" stroke="#FFFFFF" stroke-width="1.4"/></g></g>
+  <g transform="translate(214, 304)"><g opacity="0.5"><g class="pkt pkt-e trail-a"><circle r="3.3" fill="#8DB580"/></g></g></g>
+  <g transform="translate(214, 304)"><g opacity="0.28"><g class="pkt pkt-e trail-b"><circle r="2.2" fill="#8DB580"/></g></g></g>
+  <g transform="translate(337, 264)"><g class="pkt pkt-f"><circle r="10.5" fill="#6FA3C7" opacity="0.22"/><circle r="5" fill="#6FA3C7" stroke="#FFFFFF" stroke-width="1.4"/></g></g>
+  <g transform="translate(337, 264)"><g opacity="0.5"><g class="pkt pkt-f trail-a"><circle r="3.3" fill="#6FA3C7"/></g></g></g>
+  <g transform="translate(337, 264)"><g opacity="0.28"><g class="pkt pkt-f trail-b"><circle r="2.2" fill="#6FA3C7"/></g></g></g>
+  <g transform="translate(549, 264)"><g class="pkt pkt-g"><circle r="10.5" fill="#E39AA8" opacity="0.22"/><circle r="5" fill="#E39AA8" stroke="#FFFFFF" stroke-width="1.4"/></g></g>
+  <g transform="translate(549, 264)"><g opacity="0.5"><g class="pkt pkt-g trail-a"><circle r="3.3" fill="#E39AA8"/></g></g></g>
+  <g transform="translate(549, 264)"><g opacity="0.28"><g class="pkt pkt-g trail-b"><circle r="2.2" fill="#E39AA8"/></g></g></g>
   <g transform="translate(256, 144)"><circle class="ring ring-a" r="10" fill="none" stroke="#57A58E" stroke-width="1.8"/></g>
   <g transform="translate(256, 144)"><g opacity="0.45"><circle class="ring ring-a ring-echo" r="10" fill="none" stroke="#57A58E" stroke-width="1.2"/></g></g>
   <g transform="translate(468, 144)"><circle class="ring ring-b" r="10" fill="none" stroke="#57A58E" stroke-width="1.8"/></g>
   <g transform="translate(468, 144)"><g opacity="0.45"><circle class="ring ring-b ring-echo" r="10" fill="none" stroke="#57A58E" stroke-width="1.2"/></g></g>
   <g transform="translate(680, 144)"><circle class="ring ring-c" r="10" fill="none" stroke="#57A58E" stroke-width="1.8"/></g>
   <g transform="translate(680, 144)"><g opacity="0.45"><circle class="ring ring-c ring-echo" r="10" fill="none" stroke="#57A58E" stroke-width="1.2"/></g></g>
-  <g transform="translate(256, 304)"><circle class="ring ring-e" r="10" fill="none" stroke="#57A58E" stroke-width="1.8"/></g>
-  <g transform="translate(256, 304)"><g opacity="0.45"><circle class="ring ring-e ring-echo" r="10" fill="none" stroke="#57A58E" stroke-width="1.2"/></g></g>
-  <g transform="translate(337, 194)"><circle class="ring ring-f" r="10" fill="none" stroke="#57A58E" stroke-width="1.8"/></g>
-  <g transform="translate(337, 194)"><g opacity="0.45"><circle class="ring ring-f ring-echo" r="10" fill="none" stroke="#57A58E" stroke-width="1.2"/></g></g>
-  <g transform="translate(549, 194)"><circle class="ring ring-g" r="10" fill="none" stroke="#57A58E" stroke-width="1.8"/></g>
-  <g transform="translate(549, 194)"><g opacity="0.45"><circle class="ring ring-g ring-echo" r="10" fill="none" stroke="#57A58E" stroke-width="1.2"/></g></g>
-  <g class="rise" style="animation-delay: 1.15s"><text class="mono" x="36" y="394" font-size="12" fill="#5A5C70">JSON · lokal · tanpa akun</text><text class="sans phase-a" x="844" y="394" font-size="13" font-weight="600" text-anchor="end" fill="#27685A">Compose bertanya lewat JSON</text><text class="sans phase-b" x="844" y="394" font-size="13" font-weight="600" text-anchor="end" fill="#27685A">Rust menyaring lalu menyimpan</text><text class="sans phase-c" x="844" y="394" font-size="13" font-weight="600" text-anchor="end" fill="#27685A">Catatan tetap di perangkat</text></g>
+  <g transform="translate(256, 304)"><circle class="ring ring-e" r="10" fill="none" stroke="#8DB580" stroke-width="1.8"/></g>
+  <g transform="translate(256, 304)"><g opacity="0.45"><circle class="ring ring-e ring-echo" r="10" fill="none" stroke="#8DB580" stroke-width="1.2"/></g></g>
+  <g transform="translate(337, 194)"><circle class="ring ring-f" r="10" fill="none" stroke="#6FA3C7" stroke-width="1.8"/></g>
+  <g transform="translate(337, 194)"><g opacity="0.45"><circle class="ring ring-f ring-echo" r="10" fill="none" stroke="#6FA3C7" stroke-width="1.2"/></g></g>
+  <g transform="translate(549, 194)"><circle class="ring ring-g" r="10" fill="none" stroke="#E39AA8" stroke-width="1.8"/></g>
+  <g transform="translate(549, 194)"><g opacity="0.45"><circle class="ring ring-g ring-echo" r="10" fill="none" stroke="#E39AA8" stroke-width="1.2"/></g></g>
+  <g class="rise" style="animation-delay: 1.15s"><text class="mono" x="36" y="394" font-size="12" fill="#5A5C70">JSON · lokal · tanpa akun</text><text class="sans phase-a" x="844" y="394" font-size="13" font-weight="600" text-anchor="end" fill="#27685A">Compose bertanya lewat JSON</text><text class="sans phase-b" x="844" y="394" font-size="13" font-weight="600" text-anchor="end" fill="#38657F">Rust menyaring lalu menyimpan</text><text class="sans phase-c" x="844" y="394" font-size="13" font-weight="600" text-anchor="end" fill="#97582A">Catatan tetap di perangkat</text></g>
 </svg>
