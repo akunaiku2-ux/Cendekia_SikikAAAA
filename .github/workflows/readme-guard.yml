@@ -1,0 +1,139 @@
+name: README & SVG Guard
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'README.md'
+      - '.github/svg/**'
+      - '.agents/skills/repo-readme/**'
+      - 'AGENTS.md'
+      - '.github/workflows/readme-guard.yml'
+      - 'Cargo.toml'
+      - 'app/build.gradle.kts'
+      - 'core/cendekia-sources/src/lib.rs'
+      - 'core/cendekia-ffi/src/lib.rs'
+      - 'core/cendekia-sources/src/http.rs'
+      - 'docs/**'
+      - 'tools/ci/**'
+  push:
+    branches: [main]
+    paths:
+      - 'README.md'
+      - '.github/svg/**'
+      - '.agents/skills/repo-readme/**'
+      - 'AGENTS.md'
+      - '.github/workflows/readme-guard.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: readme-guard-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  svg-and-readme-checks:
+    name: Validate README & SVGs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run repo version and asset guards
+        run: |
+          python3 tools/ci/check_version.py
+          python3 tools/ci/check_assets.py
+
+      - name: Validate .github/svg assets and README integrity
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import re
+          import sys
+          import xml.etree.ElementTree as ET
+
+          svg_dir = pathlib.Path('.github/svg')
+          svgs = sorted(svg_dir.glob('*.svg'))
+          if not svgs:
+              print('ERROR: no SVG files in .github/svg', file=sys.stderr)
+              sys.exit(1)
+
+          names = {p.name for p in svgs}
+          for p in svgs:
+              if p.name.endswith('-dark.svg'):
+                  pair = p.name[:-9] + '-light.svg'
+                  assert pair in names, f'Missing light pair for {p.name}'
+              elif p.name.endswith('-light.svg'):
+                  pair = p.name[:-10] + '-dark.svg'
+                  assert pair in names, f'Missing dark pair for {p.name}'
+              else:
+                  raise AssertionError(f'SVG must end with -dark.svg or -light.svg: {p.name}')
+
+              raw = p.read_text(encoding='utf-8')
+              size = len(raw.encode('utf-8'))
+              assert size <= 80 * 1024, f'{p}: exceeds 80 KB ({size} B)'
+
+              stripped = raw.replace('xmlns="http://www.w3.org/2000/svg"', '')
+              for bad in (
+                  '<script',
+                  'foreignObject',
+                  'javascript:',
+                  '@import',
+                  'http://',
+                  'https://',
+                  '<animate',
+                  '<set ',
+              ):
+                  assert bad not in stripped, f'{p}: forbidden token {bad}'
+              assert not re.search(r'\son[a-z]+\s*=', stripped, re.I), f'{p}: inline event handler'
+              assert '@media (prefers-reduced-motion: reduce)' in raw, f'{p}: missing reduced-motion rule'
+
+              root = ET.fromstring(raw)
+              assert root.attrib.get('viewBox'), f'{p}: missing viewBox'
+              assert root.attrib.get('width') and root.attrib.get('height'), f'{p}: missing width/height'
+              assert root.attrib.get('role') == 'img', f'{p}: missing role=img'
+              titles = [el for el in root.iter() if el.tag.endswith('title')]
+              descs = [el for el in root.iter() if el.tag.endswith('desc')]
+              styles = [el for el in root.iter() if el.tag.endswith('style')]
+              assert titles and descs, f'{p}: missing <title> or <desc>'
+              assert len(styles) == 1, f'{p}: expected exactly 1 <style>, got {len(styles)}'
+              print(f'ok   {p} ({size} B)')
+
+          readme = pathlib.Path('README.md').read_text(encoding='utf-8')
+          for banned in ('#gh-dark-mode-only', '#gh-light-mode-only', '<video', '.mp4', '.gif'):
+              assert banned not in readme.lower(), f'README.md contains disallowed media/fragment: {banned}'
+
+          for m in re.finditer(r'\]\(([^)#]+)', readme):
+              target = m.group(1)
+              if target.startswith(('http://', 'https://', 'mailto:')):
+                  continue
+              assert pathlib.Path(target).exists(), f'README.md broken relative link: {target}'
+
+          for m in re.finditer(r'(?:src|srcset)="([^"]+)"', readme):
+              target = m.group(1)
+              assert pathlib.Path(target).exists(), f'README.md missing image path: {target}'
+
+          print('ok   README.md links, <picture> targets, and media policy valid')
+          PY
+
+  advisory-readme-sync:
+    name: Advisory README sync check
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Warn if public surface changed without README update
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          changed=$(git diff --name-only "origin/${BASE_REF}...HEAD" || true)
+          watched=$(echo "$changed" | grep -E '^(Cargo\.toml|app/build\.gradle\.kts|core/cendekia-sources/src/lib\.rs|docs/(FEATURES_MATRIX|SOURCES|KNOWN_LIMITS|PRIVACY|DECISIONS)\.md)$' || true)
+          doc_touched=$(echo "$changed" | grep -E '^(README\.md|\.github/svg/)' || true)
+          if [ -n "$watched" ] && [ -z "$doc_touched" ]; then
+            echo "::warning::Public architecture, version, or docs files changed without updating README.md or .github/svg/. Check .agents/skills/repo-readme/SKILL.md."
+          else
+            echo "README sync advisory: ok"
+          fi
