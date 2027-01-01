@@ -50,7 +50,7 @@ APK arm64-v8a **v1.0.2** tersedia di halaman [rilis v1.0.2](https://github.com/a
   <source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset=".github/svg/arch-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset=".github/svg/arch-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset=".github/svg/arch-light.svg">
-  <img alt="Diagram arsitektur Cendekia dari Jetpack Compose lewat nativeCall menuju sebelas crate Rust, cache HTTP untuk tiga puluh sumber, PDFium, dan SQLite WAL FTS5" src=".github/svg/arch-light.svg" width="880">
+  <img alt="Diagram arsitektur Cendekia dari Jetpack Compose lewat nativeCall menuju sebelas crate Rust, cache HTTP untuk tiga puluh sumber, PDFium, berbagi berkas lewat QR, dan SQLite WAL FTS5" src=".github/svg/arch-light.svg" width="880">
 </picture>
 
 </div>
