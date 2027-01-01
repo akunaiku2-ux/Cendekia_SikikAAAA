@@ -5,7 +5,7 @@
   <source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset=".github/svg/hero-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset=".github/svg/hero-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset=".github/svg/hero-light.svg">
-  <img alt="Cendekia, catatan pinggir meja belajar untuk riset yang tetap tinggal saat sinyal pergi" src=".github/svg/hero-light.svg" width="880">
+  <img alt="Cendekia, riset awak yang tetap tinggal di perangkat saat sinyal pergi" src=".github/svg/hero-light.svg" width="880">
 </picture>
 
 <br>
@@ -19,9 +19,9 @@
 
 </div>
 
-Larut malam sering datang tanpa permisi. Layar meredup, sinyal hilang di sela gedung, dan separuh catatan tentang skripsi tinggal menunggu dalam diam. Cendekia tetap di situ. Ia membuka laci SQLite di perangkat dan menyodorkan kembali potongan yang sempat terlupa, tanpa mengetuk pintu server lebih dulu. Tidak ada akun yang menunggu di ambang. Tidak ada analitik yang mencatat setiap langkah kecil. Yang ada hanya meja belajar yang sempit, tiga puluh sumber yang bersedia dipanggil satu per satu, dan ingatan yang menolak pergi hanya karena jaringan sedang tidak ramah.
+Malam di Medan kadang datang tanpa permisi, bah. Sinyal hilang di sela gedung, layar meredup, dan separuh catatan skripsi kelen tinggal menunggu. Cendekia tetap di situ, selow. Awak buka laci SQLite di perangkat kau dan sodorkan lagi potongan yang sempat terlupa, tanpa ketuk pintu server dulu. Tak ada akun yang menunggu di ambang. Tak ada analitik yang mencatat langkah kecil kau. Yang ada cuma meja belajar sempit, tiga puluh sumber yang bisa kau panggil satu per satu, dan ingatan cache yang keras kepala, tak mau pergi cuma gara-gara jaringan lagi cemen.
 
-Ia tidak menjanjikan perpustakaan selesai dalam semalam. Ia merawat hal-hal kecil dengan sabar,_cache yang bertahan tujuh hari untuk hasil pencarian, kunci yang terkunci rapi di balik Keystore, dan indeks skripsi yang diisi ulang setiap Senin tanpa mengosongkan rak lama. Biar tidak semua hal harus diulang dari awal setiap kali layar menyala.
+Awak tak menjanjikan perpustakaan selesai semalam, bah. Awak cuma rawat hal kecil dengan sabar, cache hasil pencarian yang bertahan tujuh hari, kunci yang rapi terkunci di balik Android Keystore, dan indeks skripsi yang diisi ulang tiap Senin tanpa mengosongkan rak lama. Biar tak semua hal kau ulang dari nol tiap kali layar menyala, gas lah.
 
 <div align="center">
 
@@ -30,16 +30,16 @@ Ia tidak menjanjikan perpustakaan selesai dalam semalam. Ia merawat hal-hal keci
   <source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset=".github/svg/journey-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset=".github/svg/journey-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset=".github/svg/journey-light.svg">
-  <img alt="Perjalanan pertanyaan dari menulis di bilah pencarian, menyaring dengan mesin lokal, membuka sumber asli, sampai tersimpan di SQLite perangkat" src=".github/svg/journey-light.svg" width="880">
+  <img alt="Perjalanan pertanyaan awak dari bilah pencarian, saringan mesin lokal, sumber asli, sampai tersimpan di SQLite perangkat kau" src=".github/svg/journey-light.svg" width="880">
 </picture>
 
 </div>
 
-*Dari pertanyaan menjadi catatan yang tinggal. Empat pemberhentian kecil, semuanya di perangkat.*
+*Satu pertanyaan, empat pemberhentian, semua beres di perangkat. Dari bilah pencarian sampai tersimpan di SQLite, tak pakai mampir server.*
 
 ## Rilis terbaru
 
-APK arm64-v8a **v1.0.2** tersedia di halaman [rilis v1.0.2](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/v1.0.2) bersama berkas `cendekia-v1.0.2.apk` dan `cendekia-release.sha256`. Pembaruan indeks skripsi mingguan terbit terpisah pada rilis bergulir [`index-latest`](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/index-latest) agar rak data bisa tumbuh tanpa menunggu rilis aplikasi berikutnya.
+APK arm64-v8a **v1.0.2** sudah bisa kau ambil di halaman [rilis v1.0.2](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/v1.0.2) bareng berkas `cendekia-v1.0.2.apk` dan `cendekia-release.sha256`. Update indeks skripsi mingguan terbit terpisah di rilis bergulir [`index-latest`](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/index-latest) biar rak data bisa tumbuh terus tanpa menunggu rilis aplikasi berikutnya. Aman lah, tak ribet.
 
 ## Cara kerja
 
@@ -55,9 +55,9 @@ APK arm64-v8a **v1.0.2** tersedia di halaman [rilis v1.0.2](https://github.com/a
 
 </div>
 
-*Satu pintu JSON di tengah, banyak laci kecil di sekelilingnya. Semua pulang ke perangkat sebelum malam berakhir.*
+*Satu pintu JSON di tengah, delapan laci kecil mengelilinginya. Semua pulang ke perangkat, tak ada yang nyasar ke server.*
 
-Aplikasi Android di [`app/`](app/) berbicara dengan inti native di [`core/`](core/) hanya melalui satu titik masuk bernama `nativeCall` pada `cendekia-ffi`. JSON bergerak bolak-balik melintasi jembatan JNI, tanpa lapisan perantara seperti `uniffi`. Enam paket kecil pada diagram di atas berjalan mengikuti urutan itu, lalu beristirahat sebelum putaran berikutnya dimulai.
+Aplikasi Android di [`app/`](app/) ngobrol sama inti native di [`core/`](core/) cuma lewat satu pintu bernama `nativeCall` pada `cendekia-ffi`. JSON-nya bolak-balik lewat jembatan JNI, tanpa perantara ribet macam `uniffi`. Delapan modul di diagram hub itu semuanya lewat pintu yang sama, lalu diam lagi menunggu giliran berikutnya. Selow, tak usah ribet.
 
 <div align="center">
 
@@ -71,7 +71,7 @@ Aplikasi Android di [`app/`](app/) berbicara dengan inti native di [`core/`](cor
 
 </div>
 
-*Tiga lapis dalam satu perangkat. Tampilan bertanya, mesin menyaring, data menetap di laci yang sama.*
+*Tiga lapis, satu perangkat. Layar bertanya, mesin menyaring, data menetap di laci yang sama. Paten kali, tak kaleng-kaleng.*
 
 | Path | Isi |
 | --- | --- |
@@ -86,7 +86,7 @@ Aplikasi Android di [`app/`](app/) berbicara dengan inti native di [`core/`](cor
 
 ## Kemampuan
 
-Di permukaan Cendekia terlihat seperti aplikasi pencari biasa. Di bawahnya tersimpan meja kerja peneliti yang kecil dan keras kepala, tempat setiap hasil saringan diberi alasan untuk boleh tinggal. Status terperinci F01 sampai F57 tertulis di [`docs/FEATURES_MATRIX.md`](docs/FEATURES_MATRIX.md), dan tabel di bawah hanya mengambil potongan yang paling sering dipakai.
+Di luarnya Cendekia kelihatan kayak aplikasi pencari biasa. Di dalamnya ada meja kerja kecil yang keras kepala, tempat tiap hasil saringan wajib punya alasan buat boleh tinggal. Status lengkap F01 sampai F57 ada di [`docs/FEATURES_MATRIX.md`](docs/FEATURES_MATRIX.md), tabel di bawah cuma potongan yang paling sering kau pakai. Cak kau tengok lah.
 
 <div align="center">
 
@@ -100,7 +100,7 @@ Di permukaan Cendekia terlihat seperti aplikasi pencari biasa. Di bawahnya tersi
 
 </div>
 
-*Enam kemampuan yang tinggal di perangkat. Tidak ada yang dikirim pulang.*
+*Enam kemampuan yang tinggal di perangkat. Tak ada yang dikirim pulang, aman lah.*
 
 | Kemampuan | Bekasnya di repo |
 | --- | --- |
@@ -117,14 +117,14 @@ Di permukaan Cendekia terlihat seperti aplikasi pencari biasa. Di bawahnya tersi
 | Kunci BYOK untuk layanan pilihan di belakang Android Keystore | F57 mengekspos hanya status kepemilikan kunci kepada antarmuka |
 
 > [!NOTE]
-> Beberapa bagian masih menunggu dengan tenang.
-> - **Peta koroplet F49** berstatus `partial` dan layar Data menampilkan `geo_missing` selama `tools/geo/build_geo.py` belum menghasilkan `indonesia_adm2.cndm` dari geoBoundaries ADM2.
+> Ada bagian yang masih nunggu giliran, bah. Bukan error, memang belum beres.
+> - **Peta koroplet F49** berstatus `partial` dan layar Data menampilkan `geo_missing` selama `tools/geo/build_geo.py` belum menghasilkan `indonesia_adm2.cndm` dari geoBoundaries ADM2. Selow, lagi diantrekan.
 > - **Lencana SINTA** sudah terhubung di inti native, sedangkan `data/sinta_journals.json` masih dikirim kosong sambil menunggu sumber data yang mengizinkan pemakaian ulang. Pencarian SINTA dan Garuda membuka tautan luar sebagai gantinya.
 > - **Kunci dan email pilihan** untuk CORE, BPS WebAPI, Zotero, Unpaywall, dan Semantic Scholar hanya hidup di perangkat. Model OCR dan terjemahan ML Kit terunduh pada pemakaian pertama.
 
 ## Bangun dari sumber
 
-Malam yang baik untuk membangun sendiri dimulai dari meja yang rapi dan daftar prasyarat yang jujur. Perangkat pembangunan membutuhkan Rust 1.82 atau lebih baru, Java 17, Gradle 8.9, Android SDK 35, dan NDK 27. Repo ini tidak menyertakan Gradle wrapper, jadi perintah `gradle` dari PATH yang dipakai sepanjang proses.
+Mau bangun sendiri? Gas lah, malam pun jadi. Alatnya Rust 1.82 atau lebih baru, Java 17, Gradle 8.9, Android SDK 35, dan NDK 27. Repo ini tak nyertakan Gradle wrapper, jadi perintah `gradle` dari PATH yang dipakai sepanjang proses. Tak usah ribet, ikuti saja urutannya.
 
 ```bash
 # Unduh libpdfium.so arm64-v8a ke app/src/main/jniLibs/arm64-v8a/ mengikuti .github/workflows/ci.yml
@@ -135,6 +135,8 @@ gradle :app:assembleRelease
 
 <details>
 <summary>Jalur CI dan rilis bertanda tangan</summary>
+
+Singkatnya begini alurnya, kau tengok satu-satu.
 
 1. **Pemicu** `.github/workflows/ci.yml` berjalan pada setiap pull request menuju `main` dengan build APK debug, lalu berjalan lagi pada push ke `main` untuk `lintRelease` dan `assembleRelease`. Blok `concurrency` membatalkan proses lama pada ref yang sama.
 2. **Inti Rust** diperiksa melalui `cargo fmt --check`, `cargo build --workspace --all-targets`, `cargo clippy --workspace --all-targets -- -D warnings`, dan `cargo test --workspace`.
@@ -149,7 +151,7 @@ gradle :app:assembleRelease
 
 Manifes aplikasi meminta `android.permission.INTERNET`, `android.permission.ACCESS_NETWORK_STATE`, `android.permission.POST_NOTIFICATIONS`, `android.permission.CAMERA`, `android.permission.RECEIVE_BOOT_COMPLETED`, `android.permission.FOREGROUND_SERVICE`, `android.permission.FOREGROUND_SERVICE_DATA_SYNC`, dan `android.permission.WAKE_LOCK`. Kamera hanya dibutuhkan untuk memindai QR pada pekerjaan berbagi berkas.
 
-Lapisan HTTP internal memakai User-Agent sopan berbentuk `Cendekia/<versi>`, cache dengan usia tujuh hari untuk hasil pencarian, dua puluh empat jam untuk metadata, dan tiga puluh hari untuk isi, serta pemutus sirkuit per host setelah tiga kegagalan selama lima menit. Batas sambungan dijaga pada enam detik dan batas total pada dua belas detik. Layar lalu lintas di dalam aplikasi mencantumkan host yang pernah dihubungi beserta jumlah byte yang lewat, supaya jalan keluar data selalu bisa diawasi dari kursi yang sama.
+Lapisan HTTP internal pakai User-Agent sopan berbentuk `Cendekia/<versi>`, cache tujuh hari buat hasil pencarian, dua puluh empat jam buat metadata, dan tiga puluh hari buat isi, plus pemutus sirkuit per host sesudah tiga kegagalan selama lima menit. Batas sambungannya enam detik, batas totalnya dua belas detik. Layar lalu lintas di aplikasi nunjukkan host yang pernah dihubungi sama jumlah byte yang lewat, biar jalan keluar data selalu bisa kau awasi dari kursi yang sama. Jaringan sopan, data kau aman, bah.
 
 </details>
 
@@ -167,15 +169,15 @@ Lapisan HTTP internal memakai User-Agent sopan berbentuk `Cendekia/<versi>`, cac
 
 </div>
 
-*Satu endpoint yang diam tidak mengurangi rak yang sudah penuh. Rak itu hanya menunggu dipanen lagi pada Senin berikutnya.*
+*Satu endpoint yang diam tak mengurangi rak yang sudah penuh, bah. Rak itu cuma menunggu dipanen lagi Senin depan.*
 
-`.github/workflows/index.yml` berjalan setiap Senin pukul 03.17 UTC. Ia memulihkan korpus dari aset rilis `index-corpus`, memanen metadata OAI-PMH secara bertambah, menjalankan `build-index`, lalu menerbitkan shard `*.db.zst` dan `manifest.json` menuju rilis bergulir `index-latest` sebelum memverifikasi seluruh aset terbit lewat `tools/index/verify_release.py`. [`docs/KNOWN_LIMITS.md`](docs/KNOWN_LIMITS.md) mencatat sekitar 20.600 catatan skripsi Indonesia dari DOAJ dan Neliti yang tersebar dalam 28 shard per provinsi, dan jumlah itu bertumbuh karena korpus bersifat akumulatif.
+`.github/workflows/index.yml` jalan tiap Senin pukul 03.17 UTC, paten kali jadwalnya. Workflow ini memulihkan korpus dari aset rilis `index-corpus`, memanen metadata OAI-PMH bertahap, menjalankan `build-index`, lalu menerbitkan shard `*.db.zst` dan `manifest.json` ke rilis bergulir `index-latest` sebelum memverifikasi semua aset terbit lewat `tools/index/verify_release.py`. [`docs/KNOWN_LIMITS.md`](docs/KNOWN_LIMITS.md) mencatat sekitar 20.600 catatan skripsi Indonesia dari DOAJ dan Neliti dalam 28 shard per provinsi, dan jumlahnya bertambah terus karena korpusnya akumulatif, tak pernah dikosongkan.
 
-Di perangkat, aplikasi mengambil `manifest.json` melalui lapisan HTTP internalnya, mengunduh shard yang berubah, memeriksa sha256, lalu menukar berkas secara atomik. Pengukuran `tools/harvest/probe.py` menunjukkan hanya `doaj` dan `neliti` yang merespons dari runner GitHub, sedangkan endpoint kampus `uinsu`, `unimal`, dan `unsyiah` tercatat berstatus galat atau kedaluwarsa pada `data/oai_repositories.json`. Keterbatasan itu ditulis terbuka supaya tidak ada yang mengira raknya lebih penuh daripada isi sebenarnya.
+Di perangkat, aplikasi ngambil `manifest.json` lewat lapisan HTTP internal, unduh shard yang berubah, periksa sha256, baru tukar berkas secara atomik. Gas dan aman, isi lama tetap utuh sampai yang baru terbukti sehat. Pengukuran `tools/harvest/probe.py` nunjukkan cuma `doaj` dan `neliti` yang merespons dari runner GitHub, sedangkan endpoint kampus `uinsu`, `unimal`, dan `unsyiah` tercatat galat atau kedaluwarsa di `data/oai_repositories.json`. Keterbatasan ini ditulis terbuka, bah, biar tak ada yang ngira raknya lebih penuh dari isi sebenarnya. Blak-blakan aja lah kita.
 
 ## Dokumen dan privasi
 
-Semua catatan pengguna tinggal di penyimpanan privat perangkat dalam SQLite WAL dan FTS5. Kunci API dan email disimpan di `settings_kv` di belakang Android Keystore, tidak pernah ikut diekspor, dan tidak pernah dicatat ke log. Ekspor ZIP penuh melalui `export_all` selalu mengeluarkan kunci dari paketnya, sedangkan `wipe_all` menghapus tabel pengguna dan cache HTTP dalam satu gerakan. Kebijakan lengkapnya tertulis di [`docs/PRIVACY.md`](docs/PRIVACY.md).
+Semua catatan kau tinggal di penyimpanan privat perangkat dalam SQLite WAL dan FTS5. Kunci API sama email tersimpan di `settings_kv` di balik Android Keystore, tak pernah ikut diekspor dan tak pernah singgah di log. Ekspor ZIP penuh lewat `export_all` selalu ngeluarkan kunci dari paketnya, sedangkan `wipe_all` menghapus tabel pengguna dan cache HTTP dalam satu gerakan. Tak ada yang diam-diam dikirim pulang, aman lah. Kebijakan lengkapnya ada di [`docs/PRIVACY.md`](docs/PRIVACY.md).
 
 | Sisi teknis | Keterangan |
 | --- | --- |
@@ -195,12 +197,12 @@ Semua catatan pengguna tinggal di penyimpanan privat perangkat dalam SQLite WAL 
 <details>
 <summary>Berkontribusi dan menjaga README tetap jujur</summary>
 
-Perubahan menuju `main` melewati pull request dan pemeriksaan `.github/workflows/ci.yml` yang sama seperti push biasa. Bila perubahan menyentuh jumlah crate, jumlah provider, versi rilis, prasyarat build, alur indeks, atau dokumen di `docs/`, perbarui `README.md` dan SVG yang terkena dampak dalam pull request yang sama. [`.agents/skills/repo-readme/SKILL.md`](.agents/skills/repo-readme/SKILL.md) menyimpan aturan lengkapnya, termasuk larangan memakai folder aset untuk gambar dokumentasi karena `tools/ci/check_assets.py` memperlakukan setiap rujukan folder aset sebagai aset APK di dalam aplikasi.
+Perubahan ke `main` lewat pull request dan pemeriksaan `.github/workflows/ci.yml` yang sama kayak push biasa. Kalau perubahan nyentuh jumlah crate, jumlah provider, versi rilis, prasyarat build, alur indeks, atau dokumen di `docs/`, update `README.md` sama SVG yang kena dampak dalam pull request yang sama, bah. Gas lah, jangan ditunda. [`.agents/skills/repo-readme/SKILL.md`](.agents/skills/repo-readme/SKILL.md) nyimpan aturan lengkapnya, termasuk larangan naruh gambar dokumentasi di folder aset karena `tools/ci/check_assets.py` nganggap tiap rujukan folder aset sebagai aset APK di dalam aplikasi.
 
 </details>
 
 ---
 
-Biar catatan kecil itu tetap tinggal di laci, menunggu dibuka kapan pun malam terasa panjang.
+Yaudah, biar catatan kecil itu tetap tinggal di laci awak. Kapan pun kau butuh, dia masih di situ. Aman lah.
 
 [Apache-2.0](LICENSE) · [Rilis](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases) · [Privasi](docs/PRIVACY.md)
