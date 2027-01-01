@@ -12,24 +12,24 @@
 .tile-s{font-size:11px;letter-spacing:.03em}
 .step-t{font-size:15.5px;font-weight:600}
 .step-s{font-size:11.5px;letter-spacing:.03em}
-.rise{animation:riseIn .85s cubic-bezier(.37,0,.63,1) both;transform-box:fill-box}
-.breath{animation:breath 4.6s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
-.drift{animation:drift 5.6s ease-in-out infinite alternate;transform-box:fill-box}
-.sway{animation:sway 6.8s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:top center}
-.spar{animation:spar 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
-.bar{animation:barP 3.4s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
-.iconp{animation:iconP 4.4s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+.rise{animation:riseIn .85s cubic-bezier(.37,0,.63,1) both;transform-box: fill-box}
+.breath{animation:breath 4.6s ease-in-out infinite alternate;transform-box: fill-box;transform-origin:center}
+.drift{animation:drift 5.6s ease-in-out infinite alternate;transform-box: fill-box}
+.sway{animation:sway 6.8s ease-in-out infinite alternate;transform-box: fill-box;transform-origin:top center}
+.spar{animation:spar 3.2s ease-in-out infinite;transform-box: fill-box;transform-origin:center}
+.bar{animation:barP 3.4s ease-in-out infinite alternate;transform-box: fill-box;transform-origin:center}
+.iconp{animation:iconP 4.4s ease-in-out infinite alternate;transform-box: fill-box;transform-origin:center}
 .pkt{animation:travel 7.2s cubic-bezier(.37,0,.63,1) infinite}
-.echo{animation:echoA 7.2s ease-out infinite;transform-box:fill-box;transform-origin:center}
+.echo{animation:echoA 7.2s ease-out infinite;transform-box: fill-box;transform-origin:center}
 .dest{animation:destG 7.2s linear infinite}
 .flow{stroke-dasharray:1 7;animation:flowA 1s linear infinite}
 .cone{animation:coneP 4.6s ease-in-out infinite alternate}
-.mote{animation:moteA 4.6s ease-in-out infinite;transform-box:fill-box}
-.orbit{animation:spinA 14s linear infinite;transform-box:fill-box;transform-origin:center}
-.flutter{animation:flutA 7.5s ease-in-out infinite;transform-box:fill-box;transform-origin:left center}
-.blob{animation:blobA 9s ease-in-out infinite alternate;transform-box:fill-box}
-.dotp{animation:dotA 2.8s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
-.draw{animation:drawA .9s cubic-bezier(.37,0,.63,1) both;transform-box:fill-box;transform-origin:left center}
+.mote{animation:moteA 4.6s ease-in-out infinite;transform-box: fill-box}
+.orbit{animation:spinA 14s linear infinite;transform-box: fill-box;transform-origin:center}
+.flutter{animation:flutA 7.5s ease-in-out infinite;transform-box: fill-box;transform-origin:left center}
+.blob{animation:blobA 9s ease-in-out infinite alternate;transform-box: fill-box}
+.dotp{animation:dotA 2.8s ease-in-out infinite alternate;transform-box: fill-box;transform-origin:center}
+.draw{animation:drawA .9s cubic-bezier(.37,0,.63,1) both;transform-box: fill-box;transform-origin:left center}
 .pa{animation:phA 7.2s linear infinite}
 .pb{animation:phB 7.2s linear infinite}
 .pc{animation:phC 7.2s linear infinite}
