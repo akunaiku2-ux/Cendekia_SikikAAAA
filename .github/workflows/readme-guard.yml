@@ -9,11 +9,17 @@ on:
       - '.agents/skills/repo-readme/**'
       - 'AGENTS.md'
       - '.github/workflows/readme-guard.yml'
+      - '.github/workflows/ci.yml'
+      - '.github/workflows/index.yml'
+      - '.github/workflows/release.yml'
       - 'Cargo.toml'
       - 'app/build.gradle.kts'
+      - 'app/src/main/AndroidManifest.xml'
+      - 'gradle/libs.versions.toml'
       - 'core/cendekia-sources/src/lib.rs'
       - 'core/cendekia-ffi/src/lib.rs'
       - 'core/cendekia-sources/src/http.rs'
+      - 'LICENSE'
       - 'docs/**'
       - 'tools/ci/**'
   push:
@@ -86,7 +92,15 @@ jobs:
               ):
                   assert bad not in stripped, f'{p}: forbidden token {bad}'
               assert not re.search(r'\son[a-z]+\s*=', stripped, re.I), f'{p}: inline event handler'
+              assert not re.search(r'(?:href|xlink:href)\s*=\s*"https?://', raw), f'{p}: external href'
+              assert not re.search(r'url\(\s*["\']?https?://', raw), f'{p}: external url()'
               assert '@media (prefers-reduced-motion: reduce)' in raw, f'{p}: missing reduced-motion rule'
+              if '@keyframes' in raw:
+                  assert 'prefers-reduced-motion: reduce' in raw, f'{p}: animated SVG without reduced-motion rule'
+              style_match = re.search(r'<style[^>]*>(.*?)</style>', raw, re.S | re.I)
+              style_text = style_match.group(1) if style_match else ''
+              if 'transform:' in style_text:
+                  assert 'transform-box: fill-box' in style_text, f'{p}: CSS transform without transform-box: fill-box'
 
               root = ET.fromstring(raw)
               assert root.attrib.get('viewBox'), f'{p}: missing viewBox'
@@ -100,7 +114,7 @@ jobs:
               print(f'ok   {p} ({size} B)')
 
           readme = pathlib.Path('README.md').read_text(encoding='utf-8')
-          for banned in ('#gh-dark-mode-only', '#gh-light-mode-only', '<video', '.mp4', '.gif'):
+          for banned in ('#gh-dark-mode-only', '#gh-light-mode-only', '<video', '.mp4', '.mov', '.webm', '.gif'):
               assert banned not in readme.lower(), f'README.md contains disallowed media/fragment: {banned}'
 
           for m in re.finditer(r'\]\(([^)#]+)', readme):
@@ -113,7 +127,50 @@ jobs:
               target = m.group(1)
               assert pathlib.Path(target).exists(), f'README.md missing image path: {target}'
 
+          for block in re.finditer(r'<picture>(.*?)</picture>', readme, re.S):
+              body = block.group(1)
+              if 'prefers-color-scheme: dark' in body:
+                  assert 'prefers-color-scheme: light' in body, 'README.md <picture> dark source without light source'
+                  assert '<img' in body, 'README.md <picture> without <img> fallback'
           print('ok   README.md links, <picture> targets, and media policy valid')
+          PY
+
+      - name: Advisory prose voice guard (non-blocking)
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import re
+          import xml.etree.ElementTree as ET
+
+          raw = pathlib.Path('README.md').read_text(encoding='utf-8')
+          prose = re.sub(r'```.*?```', ' ', raw, flags=re.S)
+          prose = re.sub(r'`[^`]*`', ' ', prose)
+          prose = re.sub(r'https?://\S+', ' ', prose)
+          prose = re.sub(r'<!--.*?-->', ' ', prose, flags=re.S)
+          prose = re.sub(r'<[^>]+>', ' ', prose)
+
+          warnings = 0
+          aku = re.findall(r'\b(aku|akulah|akupun|diriku)\b', prose, re.I)
+          if aku:
+              warnings += 1
+              print(f'::warning::README.md prose contains standalone pronoun matches ({len(aku)}). See .agents/skills/repo-readme/SKILL.md.')
+          colons = prose.count(':')
+          if colons:
+              warnings += 1
+              print(f'::warning::README.md prose contains lazy colon characters ({colons}). Rewrite as flowing sentences or tables. See .agents/skills/repo-readme/SKILL.md.')
+
+          for p in sorted(pathlib.Path('.github/svg').glob('*.svg')):
+              root = ET.fromstring(p.read_text(encoding='utf-8'))
+              for el in root.iter():
+                  if el.tag.split('}')[-1] in ('text', 'title', 'desc') and el.text:
+                      if re.search(r'\b(aku|akulah|akupun|diriku)\b', el.text, re.I) or ':' in el.text:
+                          warnings += 1
+                          print(f'::warning::{p} copy contains a forbidden pronoun or prose colon in <{el.tag.split(chr(125))[-1]}>.')
+                          break
+          if warnings:
+              print(f'Advisory prose voice guard issued {warnings} warning group(s); this step never blocks.')
+          else:
+              print('ok   advisory prose voice guard: clean')
           PY
 
   advisory-readme-sync:
@@ -130,10 +187,15 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           changed=$(git diff --name-only "origin/${BASE_REF}...HEAD" || true)
-          watched=$(echo "$changed" | grep -E '^(Cargo\.toml|app/build\.gradle\.kts|core/cendekia-sources/src/lib\.rs|docs/(FEATURES_MATRIX|SOURCES|KNOWN_LIMITS|PRIVACY|DECISIONS)\.md)$' || true)
+          watched=$(echo "$changed" | grep -E '^(Cargo\.toml|app/build\.gradle\.kts|app/src/main/AndroidManifest\.xml|gradle/libs\.versions\.toml|core/[^/]+/src/lib\.rs|core/cendekia-sources/src/http\.rs|LICENSE|\.github/workflows/(ci|index|release)\.yml|docs/(FEATURES_MATRIX|SOURCES|KNOWN_LIMITS|PRIVACY|DECISIONS)\.md|tools/ci/check_(version|assets|workflows)\.py)$' || true)
           doc_touched=$(echo "$changed" | grep -E '^(README\.md|\.github/svg/)' || true)
           if [ -n "$watched" ] && [ -z "$doc_touched" ]; then
-            echo "::warning::Public architecture, version, or docs files changed without updating README.md or .github/svg/. Check .agents/skills/repo-readme/SKILL.md."
+            echo "::warning::Public architecture, version, permission, workflow, license, or docs files changed without updating README.md or .github/svg/. Check .agents/skills/repo-readme/SKILL.md."
+            {
+              echo "### README sync advisory"
+              echo ""
+              echo "High-signal files changed without a README or SVG update. Evaluate .agents/skills/repo-readme/SKILL.md and either update README.md in this PR or record README: N/A with the reason."
+            } >> "$GITHUB_STEP_SUMMARY"
           else
             echo "README sync advisory: ok"
           fi
