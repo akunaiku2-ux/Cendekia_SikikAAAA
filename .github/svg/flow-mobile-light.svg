@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 812" width="620" height="812" role="img" aria-labelledby="flow-mobile-title-light flow-mobile-desc-light">
+  <title id="flow-mobile-title-light">Alur indeks skripsi statis Cendekia</title>
+  <desc id="flow-mobile-desc-light">Lima langkah tersusun ke bawah. GitHub Actions memanen OAI-PMH dan menggabungkan korpus, build-index menghasilkan shard SQLite FTS5 terkompresi zstd, rilis index-latest menyimpan manifest sha256, lalu perangkat mengunduh, memverifikasi, dan menukar berkas secara atomik.</desc>
+  <style>
+    .sans { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    .serif { font-family: Georgia, 'Times New Roman', Times, serif; }
+    .mono { font-family: ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace; }
+    .ink-draw { stroke-dasharray: var(--len, 420); stroke-dashoffset: 0; animation: inkIn 3.2s cubic-bezier(0.4, 0, 0.2, 1) both; }
+    .breathe { animation: breathe 5.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    .breathe-slow { animation: breathe 6.8s cubic-bezier(0.37, 0, 0.63, 1) -1.6s infinite; }
+    .sway { transform-box: fill-box; transform-origin: top center; animation: sway 6.8s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    .drift { transform-box: fill-box; transform-origin: center; animation: drift 5.6s cubic-bezier(0.37, 0, 0.63, 1) -0.8s infinite; }
+    .drift-late { transform-box: fill-box; transform-origin: center; animation: drift 5.6s cubic-bezier(0.37, 0, 0.63, 1) -2.4s infinite; }
+    @keyframes inkIn { from { stroke-dashoffset: var(--len, 420); } to { stroke-dashoffset: 0; } }
+    @keyframes breathe { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+    @keyframes sway { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
+    @keyframes drift { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(3px); } }
+    @media (prefers-reduced-motion: reduce) {
+      .ink-draw, .breathe, .breathe-slow, .sway, .drift, .drift-late, .pkt, .ring { animation: none !important; }
+      .pkt, .ring { visibility: hidden; }
+    }
+    .pkt, .ring { transform-box: fill-box; transform-origin: center; opacity: 0; }
+    .pkt-a { animation: pkt-a 7.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    @keyframes pkt-a {
+      0% { transform: translate(0px, 0px); opacity: 0; }
+      5% { transform: translate(0px, 0px); opacity: 0; }
+      6% { transform: translate(0px, 0px); opacity: 1; }
+      19% { transform: translate(0px, 46px); opacity: 1; }
+      20% { transform: translate(0px, 46px); opacity: 0; }
+      100% { transform: translate(0px, 46px); opacity: 0; }
+    }
+    .pkt-b { animation: pkt-b 7.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    @keyframes pkt-b {
+      0% { transform: translate(0px, 0px); opacity: 0; }
+      25% { transform: translate(0px, 0px); opacity: 0; }
+      26% { transform: translate(0px, 0px); opacity: 1; }
+      39% { transform: translate(0px, 46px); opacity: 1; }
+      40% { transform: translate(0px, 46px); opacity: 0; }
+      100% { transform: translate(0px, 46px); opacity: 0; }
+    }
+    .pkt-c { animation: pkt-c 7.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    @keyframes pkt-c {
+      0% { transform: translate(0px, 0px); opacity: 0; }
+      45% { transform: translate(0px, 0px); opacity: 0; }
+      46% { transform: translate(0px, 0px); opacity: 1; }
+      59% { transform: translate(0px, 46px); opacity: 1; }
+      60% { transform: translate(0px, 46px); opacity: 0; }
+      100% { transform: translate(0px, 46px); opacity: 0; }
+    }
+    .pkt-d { animation: pkt-d 7.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    @keyframes pkt-d {
+      0% { transform: translate(0px, 0px); opacity: 0; }
+      65% { transform: translate(0px, 0px); opacity: 0; }
+      66% { transform: translate(0px, 0px); opacity: 1; }
+      84% { transform: translate(0px, 46px); opacity: 1; }
+      85% { transform: translate(0px, 46px); opacity: 0; }
+      100% { transform: translate(0px, 46px); opacity: 0; }
+    }
+    .ring-a { animation: ring-a 7.2s ease-out infinite; }
+    @keyframes ring-a {
+      0% { transform: scale(0.45); opacity: 0; }
+      20% { transform: scale(0.45); opacity: 0; }
+      21.5% { transform: scale(0.7); opacity: 0.85; }
+      27% { transform: scale(1.6); opacity: 0; }
+      100% { transform: scale(1.6); opacity: 0; }
+    }
+    .ring-b { animation: ring-b 7.2s ease-out infinite; }
+    @keyframes ring-b {
+      0% { transform: scale(0.45); opacity: 0; }
+      40% { transform: scale(0.45); opacity: 0; }
+      41.5% { transform: scale(0.7); opacity: 0.85; }
+      47% { transform: scale(1.6); opacity: 0; }
+      100% { transform: scale(1.6); opacity: 0; }
+    }
+    .ring-c { animation: ring-c 7.2s ease-out infinite; }
+    @keyframes ring-c {
+      0% { transform: scale(0.45); opacity: 0; }
+      60% { transform: scale(0.45); opacity: 0; }
+      61.5% { transform: scale(0.7); opacity: 0.85; }
+      67% { transform: scale(1.6); opacity: 0; }
+      100% { transform: scale(1.6); opacity: 0; }
+    }
+    .ring-d { animation: ring-d 7.2s ease-out infinite; }
+    @keyframes ring-d {
+      0% { transform: scale(0.45); opacity: 0; }
+      85% { transform: scale(0.45); opacity: 0; }
+      86.5% { transform: scale(0.7); opacity: 0.85; }
+      92% { transform: scale(1.6); opacity: 0; }
+      100% { transform: scale(1.6); opacity: 0; }
+    }
+  </style>
+  <defs><clipPath id="clip-flow-mobile-light"><rect x="2" y="2" width="616" height="808" rx="24"/></clipPath></defs>
+  <rect x="1" y="1" width="618" height="810" rx="24" fill="#FFF8EE" stroke="#E6DAC3" stroke-width="1.2"/>
+  <g clip-path="url(#clip-flow-mobile-light)">
+    <circle cx="590" cy="6" r="130" fill="#DFF2EA" opacity="0.35"/>
+    <circle cx="0" cy="802" r="100" fill="#FDEBD3" opacity="0.28"/>
+  </g>
+  <text class="mono" x="310" y="46" font-size="12.5" letter-spacing="1.8" text-anchor="middle" fill="#27685A">INDEKS SKRIPSI STATIS · F56</text>
+  <text class="sans" x="310" y="76" font-size="20" font-weight="600" text-anchor="middle" fill="#2E3049">Rak yang tidak pernah mengosongkan diri</text>  <g><path d="M310 206 V252" fill="none" stroke="#5A5C70" stroke-width="1.8" opacity="0.75" stroke-linecap="round"/><path d="M310 340 V386" fill="none" stroke="#5A5C70" stroke-width="1.8" opacity="0.75" stroke-linecap="round"/><path d="M310 474 V520" fill="none" stroke="#5A5C70" stroke-width="1.8" opacity="0.75" stroke-linecap="round"/><path d="M310 608 V654" fill="none" stroke="#5A5C70" stroke-width="1.8" opacity="0.75" stroke-linecap="round"/><path d="M305 246 L310 252 L315 246 Z" fill="#5A5C70"/><path d="M305 380 L310 386 L315 380 Z" fill="#5A5C70"/><path d="M305 514 L310 520 L315 514 Z" fill="#5A5C70"/><path d="M305 648 L310 654 L315 648 Z" fill="#5A5C70"/></g>  <g transform="translate(90, 118)">
+    <rect x="0" y="0" width="440" height="88" rx="16" fill="#DFF2EA" stroke="#27685A" stroke-width="1.8"/>
+    <rect x="13" y="14" width="6" height="60" rx="3" fill="#57A58E"/>
+    <text class="sans" x="30" y="40" font-size="20" font-weight="600" fill="#2E3049">GitHub Actions</text>
+    <text class="mono" x="30" y="64" font-size="13.5" fill="#5A5C70">Senin · 03.17 UTC</text>
+  </g>  <g transform="translate(90, 252)">
+    <rect x="0" y="0" width="440" height="88" rx="16" fill="#DFEDF7" stroke="#E6DAC3" stroke-width="1.2"/>
+    <rect x="13" y="14" width="6" height="60" rx="3" fill="#6FA3C7"/>
+    <text class="sans" x="30" y="40" font-size="20" font-weight="600" fill="#2E3049">OAI-PMH + korpus</text>
+    <text class="mono" x="30" y="64" font-size="13.5" fill="#5A5C70">panen bertambah tiap minggu</text>
+  </g>  <g transform="translate(90, 386)">
+    <rect x="0" y="0" width="440" height="88" rx="16" fill="#FAEFCB" stroke="#E6DAC3" stroke-width="1.2"/>
+    <rect x="13" y="14" width="6" height="60" rx="3" fill="#D9A83C"/>
+    <text class="sans" x="30" y="40" font-size="20" font-weight="600" fill="#2E3049">build-index</text>
+    <text class="mono" x="30" y="64" font-size="13.5" fill="#5A5C70">zstd · FTS5 · 28 shard</text>
+  </g>  <g transform="translate(90, 520)">
+    <rect x="0" y="0" width="440" height="88" rx="16" fill="#FDEBD3" stroke="#27685A" stroke-width="1.8"/>
+    <rect x="13" y="14" width="6" height="60" rx="3" fill="#E8A06A"/>
+    <text class="sans" x="30" y="40" font-size="20" font-weight="600" fill="#2E3049">index-latest</text>
+    <text class="mono" x="30" y="64" font-size="13.5" fill="#5A5C70">manifest · sha256</text>
+  </g>  <g transform="translate(90, 654)">
+    <rect x="0" y="0" width="440" height="88" rx="16" fill="#FFFFFF" stroke="#E6DAC3" stroke-width="1.2"/>
+    <rect x="13" y="14" width="6" height="60" rx="3" fill="#9B8CC7"/>
+    <text class="sans" x="30" y="40" font-size="20" font-weight="600" fill="#2E3049">Perangkat Android</text>
+    <text class="mono" x="30" y="64" font-size="13.5" fill="#5A5C70">unduh · verifikasi · tukar atomik</text>
+  </g>  <g transform="translate(310, 206)"><g class="pkt pkt-a"><circle r="6" fill="#57A58E" stroke="#FFFFFF" stroke-width="1.4"/></g></g>  <g transform="translate(310, 340)"><g class="pkt pkt-b"><circle r="6" fill="#57A58E" stroke="#FFFFFF" stroke-width="1.4"/></g></g>  <g transform="translate(310, 474)"><g class="pkt pkt-c"><circle r="6" fill="#57A58E" stroke="#FFFFFF" stroke-width="1.4"/></g></g>  <g transform="translate(310, 608)"><g class="pkt pkt-d"><circle r="6" fill="#57A58E" stroke="#FFFFFF" stroke-width="1.4"/></g></g>  <g transform="translate(310, 262)"><circle class="ring ring-a" r="11" fill="none" stroke="#57A58E" stroke-width="1.8"/></g>  <g transform="translate(310, 396)"><circle class="ring ring-b" r="11" fill="none" stroke="#57A58E" stroke-width="1.8"/></g>  <g transform="translate(310, 530)"><circle class="ring ring-c" r="11" fill="none" stroke="#57A58E" stroke-width="1.8"/></g>  <g transform="translate(310, 664)"><circle class="ring ring-d" r="11" fill="none" stroke="#57A58E" stroke-width="1.8"/></g>  <text class="mono" x="36" y="786" font-size="12" fill="#5A5C70">sha256 · tukar atomik</text>
+  <text class="sans" x="584" y="786" font-size="13" font-weight="600" text-anchor="end" fill="#27685A">Rak tetap penuh</text>
+</svg>
