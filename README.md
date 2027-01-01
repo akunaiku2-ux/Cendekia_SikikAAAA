@@ -1,6 +1,8 @@
 <div align="center">
 
 <picture>
+  <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset=".github/svg/hero-mobile-dark.svg">
+  <source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset=".github/svg/hero-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset=".github/svg/hero-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset=".github/svg/hero-light.svg">
   <img alt="Cendekia, catatan pinggir meja belajar untuk riset yang tetap tinggal saat sinyal pergi" src=".github/svg/hero-light.svg" width="880">
@@ -30,6 +32,8 @@ APK arm64-v8a **v1.0.2** tersedia di halaman [rilis v1.0.2](https://github.com/a
 <div align="center">
 
 <picture>
+  <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset=".github/svg/arch-mobile-dark.svg">
+  <source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset=".github/svg/arch-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset=".github/svg/arch-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset=".github/svg/arch-light.svg">
   <img alt="Diagram arsitektur Cendekia dari Jetpack Compose lewat nativeCall menuju sebelas crate Rust, cache HTTP untuk tiga puluh sumber, PDFium, dan SQLite WAL FTS5" src=".github/svg/arch-light.svg" width="880">
@@ -112,6 +116,8 @@ Lapisan HTTP internal memakai User-Agent sopan berbentuk `Cendekia/<versi>`, cac
 <div align="center">
 
 <picture>
+  <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset=".github/svg/flow-mobile-dark.svg">
+  <source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset=".github/svg/flow-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset=".github/svg/flow-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset=".github/svg/flow-light.svg">
   <img alt="Alur indeks skripsi statis dari GitHub Actions dan OAI-PMH menuju build-index, rilis index-latest, lalu perangkat Android" src=".github/svg/flow-light.svg" width="880">
