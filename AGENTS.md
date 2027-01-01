@@ -18,3 +18,10 @@
 - Setiap kali Anda mengubah jumlah crate/provider (`Cargo.toml`, `core/cendekia-sources/src/lib.rs`), versi rilis (`VERSION`), prasyarat build (`app/build.gradle.kts`, `.github/workflows/ci.yml`), alur indeks statis (`.github/workflows/index.yml`), atau dokumen di `docs/`, **wajib membaca dan mengikuti [`.agents/skills/repo-readme/SKILL.md`](.agents/skills/repo-readme/SKILL.md)** sebelum mengakhiri perubahan.
 - Jangan menaruh gambar dokumentasi di jalur yang mengandung substring `assets/` karena `tools/ci/check_assets.py` menganggap setiap referensi `assets/<nama>` sebagai aset APK di `app/src/main/assets/`. Simpan gambar dokumentasi hanya di `.github/svg/`.
 - Jangan menambah screenshot, mockup perangkat, GIF, atau MP4 ke `README.md`.
+
+## Evaluasi README Wajib Sebelum Tugas Selesai
+
+- Sebelum mengakhiri tugas atau pull request apa pun, wajib mengevaluasi `.agents/skills/repo-readme/SKILL.md` dan memutuskan `MUST UPDATE` atau `SKIP` berdasarkan matriks pemicu di dalamnya.
+- Bila pemicu menyala, perbarui `README.md` dan SVG terdampak dalam pull request yang sama, lalu tulis baris `README: Updated (<bagian>)` pada ringkasan PR. Bila sepi, tulis `README: N/A (<alasan>)` tanpa menyentuh README.
+- Hukum suara pada skill bersifat mengikat untuk semua suntingan README berikutnya, yaitu nol kata `aku` mandiri pada prosa dan teks SVG serta nol titik dua prosa di luar konteks sintaksis mesin.
+- `.github/workflows/readme-guard.yml` hanya menjadi penjaga keras untuk aset yang rusak, tautan yang putus, dan media terlarang. Peringatan suara dan pengingat sinkronisasi di dalamnya bersifat advisory dan tidak pernah menggantikan penilaian manusia atas matriks pemicu.
