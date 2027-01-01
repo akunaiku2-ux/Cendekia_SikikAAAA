@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 380" width="880" height="380" role="img" aria-labelledby="hero-title-light hero-desc-light">
   <title id="hero-title-light">Cendekia - catatan pinggir meja belajar</title>
-  <desc id="hero-desc-light">Ilustrasi tinta di atas kertas. Sebuah buku terbuka diterangi kerucut cahaya lampu dengan debu kecil yang melayang, sudut halaman yang berkibar pelan, kartu indeks melayang, dan jendela kecil yang menyala. Di sisi kanan tertulis Cendekia dan kalimat Riset yang tetap tinggal saat sinyal pergi.</desc>
+  <desc id="hero-desc-light">Ilustrasi tinta di atas kertas dengan sapuan gradasi pastel lembut. Sebuah buku terbuka diterangi kerucut cahaya lampu dengan debu kecil yang melayang, tiga pita penanda, kartu indeks melayang, sudut halaman yang berkibar pelan, dan jendela kecil berwarna pastel yang menyala. Di sisi kanan tertulis Cendekia dan kalimat Riset yang tetap tinggal saat sinyal pergi.</desc>
   <style>
     .sans { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
     .serif { font-family: Georgia, 'Times New Roman', Times, serif; }
@@ -40,18 +40,21 @@
       .pkt, .ring, .spark, .flowline, .mote, .orbit-dot, .dest { visibility: hidden; }
     }
   </style>
-  <defs><clipPath id="clip-hero-light"><rect x="2" y="2" width="876" height="376" rx="24"/></clipPath></defs>
+  <defs><clipPath id="clip-hero-light"><rect x="2" y="2" width="876" height="376" rx="24"/></clipPath><linearGradient id="wash-hero-light" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#DFF2EA"/><stop offset="0.55" stop-color="#FFF8EE"/><stop offset="1" stop-color="#FDEBD3"/></linearGradient></defs>
   <rect x="1" y="1" width="878" height="378" rx="24" fill="#FFF8EE" stroke="#E6DAC3" stroke-width="1.2"/>
+  <rect x="1" y="1" width="878" height="378" rx="24" fill="url(#wash-hero-light)" opacity="0.5"/>
   <g clip-path="url(#clip-hero-light)">
     <circle class="drift-bg" cx="850" cy="6" r="130" fill="#DFF2EA" opacity="0.35"/>
     <circle class="drift-bg" style="animation-delay: -4.5s" cx="0" cy="370" r="100" fill="#FDEBD3" opacity="0.28"/>
+    <circle class="drift-bg" style="animation-delay: -2.2s" cx="864" cy="374" r="76" fill="#E4F0DF" opacity="0.26"/>
   </g>
   <g transform="translate(198, 202) scale(0.98)">
     <circle class="halo" cx="0" cy="8" r="96" fill="#FAEFCB" opacity="0.55"/>
     <circle class="breathe-slow" cx="0" cy="8" r="60" fill="#FAEFCB" opacity="0.5"/>
+    <circle class="breathe" style="animation-delay: -2.6s" cx="38" cy="-4" r="54" fill="#DFF2EA" opacity="0.35"/>
     <g>
       <path class="ink-draw" style="--len: 160;" d="M-118 18 L-112 -20 L-88 -70" fill="none" stroke="#2E3049" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-      <path class="ink-draw" style="--len: 140; animation-delay: 0.15s;" d="M-104 -88 L-64 -76 L-76 -50 L-110 -62 Z" fill="#FAEFCB" stroke="#2E3049" stroke-width="2" stroke-linejoin="round"/>
+      <path class="ink-draw" style="--len: 140; animation-delay: 0.15s;" d="M-104 -88 L-64 -76 L-76 -50 L-110 -62 Z" fill="#FBE7EC" stroke="#2E3049" stroke-width="2" stroke-linejoin="round"/>
       <path class="twinkle" style="animation-delay: -0.8s; animation-duration: 3.8s;" d="M-90 -36 L-97 -20 M-72 -34 L-65 -18" fill="none" stroke="#57A58E" stroke-width="2" stroke-linecap="round" opacity="0.6"/>
       <circle class="breathe" cx="-84" cy="-47" r="4.5" fill="#57A58E"/>
     </g>
@@ -66,14 +69,19 @@
     <polygon class="cone" points="-86,-46 -34,26 -120,38" fill="#FAEFCB" opacity="0.14"/>
     <g><circle class="mote" style="animation-delay: -0.5s; animation-duration: 3.8s" cx="-92" cy="-12" r="2.6" fill="#D9A83C"/><circle class="mote" style="animation-delay: -1.7s; animation-duration: 3.3s" cx="-66" cy="10" r="2.1" fill="#57A58E"/><circle class="mote" style="animation-delay: -2.8s; animation-duration: 4.3s" cx="-112" cy="24" r="2.9" fill="#D9A83C"/></g>
     <circle class="orbit-dot" cx="0" cy="8" r="3.5" fill="#6FA3C7"/>
+    <g transform="translate(-11, -4)"><g class="sway" style="animation-delay: -2.2s"><path d="M-5 0 V34 L0 27 L5 34 V0" fill="none" stroke="#6FA3C7" stroke-width="2" stroke-linejoin="round"/></g></g>
     <g transform="translate(0, -6)"><g class="sway"><path d="M-7 0 V46 L0 37 L7 46 V0" fill="none" stroke="#E8A06A" stroke-width="2.6" stroke-linejoin="round"/></g></g>
+    <g transform="translate(11, -4)"><g class="sway" style="animation-delay: -4s"><path d="M-5 0 V34 L0 27 L5 34 V0" fill="none" stroke="#E39AA8" stroke-width="2" stroke-linejoin="round"/></g></g>
     <g transform="translate(-150, -122)"><g class="drift"><rect x="-27" y="-19" width="54" height="38" rx="9" fill="#DFF2EA" stroke="#E6DAC3" stroke-width="1.2"/><path d="M-16 -6 H16 M-16 4 H8" fill="none" stroke="#27685A" stroke-width="2" stroke-linecap="round"/></g></g>
     <g transform="translate(140, 66)"><g class="drift-late"><rect x="-27" y="-19" width="54" height="38" rx="9" fill="#DFEDF7" stroke="#E6DAC3" stroke-width="1.2"/><path d="M-16 -6 H16 M-16 4 H8" fill="none" stroke="#27685A" stroke-width="2" stroke-linecap="round"/></g></g>
+    <g transform="translate(150, -96)"><g class="drift" style="animation-delay: -3.4s"><rect x="-23" y="-16" width="46" height="32" rx="8" fill="#FBE7EC" stroke="#E6DAC3" stroke-width="1.2"/><path d="M-13 -5 H13 M-13 4 H7" fill="none" stroke="#27685A" stroke-width="2" stroke-linecap="round"/></g></g>
     <g><path class="twinkle spark" style="animation-delay: -0.4s; animation-duration: 3.2s;" d="M-72 -119 Q-72 -110 -63 -110 Q-72 -110 -72 -101 Q-72 -110 -81 -110 Q-72 -110 -72 -119 Z" fill="#57A58E"/><path class="twinkle spark" style="animation-delay: -1.4s; animation-duration: 2.8s;" d="M-154 -52 Q-154 -46 -148 -46 Q-154 -46 -154 -40 Q-154 -46 -160 -46 Q-154 -46 -154 -52 Z" fill="#D9A83C"/><path class="twinkle spark" style="animation-delay: -2.1s; animation-duration: 3.6s;" d="M96 -131 Q96 -124 103 -124 Q96 -124 96 -117 Q96 -124 89 -124 Q96 -124 96 -131 Z" fill="#6FA3C7"/><path class="twinkle spark" style="animation-delay: -0.9s; animation-duration: 2.6s;" d="M154 1 Q154 6 159 6 Q154 6 154 11 Q154 6 149 6 Q154 6 154 1 Z" fill="#E8A06A"/><path class="twinkle spark" style="animation-delay: -1.8s; animation-duration: 3.4s;" d="M-170 90 Q-170 96 -164 96 Q-170 96 -170 102 Q-170 96 -176 96 Q-170 96 -170 90 Z" fill="#9B8CC7"/></g>
   </g>  <g transform="translate(792, 34)">
     <rect x="0" y="0" width="48" height="48" rx="8" fill="#FFFFFF" stroke="#E6DAC3" stroke-width="1.4"/>
-    <rect class="breathe" x="4" y="4" width="18" height="18" rx="4" fill="#DFF2EA" opacity="0.8"/>
-    <rect class="breathe-slow" x="26" y="26" width="18" height="18" rx="4" fill="#FAEFCB" opacity="0.8"/>
+    <rect class="breathe" x="4" y="4" width="18" height="18" rx="4" fill="#DFF2EA" opacity="0.85"/>
+    <rect class="breathe-slow" x="26" y="4" width="18" height="18" rx="4" fill="#FDEBD3" opacity="0.85"/>
+    <rect class="breathe" style="animation-delay: -2.6s" x="4" y="26" width="18" height="18" rx="4" fill="#DDF1F2" opacity="0.85"/>
+    <rect class="breathe" style="animation-delay: -1.3s" x="26" y="26" width="18" height="18" rx="4" fill="#FAEFCB" opacity="0.85"/>
     <circle class="breathe" cx="11" cy="11" r="3.6" fill="#57A58E"/><path class="twinkle spark" style="animation-delay: -1.2s; animation-duration: 2.9s;" d="M37 7 Q37 11 41 11 Q37 11 37 15 Q37 11 33 11 Q37 11 37 7 Z" fill="#6FA3C7"/>
     <path d="M24 2 V46 M2 24 H46" fill="none" stroke="#E6DAC3" stroke-width="1.2"/>
   </g>  <g class="rise" style="animation-delay: 0.2s">
@@ -84,8 +92,10 @@
   <text class="serif" x="376" y="160" font-size="66" fill="#2E3049">Cendekia</text>
   </g>
   <g class="rise" style="animation-delay: 0.55s">
-  <path class="ink-draw" style="--len: 170; animation-delay: 0.7s;" d="M382 180 H542" fill="none" stroke="#57A58E" stroke-width="4" stroke-linecap="round"/>
-  <path d="M558 180 H816" fill="none" stroke="#E6DAC3" stroke-width="2" stroke-linecap="round"/>
+  <path class="ink-draw" style="--len: 60; animation-delay: 0.7s;" d="M382 180 H436" fill="none" stroke="#57A58E" stroke-width="4" stroke-linecap="round"/>
+  <path class="ink-draw" style="--len: 46; animation-delay: 0.84s;" d="M446 180 H486" fill="none" stroke="#E8A06A" stroke-width="4" stroke-linecap="round"/>
+  <path class="ink-draw" style="--len: 72; animation-delay: 0.98s;" d="M496 180 H562" fill="none" stroke="#6FA3C7" stroke-width="4" stroke-linecap="round"/>
+  <path d="M578 180 H816" fill="none" stroke="#E6DAC3" stroke-width="2" stroke-linecap="round"/>
   </g>
   <g class="rise" style="animation-delay: 0.7s">
   <text class="sans" x="380" y="226" font-size="21.5" fill="#2E3049" opacity="0.94">Riset yang tetap tinggal saat sinyal pergi</text>
@@ -94,6 +104,6 @@
   <text class="mono" x="382" y="262" font-size="13.5" fill="#5A5C70">Android · 30 sumber · SQLite WAL + FTS5 · tanpa akun</text>
   </g>
   <g class="rise" style="animation-delay: 1s">
-  <g><circle class="bar-pulse" style="animation-delay: -0.0s" cx="352" cy="304" r="5" fill="#57A58E"/><circle class="bar-pulse" style="animation-delay: -0.4s" cx="374" cy="304" r="5" fill="#6FA3C7"/><circle class="bar-pulse" style="animation-delay: -0.8s" cx="396" cy="304" r="5" fill="#D9A83C"/><circle class="bar-pulse" style="animation-delay: -1.2s" cx="418" cy="304" r="5" fill="#E8A06A"/><circle class="bar-pulse" style="animation-delay: -1.6s" cx="440" cy="304" r="5" fill="#9B8CC7"/></g>
+  <g><circle class="bar-pulse" style="animation-delay: -0.0s" cx="336" cy="304" r="5" fill="#57A58E"/><circle class="bar-pulse" style="animation-delay: -0.4s" cx="356" cy="304" r="5" fill="#6FA3C7"/><circle class="bar-pulse" style="animation-delay: -0.8s" cx="376" cy="304" r="5" fill="#D9A83C"/><circle class="bar-pulse" style="animation-delay: -1.2s" cx="396" cy="304" r="5" fill="#E8A06A"/><circle class="bar-pulse" style="animation-delay: -1.6s" cx="416" cy="304" r="5" fill="#9B8CC7"/><circle class="bar-pulse" style="animation-delay: -2.0s" cx="436" cy="304" r="5" fill="#E39AA8"/><circle class="bar-pulse" style="animation-delay: -2.4s" cx="456" cy="304" r="5" fill="#8DB580"/></g>
   </g>
 </svg>

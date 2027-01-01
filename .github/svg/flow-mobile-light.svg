@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 812" width="620" height="812" role="img" aria-labelledby="flow-mobile-title-light flow-mobile-desc-light">
   <title id="flow-mobile-title-light">Alur indeks skripsi statis Cendekia</title>
-  <desc id="flow-mobile-desc-light">Lima langkah tersusun ke bawah dengan aliran titik yang bergerak pada garis penghubung. GitHub Actions memanen OAI-PMH dan menggabungkan korpus, build-index menghasilkan shard SQLite FTS5 terkompresi zstd, rilis index-latest menyimpan manifest sha256, lalu perangkat mengunduh, memverifikasi, dan menukar berkas secara atomik. Keterangan di kaki berganti fase mengikuti perjalanan paket.</desc>
+  <desc id="flow-mobile-desc-light">Lima langkah tersusun ke bawah dengan aliran titik yang bergerak pada garis penghubung. GitHub Actions memanen OAI-PMH berwarna sage dan menggabungkan korpus, build-index menghasilkan shard SQLite FTS5 terkompresi zstd, rilis index-latest menyimpan manifest sha256, lalu perangkat mengunduh, memverifikasi, dan menukar berkas secara atomik. Keterangan di kaki berganti fase mengikuti perjalanan paket.</desc>
   <style>
     .sans { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
     .serif { font-family: Georgia, 'Times New Roman', Times, serif; }
@@ -175,13 +175,14 @@
   <g clip-path="url(#clip-flow-mobile-light)">
     <circle class="drift-bg" cx="590" cy="6" r="130" fill="#DFF2EA" opacity="0.35"/>
     <circle class="drift-bg" style="animation-delay: -4.5s" cx="0" cy="802" r="100" fill="#FDEBD3" opacity="0.28"/>
+    <circle class="drift-bg" style="animation-delay: -2.2s" cx="604" cy="806" r="76" fill="#E4F0DF" opacity="0.26"/>
   </g>
   <g class="rise" style="animation-delay: 0.05s"><text class="mono" x="310" y="46" font-size="12.5" letter-spacing="1.8" text-anchor="middle" fill="#27685A">INDEKS SKRIPSI STATIS · F56</text></g>
   <g class="rise" style="animation-delay: 0.18s"><text class="sans" x="310" y="76" font-size="20" font-weight="600" text-anchor="middle" fill="#2E3049">Rak yang tidak pernah mengosongkan diri</text></g>
-  <g><path class="twinkle spark" style="animation-delay: -0.6s; animation-duration: 3.1s;" d="M568 43 Q568 50 575 50 Q568 50 568 57 Q568 50 561 50 Q568 50 568 43 Z" fill="#57A58E"/><path class="twinkle spark" style="animation-delay: -1.9s; animation-duration: 2.7s;" d="M48 95 Q48 100 53 100 Q48 100 48 105 Q48 100 43 100 Q48 100 48 95 Z" fill="#E8A06A"/></g>  <g><path d="M310 206 V252" fill="none" stroke="#5A5C70" stroke-width="1.8" opacity="0.75" stroke-linecap="round"/><path d="M310 340 V386" fill="none" stroke="#5A5C70" stroke-width="1.8" opacity="0.75" stroke-linecap="round"/><path d="M310 474 V520" fill="none" stroke="#5A5C70" stroke-width="1.8" opacity="0.75" stroke-linecap="round"/><path d="M310 608 V654" fill="none" stroke="#5A5C70" stroke-width="1.8" opacity="0.75" stroke-linecap="round"/><path class="flowline" d="M310 206 V252" fill="none" stroke="#57A58E" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M310 340 V386" fill="none" stroke="#57A58E" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M310 474 V520" fill="none" stroke="#57A58E" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M310 608 V654" fill="none" stroke="#57A58E" stroke-width="3.2" opacity="0.5"/><path d="M305 246 L310 252 L315 246 Z" fill="#5A5C70"/><path d="M305 380 L310 386 L315 380 Z" fill="#5A5C70"/><path d="M305 514 L310 520 L315 514 Z" fill="#5A5C70"/><path d="M305 648 L310 654 L315 648 Z" fill="#5A5C70"/></g>  <rect class="dest dest-oai" x="83" y="245" width="454" height="102" rx="22" fill="#57A58E"/>
-  <rect class="dest dest-build" x="83" y="379" width="454" height="102" rx="22" fill="#57A58E"/>
-  <rect class="dest dest-index" x="83" y="513" width="454" height="102" rx="22" fill="#57A58E"/>
-  <rect class="dest dest-device" x="83" y="647" width="454" height="102" rx="22" fill="#57A58E"/>
+  <g><path class="twinkle spark" style="animation-delay: -0.6s; animation-duration: 3.1s;" d="M568 43 Q568 50 575 50 Q568 50 568 57 Q568 50 561 50 Q568 50 568 43 Z" fill="#57A58E"/><path class="twinkle spark" style="animation-delay: -1.9s; animation-duration: 2.7s;" d="M48 95 Q48 100 53 100 Q48 100 48 105 Q48 100 43 100 Q48 100 48 95 Z" fill="#E8A06A"/></g>  <g><path d="M310 206 V252" fill="none" stroke="#5A5C70" stroke-width="1.8" opacity="0.75" stroke-linecap="round"/><path d="M310 340 V386" fill="none" stroke="#5A5C70" stroke-width="1.8" opacity="0.75" stroke-linecap="round"/><path d="M310 474 V520" fill="none" stroke="#5A5C70" stroke-width="1.8" opacity="0.75" stroke-linecap="round"/><path d="M310 608 V654" fill="none" stroke="#5A5C70" stroke-width="1.8" opacity="0.75" stroke-linecap="round"/><path class="flowline" d="M310 206 V252" fill="none" stroke="#57A58E" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M310 340 V386" fill="none" stroke="#57A58E" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M310 474 V520" fill="none" stroke="#57A58E" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M310 608 V654" fill="none" stroke="#57A58E" stroke-width="3.2" opacity="0.5"/><path d="M305 246 L310 252 L315 246 Z" fill="#5A5C70"/><path d="M305 380 L310 386 L315 380 Z" fill="#5A5C70"/><path d="M305 514 L310 520 L315 514 Z" fill="#5A5C70"/><path d="M305 648 L310 654 L315 648 Z" fill="#5A5C70"/></g>  <rect class="dest dest-oai" x="83" y="245" width="454" height="102" rx="22" fill="#8DB580"/>
+  <rect class="dest dest-build" x="83" y="379" width="454" height="102" rx="22" fill="#6FA3C7"/>
+  <rect class="dest dest-index" x="83" y="513" width="454" height="102" rx="22" fill="#E8A06A"/>
+  <rect class="dest dest-device" x="83" y="647" width="454" height="102" rx="22" fill="#9B8CC7"/>
   <g transform="translate(90, 118)">
     <g class="rise" style="animation-delay: 0.15s">
     <rect x="0" y="0" width="440" height="88" rx="16" fill="#DFF2EA" stroke="#27685A" stroke-width="1.8"/>
@@ -191,15 +192,15 @@
     </g>
   </g>  <g transform="translate(90, 252)">
     <g class="rise" style="animation-delay: 0.3s">
-    <rect x="0" y="0" width="440" height="88" rx="16" fill="#DFEDF7" stroke="#E6DAC3" stroke-width="1.2"/>
-    <rect class="bar-pulse" style="animation-delay: -0.45s" x="13" y="14" width="6" height="60" rx="3" fill="#6FA3C7"/>
+    <rect x="0" y="0" width="440" height="88" rx="16" fill="#E4F0DF" stroke="#E6DAC3" stroke-width="1.2"/>
+    <rect class="bar-pulse" style="animation-delay: -2.70s" x="13" y="14" width="6" height="60" rx="3" fill="#8DB580"/>
     <text class="sans" x="30" y="40" font-size="20" font-weight="600" fill="#2E3049">OAI-PMH + korpus</text>
     <text class="mono" x="30" y="64" font-size="13.5" fill="#5A5C70">panen bertambah tiap minggu</text>
     </g>
   </g>  <g transform="translate(90, 386)">
     <g class="rise" style="animation-delay: 0.45s">
-    <rect x="0" y="0" width="440" height="88" rx="16" fill="#FAEFCB" stroke="#E6DAC3" stroke-width="1.2"/>
-    <rect class="bar-pulse" style="animation-delay: -0.90s" x="13" y="14" width="6" height="60" rx="3" fill="#D9A83C"/>
+    <rect x="0" y="0" width="440" height="88" rx="16" fill="#DFEDF7" stroke="#E6DAC3" stroke-width="1.2"/>
+    <rect class="bar-pulse" style="animation-delay: -0.45s" x="13" y="14" width="6" height="60" rx="3" fill="#6FA3C7"/>
     <text class="sans" x="30" y="40" font-size="20" font-weight="600" fill="#2E3049">build-index</text>
     <text class="mono" x="30" y="64" font-size="13.5" fill="#5A5C70">zstd · FTS5 · 28 shard</text>
     </g>
@@ -212,7 +213,7 @@
     </g>
   </g>  <g transform="translate(90, 654)">
     <g class="rise" style="animation-delay: 0.75s">
-    <rect x="0" y="0" width="440" height="88" rx="16" fill="#FFFFFF" stroke="#E6DAC3" stroke-width="1.2"/>
+    <rect x="0" y="0" width="440" height="88" rx="16" fill="#E9E3F5" stroke="#E6DAC3" stroke-width="1.2"/>
     <rect class="bar-pulse" style="animation-delay: -1.80s" x="13" y="14" width="6" height="60" rx="3" fill="#9B8CC7"/>
     <text class="sans" x="30" y="40" font-size="20" font-weight="600" fill="#2E3049">Perangkat Android</text>
     <text class="mono" x="30" y="64" font-size="13.5" fill="#5A5C70">unduh · verifikasi · tukar atomik</text>
@@ -237,5 +238,5 @@
   <g transform="translate(310, 530)"><g opacity="0.45"><circle class="ring ring-c ring-echo" r="11" fill="none" stroke="#57A58E" stroke-width="1.2"/></g></g>
   <g transform="translate(310, 664)"><circle class="ring ring-d" r="11" fill="none" stroke="#57A58E" stroke-width="1.8"/></g>
   <g transform="translate(310, 664)"><g opacity="0.45"><circle class="ring ring-d ring-echo" r="11" fill="none" stroke="#57A58E" stroke-width="1.2"/></g></g>
-  <g class="rise" style="animation-delay: 1.15s"><text class="mono" x="36" y="786" font-size="12" fill="#5A5C70">sha256 · tukar atomik</text><text class="sans phase-a" x="584" y="786" font-size="13" font-weight="600" text-anchor="end" fill="#27685A">Actions memanen tiap Senin</text><text class="sans phase-b" x="584" y="786" font-size="13" font-weight="600" text-anchor="end" fill="#27685A">Indeks terbit di index-latest</text><text class="sans phase-c" x="584" y="786" font-size="13" font-weight="600" text-anchor="end" fill="#27685A">Perangkat menukar secara atomik</text></g>
+  <g class="rise" style="animation-delay: 1.15s"><text class="mono" x="36" y="786" font-size="12" fill="#5A5C70">sha256 · tukar atomik</text><text class="sans phase-a" x="584" y="786" font-size="13" font-weight="600" text-anchor="end" fill="#27685A">Actions memanen tiap Senin</text><text class="sans phase-b" x="584" y="786" font-size="13" font-weight="600" text-anchor="end" fill="#38657F">Indeks terbit di index-latest</text><text class="sans phase-c" x="584" y="786" font-size="13" font-weight="600" text-anchor="end" fill="#97582A">Perangkat menukar secara atomik</text></g>
 </svg>
