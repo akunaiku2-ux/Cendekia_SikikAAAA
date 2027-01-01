@@ -1,306 +1,63 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 420" width="880" height="420" role="img" aria-labelledby="arch-title-dark arch-desc-dark">
-  <title id="arch-title-dark">Arsitektur Cendekia, satu pintu JSON menuju penyimpanan lokal</title>
-  <desc id="arch-desc-dark">Tujuh komponen tersambung oleh garis tegak lurus dengan aliran titik yang bergerak. Jetpack Compose memanggil nativeCall lewat JSON, lalu workspace sebelas crate Rust mengatur pencarian, kualitas, sitasi, HTTP ber-cache menuju tiga puluh sumber, PDFium, dan SQLite WAL FTS5 di perangkat. Jalur utama berwarna mint, jalur sumber dan HTTP berwarna sage dan sky, jalur PDF berwarna rose. Keterangan di kaki berganti fase mengikuti perjalanan paket.</desc>
-  <style>
-    .sans { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
-    .serif { font-family: Georgia, 'Times New Roman', Times, serif; }
-    .mono { font-family: ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace; }
-    .ink-draw { stroke-dasharray: var(--len, 420); stroke-dashoffset: 0; animation: inkIn 3.2s cubic-bezier(0.4, 0, 0.2, 1) both; }
-    .breathe { animation: breathe 5.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-    .breathe-slow { animation: breathe 6.8s cubic-bezier(0.37, 0, 0.63, 1) -1.6s infinite; }
-    .halo { transform-box: fill-box; transform-origin: center; animation: halo 4.6s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-    .cone { animation: conePulse 4.6s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-    .mote { opacity: 0; transform-box: fill-box; animation: mote 3.8s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-    .orbit-dot { opacity: 0; transform-box: fill-box; animation: orbit 14s linear infinite; }
-    .flip { transform-box: fill-box; transform-origin: bottom left; animation: flipper 7.5s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-    .drift-bg { transform-box: fill-box; animation: driftBg 9s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-    .sway { transform-box: fill-box; transform-origin: top center; animation: sway 6.8s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-    .drift { transform-box: fill-box; transform-origin: center; animation: drift 5.6s cubic-bezier(0.37, 0, 0.63, 1) -0.8s infinite; }
-    .drift-late { transform-box: fill-box; transform-origin: center; animation: drift 5.6s cubic-bezier(0.37, 0, 0.63, 1) -2.4s infinite; }
-    .twinkle { transform-box: fill-box; transform-origin: center; animation: twinkle 3s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-    .rise { transform-box: fill-box; animation: riseIn 0.85s cubic-bezier(0.37, 0, 0.63, 1) both; }
-    .bar-pulse { animation: barPulse 3.4s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-    .flowline { stroke-dasharray: 0.1 8; stroke-linecap: round; animation: dashmove 1s linear infinite; }
-    @keyframes inkIn { from { stroke-dashoffset: var(--len, 420); } to { stroke-dashoffset: 0; } }
-    @keyframes breathe { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
-    @keyframes halo { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
-    @keyframes conePulse { 0%, 100% { opacity: 0.1; } 50% { opacity: 0.21; } }
-    @keyframes mote { 0% { transform: translateY(6px); opacity: 0; } 30% { opacity: 0.85; } 100% { transform: translateY(-14px); opacity: 0; } }
-    @keyframes orbit { 0% { transform: translate(78px, 0px); opacity: 0; } 3% { opacity: 0.9; } 12.5% { transform: translate(55px, 55px); } 25% { transform: translate(0px, 78px); } 37.5% { transform: translate(-55px, 55px); } 50% { transform: translate(-78px, 0px); } 62.5% { transform: translate(-55px, -55px); } 75% { transform: translate(0px, -78px); } 87.5% { transform: translate(55px, -55px); } 97% { opacity: 0.9; } 100% { transform: translate(78px, 0px); opacity: 0; } }
-    @keyframes flipper { 0%, 100% { transform: scaleX(1); } 8% { transform: scaleX(1); } 14% { transform: scaleX(0.3); } 20% { transform: scaleX(1); } 58% { transform: scaleX(1); } 64% { transform: scaleX(0.3); } 70% { transform: scaleX(1); } }
-    @keyframes driftBg { 0%, 100% { transform: translateY(-4px); } 50% { transform: translateY(4px); } }
-    @keyframes sway { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
-    @keyframes drift { 0%, 100% { transform: translateY(-3px) rotate(-1.4deg); } 50% { transform: translateY(3px) rotate(1.4deg); } }
-    @keyframes twinkle { 0%, 100% { opacity: 0.15; transform: scale(0.6) rotate(0deg); } 50% { opacity: 1; transform: scale(1.15) rotate(22deg); } }
-    @keyframes riseIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0px); } }
-    @keyframes barPulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
-    @keyframes dashmove { to { stroke-dashoffset: -8.1; } }
-    @media (prefers-reduced-motion: reduce) {
-      .ink-draw, .breathe, .breathe-slow, .halo, .cone, .mote, .orbit-dot, .flip, .drift-bg, .sway, .drift, .drift-late, .twinkle, .rise, .bar-pulse, .flowline, .pkt, .ring, .dest, .phase-a, .phase-b, .phase-c { animation: none !important; }
-      .pkt, .ring, .spark, .flowline, .mote, .orbit-dot, .dest { visibility: hidden; }
-    }
-    .pkt, .ring { transform-box: fill-box; transform-origin: center; opacity: 0; }
-    .pkt-a { animation: pkt-a 7.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-    @keyframes pkt-a {
-      0% { transform: translate(0px, 0px); opacity: 0; }
-      4% { transform: translate(0px, 0px); opacity: 0; }
-      5% { transform: translate(0px, 0px); opacity: 1; }
-      12% { transform: translate(34px, 0px); opacity: 1; }
-      13% { transform: translate(34px, 0px); opacity: 0; }
-      100% { transform: translate(34px, 0px); opacity: 0; }
-    }
-    .pkt-b { animation: pkt-b 7.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-    @keyframes pkt-b {
-      0% { transform: translate(0px, 0px); opacity: 0; }
-      15% { transform: translate(0px, 0px); opacity: 0; }
-      16% { transform: translate(0px, 0px); opacity: 1; }
-      23% { transform: translate(34px, 0px); opacity: 1; }
-      24% { transform: translate(34px, 0px); opacity: 0; }
-      100% { transform: translate(34px, 0px); opacity: 0; }
-    }
-    .pkt-c { animation: pkt-c 7.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-    @keyframes pkt-c {
-      0% { transform: translate(0px, 0px); opacity: 0; }
-      26% { transform: translate(0px, 0px); opacity: 0; }
-      27% { transform: translate(0px, 0px); opacity: 1; }
-      34% { transform: translate(34px, 0px); opacity: 1; }
-      35% { transform: translate(34px, 0px); opacity: 0; }
-      100% { transform: translate(34px, 0px); opacity: 0; }
-    }
-    .pkt-e { animation: pkt-e 7.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-    @keyframes pkt-e {
-      0% { transform: translate(0px, 0px); opacity: 0; }
-      37% { transform: translate(0px, 0px); opacity: 0; }
-      38% { transform: translate(0px, 0px); opacity: 1; }
-      45% { transform: translate(34px, 0px); opacity: 1; }
-      46% { transform: translate(34px, 0px); opacity: 0; }
-      100% { transform: translate(34px, 0px); opacity: 0; }
-    }
-    .pkt-f { animation: pkt-f 7.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-    @keyframes pkt-f {
-      0% { transform: translate(0px, 0px); opacity: 0; }
-      48% { transform: translate(0px, 0px); opacity: 0; }
-      49% { transform: translate(0px, 0px); opacity: 1; }
-      59% { transform: translate(0px, -80px); opacity: 1; }
-      60% { transform: translate(0px, -80px); opacity: 0; }
-      100% { transform: translate(0px, -80px); opacity: 0; }
-    }
-    .pkt-g { animation: pkt-g 7.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-    @keyframes pkt-g {
-      0% { transform: translate(0px, 0px); opacity: 0; }
-      62% { transform: translate(0px, 0px); opacity: 0; }
-      63% { transform: translate(0px, 0px); opacity: 1; }
-      73% { transform: translate(0px, -80px); opacity: 1; }
-      74% { transform: translate(0px, -80px); opacity: 0; }
-      100% { transform: translate(0px, -80px); opacity: 0; }
-    }
-    .ring-a { animation: ring-a 7.2s ease-out infinite; }
-    @keyframes ring-a {
-      0% { transform: scale(0.45); opacity: 0; }
-      13% { transform: scale(0.45); opacity: 0; }
-      14.5% { transform: scale(0.7); opacity: 0.9; }
-      20% { transform: scale(1.6); opacity: 0; }
-      100% { transform: scale(1.6); opacity: 0; }
-    }
-    .ring-b { animation: ring-b 7.2s ease-out infinite; }
-    @keyframes ring-b {
-      0% { transform: scale(0.45); opacity: 0; }
-      24% { transform: scale(0.45); opacity: 0; }
-      25.5% { transform: scale(0.7); opacity: 0.9; }
-      31% { transform: scale(1.6); opacity: 0; }
-      100% { transform: scale(1.6); opacity: 0; }
-    }
-    .ring-c { animation: ring-c 7.2s ease-out infinite; }
-    @keyframes ring-c {
-      0% { transform: scale(0.45); opacity: 0; }
-      35% { transform: scale(0.45); opacity: 0; }
-      36.5% { transform: scale(0.7); opacity: 0.9; }
-      42% { transform: scale(1.6); opacity: 0; }
-      100% { transform: scale(1.6); opacity: 0; }
-    }
-    .ring-e { animation: ring-e 7.2s ease-out infinite; }
-    @keyframes ring-e {
-      0% { transform: scale(0.45); opacity: 0; }
-      46% { transform: scale(0.45); opacity: 0; }
-      47.5% { transform: scale(0.7); opacity: 0.9; }
-      53% { transform: scale(1.6); opacity: 0; }
-      100% { transform: scale(1.6); opacity: 0; }
-    }
-    .ring-f { animation: ring-f 7.2s ease-out infinite; }
-    @keyframes ring-f {
-      0% { transform: scale(0.45); opacity: 0; }
-      60% { transform: scale(0.45); opacity: 0; }
-      61.5% { transform: scale(0.7); opacity: 0.9; }
-      67% { transform: scale(1.6); opacity: 0; }
-      100% { transform: scale(1.6); opacity: 0; }
-    }
-    .ring-g { animation: ring-g 7.2s ease-out infinite; }
-    @keyframes ring-g {
-      0% { transform: scale(0.45); opacity: 0; }
-      74% { transform: scale(0.45); opacity: 0; }
-      75.5% { transform: scale(0.7); opacity: 0.9; }
-      81% { transform: scale(1.6); opacity: 0; }
-      100% { transform: scale(1.6); opacity: 0; }
-    }
-    .trail-a { animation-delay: 0.24s; }
-    .trail-b { animation-delay: 0.48s; }
-    .ring-echo { animation-delay: 0.28s; }
-    .dest-native { opacity: 0; animation: dest-native 7.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-    @keyframes dest-native {
-      0% { opacity: 0; }
-      13% { opacity: 0; }
-      14.5% { opacity: 0.22; }
-      20% { opacity: 0; }
-      60% { opacity: 0; }
-      61.5% { opacity: 0.22; }
-      67% { opacity: 0; }
-      100% { opacity: 0; }
-    }
-    .dest-rust { opacity: 0; animation: dest-rust 7.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-    @keyframes dest-rust {
-      0% { opacity: 0; }
-      24% { opacity: 0; }
-      25.5% { opacity: 0.22; }
-      31% { opacity: 0; }
-      74% { opacity: 0; }
-      75.5% { opacity: 0.22; }
-      81% { opacity: 0; }
-      100% { opacity: 0; }
-    }
-    .dest-sqlite { opacity: 0; animation: dest-sqlite 7.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-    @keyframes dest-sqlite {
-      0% { opacity: 0; }
-      35% { opacity: 0; }
-      36.5% { opacity: 0.22; }
-      42% { opacity: 0; }
-      100% { opacity: 0; }
-    }
-    .dest-http { opacity: 0; animation: dest-http 7.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-    @keyframes dest-http {
-      0% { opacity: 0; }
-      46% { opacity: 0; }
-      47.5% { opacity: 0.22; }
-      53% { opacity: 0; }
-      100% { opacity: 0; }
-    }
-    .phase-b, .phase-c { opacity: 0; }
-    .phase-a { animation: phaseA 7.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-    @keyframes phaseA {
-      0% { opacity: 1; }
-      30% { opacity: 1; }
-      34% { opacity: 0; }
-      96% { opacity: 0; }
-      100% { opacity: 1; }
-    }
-    .phase-b { animation: phaseB 7.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-    @keyframes phaseB {
-      0% { opacity: 0; }
-      30% { opacity: 0; }
-      34% { opacity: 1; }
-      62% { opacity: 1; }
-      66% { opacity: 0; }
-      100% { opacity: 0; }
-    }
-    .phase-c { animation: phaseC 7.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-    @keyframes phaseC {
-      0% { opacity: 0; }
-      62% { opacity: 0; }
-      66% { opacity: 1; }
-      96% { opacity: 1; }
-      100% { opacity: 0; }
-    }
-  </style>
-  <defs><clipPath id="clip-arch-dark"><rect x="2" y="2" width="876" height="416" rx="24"/></clipPath></defs>
-  <rect x="1" y="1" width="878" height="418" rx="24" fill="#262A42" stroke="#51566F" stroke-width="1.2"/>
-  <g clip-path="url(#clip-arch-dark)">
-    <circle class="drift-bg" cx="850" cy="6" r="130" fill="#2C4A41" opacity="0.35"/>
-    <circle class="drift-bg" style="animation-delay: -4.5s" cx="0" cy="410" r="100" fill="#4E4234" opacity="0.28"/>
-    <circle class="drift-bg" style="animation-delay: -2.2s" cx="864" cy="414" r="76" fill="#3A4C3A" opacity="0.26"/>
-  </g>
-  <g class="rise" style="animation-delay: 0.05s"><text class="mono" x="36" y="42" font-size="12.5" letter-spacing="1.8" fill="#9ADCC4">SATU MEJA KERJA TANPA SERVER</text></g>
-  <g class="rise" style="animation-delay: 0.18s"><text class="sans" x="36" y="72" font-size="20" font-weight="600" fill="#F5F0E4">Semua pulang ke laci yang sama di perangkat</text></g>
-  <g><path class="twinkle spark" style="animation-delay: -0.6s; animation-duration: 3.1s;" d="M826 36 Q826 44 834 44 Q826 44 826 52 Q826 44 818 44 Q826 44 826 36 Z" fill="#9ADCC4"/><path class="twinkle spark" style="animation-delay: -1.9s; animation-duration: 2.7s;" d="M792 79 Q792 84 797 84 Q792 84 792 89 Q792 84 787 84 Q792 84 792 79 Z" fill="#F0BE96"/></g>  <g><path d="M214 144 H248" fill="none" stroke="#C0C4D6" stroke-width="1.8" opacity="0.55" stroke-linecap="round"/><path d="M426 144 H460" fill="none" stroke="#C0C4D6" stroke-width="1.8" opacity="0.55" stroke-linecap="round"/><path d="M638 144 H672" fill="none" stroke="#C0C4D6" stroke-width="1.8" opacity="0.55" stroke-linecap="round"/><path d="M214 304 H248" fill="none" stroke="#C0C4D6" stroke-width="1.8" opacity="0.55" stroke-linecap="round"/><path d="M337 264 V186" fill="none" stroke="#C0C4D6" stroke-width="1.8" opacity="0.55" stroke-linecap="round"/><path d="M549 264 V186" fill="none" stroke="#C0C4D6" stroke-width="1.8" opacity="0.55" stroke-linecap="round"/><path class="flowline" d="M214 144 H248" fill="none" stroke="#9ADCC4" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M426 144 H460" fill="none" stroke="#9ADCC4" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M638 144 H672" fill="none" stroke="#9ADCC4" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M214 304 H248" fill="none" stroke="#B5D6A8" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M337 264 V186" fill="none" stroke="#A9CBE8" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M549 264 V186" fill="none" stroke="#F0B7C6" stroke-width="3.2" opacity="0.5"/><path d="M242 139 L248 144 L242 149 Z" fill="#C0C4D6"/><path d="M454 139 L460 144 L454 149 Z" fill="#C0C4D6"/><path d="M666 139 L672 144 L666 149 Z" fill="#C0C4D6"/><path d="M242 299 L248 304 L242 309 Z" fill="#C0C4D6"/><path d="M332 192 L337 186 L342 192 Z" fill="#C0C4D6"/><path d="M544 192 L549 186 L554 192 Z" fill="#C0C4D6"/></g>  <rect class="dest dest-native" x="241" y="97" width="192" height="94" rx="22" fill="#E8CD8A"/>
-  <rect class="dest dest-rust" x="453" y="97" width="192" height="94" rx="22" fill="#A9CBE8"/>
-  <rect class="dest dest-sqlite" x="665" y="97" width="186" height="94" rx="22" fill="#F0BE96"/>
-  <rect class="dest dest-http" x="241" y="257" width="192" height="94" rx="22" fill="#A5DCE2"/>
-  <g transform="translate(36, 104)">
-    <g class="rise" style="animation-delay: 0.15s">
-    <rect x="0" y="0" width="178" height="80" rx="16" fill="#2C4A41" stroke="#9ADCC4" stroke-width="1.8"/>
-    <rect class="bar-pulse" style="animation-delay: -0.00s" x="13" y="14" width="6" height="52" rx="3" fill="#9ADCC4"/>
-    <text class="sans" x="30" y="36" font-size="16.5" font-weight="600" fill="#F5F0E4" textLength="138" lengthAdjust="spacingAndGlyphs">Jetpack Compose</text>
-    <text class="mono" x="30" y="60" font-size="11" fill="#C0C4D6">5 tab · Material 3</text>
-    </g>
-  </g>  <g transform="translate(248, 104)">
-    <g class="rise" style="animation-delay: 0.27s">
-    <rect x="0" y="0" width="178" height="80" rx="16" fill="#504A34" stroke="#51566F" stroke-width="1.2"/>
-    <rect class="bar-pulse" style="animation-delay: -0.90s" x="13" y="14" width="6" height="52" rx="3" fill="#E8CD8A"/>
-    <text class="sans" x="30" y="36" font-size="16.5" font-weight="600" fill="#F5F0E4">nativeCall</text>
-    <text class="mono" x="30" y="60" font-size="11" fill="#C0C4D6">pintu JSON · JNI</text>
-    </g>
-  </g>  <g transform="translate(460, 104)">
-    <g class="rise" style="animation-delay: 0.39s">
-    <rect x="0" y="0" width="178" height="80" rx="16" fill="#33465C" stroke="#51566F" stroke-width="1.2"/>
-    <rect class="bar-pulse" style="animation-delay: -0.45s" x="13" y="14" width="6" height="52" rx="3" fill="#A9CBE8"/>
-    <text class="sans" x="30" y="36" font-size="16.5" font-weight="600" fill="#F5F0E4">11 crate Rust</text>
-    <text class="mono" x="30" y="60" font-size="11" fill="#C0C4D6">search·quality·cite</text>
-    </g>
-  </g>  <g transform="translate(672, 104)">
-    <g class="rise" style="animation-delay: 0.51s">
-    <rect x="0" y="0" width="172" height="80" rx="16" fill="#4E4234" stroke="#9ADCC4" stroke-width="1.8"/>
-    <rect class="bar-pulse" style="animation-delay: -1.35s" x="13" y="14" width="6" height="52" rx="3" fill="#F0BE96"/>
-    <text class="sans" x="30" y="36" font-size="16.5" font-weight="600" fill="#F5F0E4">SQLite WAL</text>
-    <text class="mono" x="30" y="60" font-size="11" fill="#C0C4D6">FTS5 privat</text>
-    </g>
-  </g>  <g transform="translate(36, 264)">
-    <g class="rise" style="animation-delay: 0.63s">
-    <rect x="0" y="0" width="178" height="80" rx="16" fill="#3A4C3A" stroke="#51566F" stroke-width="1.2"/>
-    <rect class="bar-pulse" style="animation-delay: -2.70s" x="13" y="14" width="6" height="52" rx="3" fill="#B5D6A8"/>
-    <text class="sans" x="30" y="36" font-size="16.5" font-weight="600" fill="#F5F0E4">30 sumber</text>
-    <text class="mono" x="30" y="60" font-size="11" fill="#C0C4D6">API + OAI-PMH</text>
-    </g>
-  </g>  <g transform="translate(248, 264)">
-    <g class="rise" style="animation-delay: 0.75s">
-    <rect x="0" y="0" width="178" height="80" rx="16" fill="#2C4A4F" stroke="#51566F" stroke-width="1.2"/>
-    <rect class="bar-pulse" style="animation-delay: -3.15s" x="13" y="14" width="6" height="52" rx="3" fill="#A5DCE2"/>
-    <text class="sans" x="30" y="36" font-size="16.5" font-weight="600" fill="#F5F0E4">HTTP + cache</text>
-    <text class="mono" x="30" y="60" font-size="11" fill="#C0C4D6">breaker 6s/12s</text>
-    </g>
-  </g>  <g transform="translate(460, 264)">
-    <g class="rise" style="animation-delay: 0.87s">
-    <rect x="0" y="0" width="178" height="80" rx="16" fill="#503C46" stroke="#51566F" stroke-width="1.2"/>
-    <rect class="bar-pulse" style="animation-delay: -2.25s" x="13" y="14" width="6" height="52" rx="3" fill="#F0B7C6"/>
-    <text class="sans" x="30" y="36" font-size="16.5" font-weight="600" fill="#F5F0E4">PDFium · ekspor</text>
-    <text class="mono" x="30" y="60" font-size="11" fill="#C0C4D6">lokal · .cendekia</text>
-    </g>
-  </g>  <g transform="translate(214, 144)"><g class="pkt pkt-a"><circle r="10.5" fill="#9ADCC4" opacity="0.22"/><circle r="5" fill="#9ADCC4" stroke="#333850" stroke-width="1.4"/></g></g>
-  <g transform="translate(214, 144)"><g opacity="0.5"><g class="pkt pkt-a trail-a"><circle r="3.3" fill="#9ADCC4"/></g></g></g>
-  <g transform="translate(214, 144)"><g opacity="0.28"><g class="pkt pkt-a trail-b"><circle r="2.2" fill="#9ADCC4"/></g></g></g>
-  <g transform="translate(426, 144)"><g class="pkt pkt-b"><circle r="10.5" fill="#9ADCC4" opacity="0.22"/><circle r="5" fill="#9ADCC4" stroke="#333850" stroke-width="1.4"/></g></g>
-  <g transform="translate(426, 144)"><g opacity="0.5"><g class="pkt pkt-b trail-a"><circle r="3.3" fill="#9ADCC4"/></g></g></g>
-  <g transform="translate(426, 144)"><g opacity="0.28"><g class="pkt pkt-b trail-b"><circle r="2.2" fill="#9ADCC4"/></g></g></g>
-  <g transform="translate(638, 144)"><g class="pkt pkt-c"><circle r="10.5" fill="#9ADCC4" opacity="0.22"/><circle r="5" fill="#9ADCC4" stroke="#333850" stroke-width="1.4"/></g></g>
-  <g transform="translate(638, 144)"><g opacity="0.5"><g class="pkt pkt-c trail-a"><circle r="3.3" fill="#9ADCC4"/></g></g></g>
-  <g transform="translate(638, 144)"><g opacity="0.28"><g class="pkt pkt-c trail-b"><circle r="2.2" fill="#9ADCC4"/></g></g></g>
-  <g transform="translate(214, 304)"><g class="pkt pkt-e"><circle r="10.5" fill="#B5D6A8" opacity="0.22"/><circle r="5" fill="#B5D6A8" stroke="#333850" stroke-width="1.4"/></g></g>
-  <g transform="translate(214, 304)"><g opacity="0.5"><g class="pkt pkt-e trail-a"><circle r="3.3" fill="#B5D6A8"/></g></g></g>
-  <g transform="translate(214, 304)"><g opacity="0.28"><g class="pkt pkt-e trail-b"><circle r="2.2" fill="#B5D6A8"/></g></g></g>
-  <g transform="translate(337, 264)"><g class="pkt pkt-f"><circle r="10.5" fill="#A9CBE8" opacity="0.22"/><circle r="5" fill="#A9CBE8" stroke="#333850" stroke-width="1.4"/></g></g>
-  <g transform="translate(337, 264)"><g opacity="0.5"><g class="pkt pkt-f trail-a"><circle r="3.3" fill="#A9CBE8"/></g></g></g>
-  <g transform="translate(337, 264)"><g opacity="0.28"><g class="pkt pkt-f trail-b"><circle r="2.2" fill="#A9CBE8"/></g></g></g>
-  <g transform="translate(549, 264)"><g class="pkt pkt-g"><circle r="10.5" fill="#F0B7C6" opacity="0.22"/><circle r="5" fill="#F0B7C6" stroke="#333850" stroke-width="1.4"/></g></g>
-  <g transform="translate(549, 264)"><g opacity="0.5"><g class="pkt pkt-g trail-a"><circle r="3.3" fill="#F0B7C6"/></g></g></g>
-  <g transform="translate(549, 264)"><g opacity="0.28"><g class="pkt pkt-g trail-b"><circle r="2.2" fill="#F0B7C6"/></g></g></g>
-  <g transform="translate(256, 144)"><circle class="ring ring-a" r="10" fill="none" stroke="#9ADCC4" stroke-width="1.8"/></g>
-  <g transform="translate(256, 144)"><g opacity="0.45"><circle class="ring ring-a ring-echo" r="10" fill="none" stroke="#9ADCC4" stroke-width="1.2"/></g></g>
-  <g transform="translate(468, 144)"><circle class="ring ring-b" r="10" fill="none" stroke="#9ADCC4" stroke-width="1.8"/></g>
-  <g transform="translate(468, 144)"><g opacity="0.45"><circle class="ring ring-b ring-echo" r="10" fill="none" stroke="#9ADCC4" stroke-width="1.2"/></g></g>
-  <g transform="translate(680, 144)"><circle class="ring ring-c" r="10" fill="none" stroke="#9ADCC4" stroke-width="1.8"/></g>
-  <g transform="translate(680, 144)"><g opacity="0.45"><circle class="ring ring-c ring-echo" r="10" fill="none" stroke="#9ADCC4" stroke-width="1.2"/></g></g>
-  <g transform="translate(256, 304)"><circle class="ring ring-e" r="10" fill="none" stroke="#B5D6A8" stroke-width="1.8"/></g>
-  <g transform="translate(256, 304)"><g opacity="0.45"><circle class="ring ring-e ring-echo" r="10" fill="none" stroke="#B5D6A8" stroke-width="1.2"/></g></g>
-  <g transform="translate(337, 194)"><circle class="ring ring-f" r="10" fill="none" stroke="#A9CBE8" stroke-width="1.8"/></g>
-  <g transform="translate(337, 194)"><g opacity="0.45"><circle class="ring ring-f ring-echo" r="10" fill="none" stroke="#A9CBE8" stroke-width="1.2"/></g></g>
-  <g transform="translate(549, 194)"><circle class="ring ring-g" r="10" fill="none" stroke="#F0B7C6" stroke-width="1.8"/></g>
-  <g transform="translate(549, 194)"><g opacity="0.45"><circle class="ring ring-g ring-echo" r="10" fill="none" stroke="#F0B7C6" stroke-width="1.2"/></g></g>
-  <g class="rise" style="animation-delay: 1.15s"><text class="mono" x="36" y="394" font-size="12" fill="#C0C4D6">JSON · lokal · tanpa akun</text><text class="sans phase-a" x="844" y="394" font-size="13" font-weight="600" text-anchor="end" fill="#9ADCC4">Compose bertanya lewat JSON</text><text class="sans phase-b" x="844" y="394" font-size="13" font-weight="600" text-anchor="end" fill="#A9CBE8">Rust menyaring lalu menyimpan</text><text class="sans phase-c" x="844" y="394" font-size="13" font-weight="600" text-anchor="end" fill="#F0BE96">Catatan tetap di perangkat</text></g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 420" width="880" height="420" role="img"><title>Arsitektur Cendekia</title><desc>Diagram dari Jetpack Compose lewat nativeCall menuju sebelas crate Rust, cache HTTP tiga puluh sumber, PDFium, dan SQLite WAL FTS5 di perangkat.</desc><style>
+.sans{font-family:'Inter','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif}
+.serif{font-family:Georgia,'Times New Roman',serif}
+.mono{font-family:Consolas,'SF Mono','Liberation Mono',monospace}
+.eyebrow{font-size:12.5px;font-weight:600;letter-spacing:.22em}
+.title{font-size:20px;font-weight:700}
+.node-s{font-size:11px;letter-spacing:.04em}
+.foot{font-size:12px;letter-spacing:.05em}
+.phase{font-size:13px;font-weight:600}
+.band{font-size:12px;font-weight:700;letter-spacing:.2em}
+.tile-t{font-size:15.5px;font-weight:600}
+.tile-s{font-size:11px;letter-spacing:.03em}
+.step-t{font-size:15.5px;font-weight:600}
+.step-s{font-size:11.5px;letter-spacing:.03em}
+.rise{animation:riseIn .85s cubic-bezier(.37,0,.63,1) both;transform-box: fill-box}
+.breath{animation:breath 4.6s ease-in-out infinite alternate;transform-box: fill-box;transform-origin:center}
+.drift{animation:drift 5.6s ease-in-out infinite alternate;transform-box: fill-box}
+.sway{animation:sway 6.8s ease-in-out infinite alternate;transform-box: fill-box;transform-origin:top center}
+.spar{animation:spar 3.2s ease-in-out infinite;transform-box: fill-box;transform-origin:center}
+.bar{animation:barP 3.4s ease-in-out infinite alternate;transform-box: fill-box;transform-origin:center}
+.iconp{animation:iconP 4.4s ease-in-out infinite alternate;transform-box: fill-box;transform-origin:center}
+.pkt{animation:travel 7.2s cubic-bezier(.37,0,.63,1) infinite}
+.echo{animation:echoA 7.2s ease-out infinite;transform-box: fill-box;transform-origin:center}
+.dest{animation:destG 7.2s linear infinite}
+.flow{stroke-dasharray:1 7;animation:flowA 1s linear infinite}
+.cone{animation:coneP 4.6s ease-in-out infinite alternate}
+.mote{animation:moteA 4.6s ease-in-out infinite;transform-box: fill-box}
+.orbit{animation:spinA 14s linear infinite;transform-box: fill-box;transform-origin:center}
+.flutter{animation:flutA 7.5s ease-in-out infinite;transform-box: fill-box;transform-origin:left center}
+.blob{animation:blobA 9s ease-in-out infinite alternate;transform-box: fill-box}
+.dotp{animation:dotA 2.8s ease-in-out infinite alternate;transform-box: fill-box;transform-origin:center}
+.draw{animation:drawA .9s cubic-bezier(.37,0,.63,1) both;transform-box: fill-box;transform-origin:left center}
+.pa{animation:phA 7.2s linear infinite}
+.pb{animation:phB 7.2s linear infinite}
+.pc{animation:phC 7.2s linear infinite}
+@keyframes riseIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes breath{from{opacity:.5;transform:scale(.97)}to{opacity:.9;transform:scale(1.03)}}
+@keyframes drift{from{transform:translateY(-3px) rotate(-1deg)}to{transform:translateY(3px) rotate(1deg)}}
+@keyframes sway{from{transform:rotate(-3.5deg)}to{transform:rotate(3.5deg)}}
+@keyframes spar{0%,100%{transform:scale(.65) rotate(0deg);opacity:.4}50%{transform:scale(1.08) rotate(18deg);opacity:1}}
+@keyframes barP{from{transform:scaleY(.8)}to{transform:scaleY(1)}}
+@keyframes iconP{from{transform:scale(1)}to{transform:scale(1.07)}}
+@keyframes travel{0%{offset-distance:0%;opacity:0}5%{opacity:1}40%{opacity:1}47%{offset-distance:100%;opacity:0}100%{offset-distance:100%;opacity:0}}
+@keyframes echoA{0%,44%{transform:scale(.45);opacity:0}48%{opacity:.75}66%{transform:scale(1.55);opacity:0}100%{transform:scale(1.55);opacity:0}}
+@keyframes destG{0%,40%{opacity:.07}47%{opacity:.55}64%{opacity:.09}100%{opacity:.09}}
+@keyframes flowA{to{stroke-dashoffset:-8}}
+@keyframes coneP{from{opacity:.07}to{opacity:.18}}
+@keyframes moteA{0%{transform:translateY(0);opacity:0}30%{opacity:.95}100%{transform:translateY(-16px);opacity:0}}
+@keyframes spinA{to{transform:rotate(360deg)}}
+@keyframes flutA{0%{transform:scaleX(1)}8%{transform:scaleX(.35)}16%{transform:scaleX(1)}42%{transform:scaleX(1)}50%{transform:scaleX(.35)}58%{transform:scaleX(1)}100%{transform:scaleX(1)}}
+@keyframes blobA{from{transform:translate(-5px,-3px)}to{transform:translate(5px,4px)}}
+@keyframes dotA{from{transform:scale(.8)}to{transform:scale(1.18)}}
+@keyframes drawA{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes phA{0%,30%{opacity:1}35%,95%{opacity:0}100%{opacity:1}}
+@keyframes phB{0%,33%{opacity:0}38%,62%{opacity:1}67%,100%{opacity:0}}
+@keyframes phC{0%,65%{opacity:0}70%,94%{opacity:1}99%,100%{opacity:0}}
+@media (prefers-reduced-motion: reduce){
+.rise,.breath,.drift,.sway,.spar,.bar,.iconp,.pkt,.echo,.dest,.flow,.cone,.mote,.orbit,.flutter,.blob,.dotp,.draw{animation:none!important}
+.spar,.pkt,.echo,.dest,.mote,.orbit{opacity:0!important}
+.pb,.pc{opacity:0!important}
+.pa{opacity:1!important}
+}
+</style><rect x="1" y="1" width="878" height="418" rx="24" fill="#262A42" stroke="#51566F"/><text x="36" y="42" fill="#9ADCC4" class="mono eyebrow">SATU MEJA KERJA TANPA SERVER</text><text x="36" y="72" font-size="20" fill="#F5F0E4" class="sans title">Semua pulang ke laci yang sama di perangkat</text><rect x="241" y="97" width="192" height="94" rx="22" fill="#E8CD8A" fill-opacity=".5" class="dest" style="animation-delay:0s"/><rect x="453" y="97" width="192" height="94" rx="22" fill="#A9CBE8" fill-opacity=".5" class="dest" style="animation-delay:1.1s"/><rect x="665" y="97" width="186" height="94" rx="22" fill="#F0BE96" fill-opacity=".5" class="dest" style="animation-delay:2.2s"/><rect x="241" y="257" width="192" height="94" rx="22" fill="#A5DCE2" fill-opacity=".5" class="dest" style="animation-delay:0.55s"/><g transform="translate(36 104)"><g class="rise" style="animation-delay:0.0s"><rect x="0" y="0" width="178" height="80" rx="16" fill="#2C4A41" stroke="#9ADCC4" stroke-width="1.5"/><rect x="13" y="14" width="6" height="52" rx="3" fill="#9ADCC4" class="bar" style="animation-delay:0.0s"/><text x="30" y="36" font-size="16.5" font-weight="600" fill="#F5F0E4" class="sans">Jetpack Compose</text><text x="30" y="60" fill="#C0C4D6" class="mono node-s">5 tab · Material 3</text></g></g><g transform="translate(248 104)"><g class="rise" style="animation-delay:0.08s"><rect x="0" y="0" width="178" height="80" rx="16" fill="#504A34" stroke="#E8CD8A" stroke-width="1.5"/><rect x="13" y="14" width="6" height="52" rx="3" fill="#E8CD8A" class="bar" style="animation-delay:0.08s"/><text x="30" y="36" font-size="16.5" font-weight="600" fill="#F5F0E4" class="sans">nativeCall</text><text x="30" y="60" fill="#C0C4D6" class="mono node-s">pintu JSON · JNI</text></g></g><g transform="translate(460 104)"><g class="rise" style="animation-delay:0.16s"><rect x="0" y="0" width="178" height="80" rx="16" fill="#33465C" stroke="#A9CBE8" stroke-width="1.5"/><rect x="13" y="14" width="6" height="52" rx="3" fill="#A9CBE8" class="bar" style="animation-delay:0.16s"/><text x="30" y="36" font-size="16.5" font-weight="600" fill="#F5F0E4" class="sans">11 crate Rust</text><text x="30" y="60" fill="#C0C4D6" class="mono node-s">search·quality·cite</text></g></g><g transform="translate(672 104)"><g class="rise" style="animation-delay:0.24s"><rect x="0" y="0" width="172" height="80" rx="16" fill="#4E4234" stroke="#F0BE96" stroke-width="1.5"/><rect x="13" y="14" width="6" height="52" rx="3" fill="#F0BE96" class="bar" style="animation-delay:0.24s"/><text x="30" y="36" font-size="16.5" font-weight="600" fill="#F5F0E4" class="sans">SQLite WAL</text><text x="30" y="60" fill="#C0C4D6" class="mono node-s">FTS5 privat</text></g></g><g transform="translate(36 264)"><g class="rise" style="animation-delay:0.32s"><rect x="0" y="0" width="178" height="80" rx="16" fill="#3A4C3A" stroke="#B5D6A8" stroke-width="1.5"/><rect x="13" y="14" width="6" height="52" rx="3" fill="#B5D6A8" class="bar" style="animation-delay:0.32s"/><text x="30" y="36" font-size="16.5" font-weight="600" fill="#F5F0E4" class="sans">30 sumber</text><text x="30" y="60" fill="#C0C4D6" class="mono node-s">API + OAI-PMH</text></g></g><g transform="translate(248 264)"><g class="rise" style="animation-delay:0.4s"><rect x="0" y="0" width="178" height="80" rx="16" fill="#2C4A4F" stroke="#A5DCE2" stroke-width="1.5"/><rect x="13" y="14" width="6" height="52" rx="3" fill="#A5DCE2" class="bar" style="animation-delay:0.4s"/><text x="30" y="36" font-size="16.5" font-weight="600" fill="#F5F0E4" class="sans">HTTP + cache</text><text x="30" y="60" fill="#C0C4D6" class="mono node-s">breaker 6s/12s</text></g></g><g transform="translate(460 264)"><g class="rise" style="animation-delay:0.48s"><rect x="0" y="0" width="178" height="80" rx="16" fill="#503C46" stroke="#F0B7C6" stroke-width="1.5"/><rect x="13" y="14" width="6" height="52" rx="3" fill="#F0B7C6" class="bar" style="animation-delay:0.48s"/><text x="30" y="36" font-size="16.5" font-weight="600" fill="#F5F0E4" class="sans">PDFium · ekspor</text><text x="30" y="60" fill="#C0C4D6" class="mono node-s">lokal · .cendekia</text></g></g><path d="M214 144 L248 144" fill="none" stroke="#9ADCC4" stroke-width="2.5" opacity=".35"/><path d="M214 144 L248 144" fill="none" stroke="#9ADCC4" stroke-width="2.5" class="flow"/><g transform="translate(248 144) rotate(0)"><path d="M-5 -6 L2.5 0 L-5 6" fill="none" stroke="#9ADCC4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g><circle r="4" fill="#9ADCC4" opacity="0" class="pkt" style="offset-path:path('M214 144 L248 144');animation-delay:0s"/><circle r="2.2" fill="#9ADCC4" fill-opacity=".55" opacity="0" class="pkt" style="offset-path:path('M214 144 L248 144');animation-delay:0.28s"/><path d="M426 144 L460 144" fill="none" stroke="#9ADCC4" stroke-width="2.5" opacity=".35"/><path d="M426 144 L460 144" fill="none" stroke="#9ADCC4" stroke-width="2.5" class="flow"/><g transform="translate(460 144) rotate(0)"><path d="M-5 -6 L2.5 0 L-5 6" fill="none" stroke="#9ADCC4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g><circle r="4" fill="#9ADCC4" opacity="0" class="pkt" style="offset-path:path('M426 144 L460 144');animation-delay:1.1s"/><circle r="2.2" fill="#9ADCC4" fill-opacity=".55" opacity="0" class="pkt" style="offset-path:path('M426 144 L460 144');animation-delay:1.3800000000000001s"/><path d="M638 144 L672 144" fill="none" stroke="#9ADCC4" stroke-width="2.5" opacity=".35"/><path d="M638 144 L672 144" fill="none" stroke="#9ADCC4" stroke-width="2.5" class="flow"/><g transform="translate(672 144) rotate(0)"><path d="M-5 -6 L2.5 0 L-5 6" fill="none" stroke="#9ADCC4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g><circle r="4" fill="#9ADCC4" opacity="0" class="pkt" style="offset-path:path('M638 144 L672 144');animation-delay:2.2s"/><circle r="2.2" fill="#9ADCC4" fill-opacity=".55" opacity="0" class="pkt" style="offset-path:path('M638 144 L672 144');animation-delay:2.4800000000000004s"/><path d="M214 304 L248 304" fill="none" stroke="#B5D6A8" stroke-width="2.5" opacity=".35"/><path d="M214 304 L248 304" fill="none" stroke="#B5D6A8" stroke-width="2.5" class="flow"/><g transform="translate(248 304) rotate(0)"><path d="M-5 -6 L2.5 0 L-5 6" fill="none" stroke="#B5D6A8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g><circle r="4" fill="#B5D6A8" opacity="0" class="pkt" style="offset-path:path('M214 304 L248 304');animation-delay:0.55s"/><circle r="2.2" fill="#B5D6A8" fill-opacity=".55" opacity="0" class="pkt" style="offset-path:path('M214 304 L248 304');animation-delay:0.8300000000000001s"/><path d="M337 264 L337 184" fill="none" stroke="#A5DCE2" stroke-width="2.5" opacity=".35"/><path d="M337 264 L337 184" fill="none" stroke="#A5DCE2" stroke-width="2.5" class="flow"/><g transform="translate(337 184) rotate(-90)"><path d="M-5 -6 L2.5 0 L-5 6" fill="none" stroke="#A5DCE2" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g><circle r="4" fill="#A5DCE2" opacity="0" class="pkt" style="offset-path:path('M337 264 L337 184');animation-delay:1.65s"/><circle r="2.2" fill="#A5DCE2" fill-opacity=".55" opacity="0" class="pkt" style="offset-path:path('M337 264 L337 184');animation-delay:1.93s"/><path d="M549 264 L549 184" fill="none" stroke="#F0B7C6" stroke-width="2.5" opacity=".35"/><path d="M549 264 L549 184" fill="none" stroke="#F0B7C6" stroke-width="2.5" class="flow"/><g transform="translate(549 184) rotate(-90)"><path d="M-5 -6 L2.5 0 L-5 6" fill="none" stroke="#F0B7C6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g><circle r="4" fill="#F0B7C6" opacity="0" class="pkt" style="offset-path:path('M549 264 L549 184');animation-delay:2.75s"/><circle r="2.2" fill="#F0B7C6" fill-opacity=".55" opacity="0" class="pkt" style="offset-path:path('M549 264 L549 184');animation-delay:3.0300000000000002s"/><g transform="translate(337 144)"><circle r="13" fill="none" stroke="#E8CD8A" stroke-width="2" opacity="0" class="echo" style="animation-delay:0s"/></g><g transform="translate(549 144)"><circle r="13" fill="none" stroke="#A9CBE8" stroke-width="2" opacity="0" class="echo" style="animation-delay:1.1s"/></g><g transform="translate(758 144)"><circle r="13" fill="none" stroke="#F0BE96" stroke-width="2" opacity="0" class="echo" style="animation-delay:2.2s"/></g><g transform="translate(337 304)"><circle r="13" fill="none" stroke="#A5DCE2" stroke-width="2" opacity="0" class="echo" style="animation-delay:0.55s"/></g><g transform="translate(854 86)"><g class="spar" style="animation-delay:0s"><polygon points="0.0,-6.0 1.6,-1.6 6.0,0.0 1.6,1.6 0.0,6.0 -1.6,1.6 -6.0,0.0 -1.6,-1.6" fill="#9ADCC4"/></g></g><g transform="translate(28 230)"><g class="spar" style="animation-delay:1.4s"><polygon points="0.0,-5.0 1.3,-1.3 5.0,0.0 1.3,1.3 0.0,5.0 -1.3,1.3 -5.0,0.0 -1.3,-1.3" fill="#F0BE96"/></g></g><text x="36" y="394" fill="#C0C4D6" class="mono foot">JSON · lokal · tanpa akun</text><text x="844" y="394" text-anchor="end" fill="#9ADCC4" opacity="1" class="sans phase pa">Compose bertanya lewat JSON</text><text x="844" y="394" text-anchor="end" fill="#A9CBE8" opacity="0" class="sans phase pb">Rust menyaring lalu menyimpan</text><text x="844" y="394" text-anchor="end" fill="#F0BE96" opacity="0" class="sans phase pc">Catatan tetap di perangkat</text></svg>

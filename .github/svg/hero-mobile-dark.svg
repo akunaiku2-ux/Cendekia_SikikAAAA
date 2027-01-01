@@ -1,109 +1,63 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 612" width="620" height="612" role="img" aria-labelledby="hero-mobile-title-dark hero-mobile-desc-dark">
-  <title id="hero-mobile-title-dark">Cendekia - catatan pinggir meja belajar</title>
-  <desc id="hero-mobile-desc-dark">Ilustrasi tinta di atas kertas dengan sapuan gradasi pastel lembut. Sebuah buku terbuka di tengah diterangi kerucut cahaya lampu dengan debu kecil yang melayang, tiga pita penanda, kartu indeks melayang, dan sudut halaman yang berkibar pelan. Di bawahnya tertulis Cendekia dan kalimat Riset yang tetap tinggal saat sinyal pergi.</desc>
-  <style>
-    .sans { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
-    .serif { font-family: Georgia, 'Times New Roman', Times, serif; }
-    .mono { font-family: ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace; }
-    .ink-draw { stroke-dasharray: var(--len, 420); stroke-dashoffset: 0; animation: inkIn 3.2s cubic-bezier(0.4, 0, 0.2, 1) both; }
-    .breathe { animation: breathe 5.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-    .breathe-slow { animation: breathe 6.8s cubic-bezier(0.37, 0, 0.63, 1) -1.6s infinite; }
-    .halo { transform-box: fill-box; transform-origin: center; animation: halo 4.6s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-    .cone { animation: conePulse 4.6s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-    .mote { opacity: 0; transform-box: fill-box; animation: mote 3.8s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-    .orbit-dot { opacity: 0; transform-box: fill-box; animation: orbit 14s linear infinite; }
-    .flip { transform-box: fill-box; transform-origin: bottom left; animation: flipper 7.5s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-    .drift-bg { transform-box: fill-box; animation: driftBg 9s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-    .sway { transform-box: fill-box; transform-origin: top center; animation: sway 6.8s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-    .drift { transform-box: fill-box; transform-origin: center; animation: drift 5.6s cubic-bezier(0.37, 0, 0.63, 1) -0.8s infinite; }
-    .drift-late { transform-box: fill-box; transform-origin: center; animation: drift 5.6s cubic-bezier(0.37, 0, 0.63, 1) -2.4s infinite; }
-    .twinkle { transform-box: fill-box; transform-origin: center; animation: twinkle 3s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-    .rise { transform-box: fill-box; animation: riseIn 0.85s cubic-bezier(0.37, 0, 0.63, 1) both; }
-    .bar-pulse { animation: barPulse 3.4s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
-    .flowline { stroke-dasharray: 0.1 8; stroke-linecap: round; animation: dashmove 1s linear infinite; }
-    @keyframes inkIn { from { stroke-dashoffset: var(--len, 420); } to { stroke-dashoffset: 0; } }
-    @keyframes breathe { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
-    @keyframes halo { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
-    @keyframes conePulse { 0%, 100% { opacity: 0.1; } 50% { opacity: 0.21; } }
-    @keyframes mote { 0% { transform: translateY(6px); opacity: 0; } 30% { opacity: 0.85; } 100% { transform: translateY(-14px); opacity: 0; } }
-    @keyframes orbit { 0% { transform: translate(78px, 0px); opacity: 0; } 3% { opacity: 0.9; } 12.5% { transform: translate(55px, 55px); } 25% { transform: translate(0px, 78px); } 37.5% { transform: translate(-55px, 55px); } 50% { transform: translate(-78px, 0px); } 62.5% { transform: translate(-55px, -55px); } 75% { transform: translate(0px, -78px); } 87.5% { transform: translate(55px, -55px); } 97% { opacity: 0.9; } 100% { transform: translate(78px, 0px); opacity: 0; } }
-    @keyframes flipper { 0%, 100% { transform: scaleX(1); } 8% { transform: scaleX(1); } 14% { transform: scaleX(0.3); } 20% { transform: scaleX(1); } 58% { transform: scaleX(1); } 64% { transform: scaleX(0.3); } 70% { transform: scaleX(1); } }
-    @keyframes driftBg { 0%, 100% { transform: translateY(-4px); } 50% { transform: translateY(4px); } }
-    @keyframes sway { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
-    @keyframes drift { 0%, 100% { transform: translateY(-3px) rotate(-1.4deg); } 50% { transform: translateY(3px) rotate(1.4deg); } }
-    @keyframes twinkle { 0%, 100% { opacity: 0.15; transform: scale(0.6) rotate(0deg); } 50% { opacity: 1; transform: scale(1.15) rotate(22deg); } }
-    @keyframes riseIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0px); } }
-    @keyframes barPulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
-    @keyframes dashmove { to { stroke-dashoffset: -8.1; } }
-    @media (prefers-reduced-motion: reduce) {
-      .ink-draw, .breathe, .breathe-slow, .halo, .cone, .mote, .orbit-dot, .flip, .drift-bg, .sway, .drift, .drift-late, .twinkle, .rise, .bar-pulse, .flowline, .pkt, .ring, .dest, .phase-a, .phase-b, .phase-c { animation: none !important; }
-      .pkt, .ring, .spark, .flowline, .mote, .orbit-dot, .dest { visibility: hidden; }
-    }
-  </style>
-  <defs><clipPath id="clip-hero-mobile-dark"><rect x="2" y="2" width="616" height="608" rx="24"/></clipPath><linearGradient id="wash-hero-mobile-dark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2C4A41"/><stop offset="0.55" stop-color="#262A42"/><stop offset="1" stop-color="#4E4234"/></linearGradient></defs>
-  <rect x="1" y="1" width="618" height="610" rx="24" fill="#262A42" stroke="#51566F" stroke-width="1.2"/>
-  <rect x="1" y="1" width="618" height="610" rx="24" fill="url(#wash-hero-mobile-dark)" opacity="0.5"/>
-  <g clip-path="url(#clip-hero-mobile-dark)">
-    <circle class="drift-bg" cx="590" cy="6" r="130" fill="#2C4A41" opacity="0.35"/>
-    <circle class="drift-bg" style="animation-delay: -4.5s" cx="0" cy="602" r="100" fill="#4E4234" opacity="0.28"/>
-    <circle class="drift-bg" style="animation-delay: -2.2s" cx="604" cy="606" r="76" fill="#3A4C3A" opacity="0.26"/>
-  </g>
-  <g transform="translate(540, 30)">
-    <rect x="0" y="0" width="46" height="46" rx="8" fill="#333850" stroke="#51566F" stroke-width="1.4"/>
-    <rect class="breathe" x="4" y="4" width="17" height="17" rx="4" fill="#2C4A41" opacity="0.85"/>
-    <rect class="breathe-slow" x="25" y="4" width="17" height="17" rx="4" fill="#4E4234" opacity="0.85"/>
-    <rect class="breathe" style="animation-delay: -2.6s" x="4" y="25" width="17" height="17" rx="4" fill="#2C4A4F" opacity="0.85"/>
-    <rect class="breathe" style="animation-delay: -1.3s" x="25" y="25" width="17" height="17" rx="4" fill="#504A34" opacity="0.85"/>
-    <circle cx="11" cy="11" r="4.2" fill="#E8CD8A"/><circle cx="13.2" cy="9.2" r="3.6" fill="#333850"/><path class="twinkle spark" style="animation-delay: -1.2s; animation-duration: 2.9s;" d="M35 7 Q35 11 39 11 Q35 11 35 15 Q35 11 31 11 Q35 11 35 7 Z" fill="#C4B8E8"/>
-    <path d="M23 2 V44 M2 23 H44" fill="none" stroke="#51566F" stroke-width="1.2"/>
-  </g>  <g class="rise" style="animation-delay: 0.2s">
-  <rect x="141" y="40" width="338" height="36" rx="18" fill="#2C4A41"/>
-  <text class="mono" x="310" y="62" font-size="12" letter-spacing="1.8" text-anchor="middle" fill="#9ADCC4">CATATAN PINGGIR MEJA BELAJAR</text>
-  </g>
-  <g transform="translate(310, 238) scale(1.12)">
-    <circle class="halo" cx="0" cy="8" r="96" fill="#504A34" opacity="0.55"/>
-    <circle class="breathe-slow" cx="0" cy="8" r="60" fill="#504A34" opacity="0.5"/>
-    <circle class="breathe" style="animation-delay: -2.6s" cx="38" cy="-4" r="54" fill="#2C4A41" opacity="0.35"/>
-    <g>
-      <path class="ink-draw" style="--len: 160;" d="M-118 18 L-112 -20 L-88 -70" fill="none" stroke="#F5F0E4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-      <path class="ink-draw" style="--len: 140; animation-delay: 0.15s;" d="M-104 -88 L-64 -76 L-76 -50 L-110 -62 Z" fill="#503C46" stroke="#F5F0E4" stroke-width="2" stroke-linejoin="round"/>
-      <path class="twinkle" style="animation-delay: -0.8s; animation-duration: 3.8s;" d="M-90 -36 L-97 -20 M-72 -34 L-65 -18" fill="none" stroke="#9ADCC4" stroke-width="2" stroke-linecap="round" opacity="0.6"/>
-      <circle class="breathe" cx="-84" cy="-47" r="4.5" fill="#9ADCC4"/>
-    </g>
-    <g>
-      <path class="ink-draw" style="--len: 420; animation-delay: 0.35s;" d="M0 -6 C-34 -30 -78 -36 -126 -26 V58 C-78 48 -34 54 0 78 Z" fill="#333850" stroke="#F5F0E4" stroke-width="2.2" stroke-linejoin="round"/>
-      <path class="ink-draw" style="--len: 420; animation-delay: 0.5s;" d="M0 -6 C34 -30 78 -36 126 -26 V58 C78 48 34 54 0 78 Z" fill="#333850" stroke="#F5F0E4" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M0 -6 V78" fill="none" stroke="#9ADCC4" stroke-width="3" stroke-linecap="round"/>
-      <path class="ink-draw" style="--len: 130; animation-delay: 1s;" d="M-104 -8 C-76 -16 -48 -15 -22 -4 M-104 10 C-76 2 -48 3 -22 14 M-104 28 C-76 20 -48 21 -22 32" fill="none" stroke="#C0C4D6" stroke-width="2" stroke-linecap="round" opacity="0.75"/>
-      <path class="ink-draw" style="--len: 130; animation-delay: 1.25s;" d="M22 -4 C48 -15 76 -16 104 -8 M22 14 C48 3 76 2 104 10 M22 32 C48 21 76 20 104 28" fill="none" stroke="#C0C4D6" stroke-width="2" stroke-linecap="round" opacity="0.75"/>
-    </g>
-    <path class="flip" d="M126 -26 L102 -20 L118 -4 Z" fill="#333850" stroke="#F5F0E4" stroke-width="1.6" stroke-linejoin="round"/>
-    <polygon class="cone" points="-86,-46 -34,26 -120,38" fill="#504A34" opacity="0.14"/>
-    <g><circle class="mote" style="animation-delay: -0.5s; animation-duration: 3.8s" cx="-92" cy="-12" r="2.6" fill="#E8CD8A"/><circle class="mote" style="animation-delay: -1.7s; animation-duration: 3.3s" cx="-66" cy="10" r="2.1" fill="#9ADCC4"/><circle class="mote" style="animation-delay: -2.8s; animation-duration: 4.3s" cx="-112" cy="24" r="2.9" fill="#E8CD8A"/></g>
-    <circle class="orbit-dot" cx="0" cy="8" r="3.5" fill="#A9CBE8"/>
-    <g transform="translate(-11, -4)"><g class="sway" style="animation-delay: -2.2s"><path d="M-5 0 V34 L0 27 L5 34 V0" fill="none" stroke="#A9CBE8" stroke-width="2" stroke-linejoin="round"/></g></g>
-    <g transform="translate(0, -6)"><g class="sway"><path d="M-7 0 V46 L0 37 L7 46 V0" fill="none" stroke="#F0BE96" stroke-width="2.6" stroke-linejoin="round"/></g></g>
-    <g transform="translate(11, -4)"><g class="sway" style="animation-delay: -4s"><path d="M-5 0 V34 L0 27 L5 34 V0" fill="none" stroke="#F0B7C6" stroke-width="2" stroke-linejoin="round"/></g></g>
-    <g transform="translate(-150, -122)"><g class="drift"><rect x="-27" y="-19" width="54" height="38" rx="9" fill="#2C4A41" stroke="#51566F" stroke-width="1.2"/><path d="M-16 -6 H16 M-16 4 H8" fill="none" stroke="#9ADCC4" stroke-width="2" stroke-linecap="round"/></g></g>
-    <g transform="translate(140, 66)"><g class="drift-late"><rect x="-27" y="-19" width="54" height="38" rx="9" fill="#33465C" stroke="#51566F" stroke-width="1.2"/><path d="M-16 -6 H16 M-16 4 H8" fill="none" stroke="#9ADCC4" stroke-width="2" stroke-linecap="round"/></g></g>
-    <g transform="translate(150, -96)"><g class="drift" style="animation-delay: -3.4s"><rect x="-23" y="-16" width="46" height="32" rx="8" fill="#503C46" stroke="#51566F" stroke-width="1.2"/><path d="M-13 -5 H13 M-13 4 H7" fill="none" stroke="#9ADCC4" stroke-width="2" stroke-linecap="round"/></g></g>
-    <g><path class="twinkle spark" style="animation-delay: -0.4s; animation-duration: 3.2s;" d="M-72 -119 Q-72 -110 -63 -110 Q-72 -110 -72 -101 Q-72 -110 -81 -110 Q-72 -110 -72 -119 Z" fill="#9ADCC4"/><path class="twinkle spark" style="animation-delay: -1.4s; animation-duration: 2.8s;" d="M-154 -52 Q-154 -46 -148 -46 Q-154 -46 -154 -40 Q-154 -46 -160 -46 Q-154 -46 -154 -52 Z" fill="#E8CD8A"/><path class="twinkle spark" style="animation-delay: -2.1s; animation-duration: 3.6s;" d="M96 -131 Q96 -124 103 -124 Q96 -124 96 -117 Q96 -124 89 -124 Q96 -124 96 -131 Z" fill="#A9CBE8"/><path class="twinkle spark" style="animation-delay: -0.9s; animation-duration: 2.6s;" d="M154 1 Q154 6 159 6 Q154 6 154 11 Q154 6 149 6 Q154 6 154 1 Z" fill="#F0BE96"/><path class="twinkle spark" style="animation-delay: -1.8s; animation-duration: 3.4s;" d="M-170 90 Q-170 96 -164 96 Q-170 96 -170 102 Q-170 96 -176 96 Q-170 96 -170 90 Z" fill="#C4B8E8"/></g>
-  </g>  <g class="rise" style="animation-delay: 0.4s">
-  <text class="serif" x="310" y="414" font-size="72" text-anchor="middle" fill="#F5F0E4">Cendekia</text>
-  </g>
-  <g class="rise" style="animation-delay: 0.6s">
-  <path class="ink-draw" style="--len: 60; animation-delay: 0.75s;" d="M238 434 H292" fill="none" stroke="#9ADCC4" stroke-width="4" stroke-linecap="round"/>
-  <path class="ink-draw" style="--len: 46; animation-delay: 0.89s;" d="M302 434 H342" fill="none" stroke="#F0BE96" stroke-width="4" stroke-linecap="round"/>
-  <path class="ink-draw" style="--len: 60; animation-delay: 1.03s;" d="M352 434 H406" fill="none" stroke="#A9CBE8" stroke-width="4" stroke-linecap="round"/>
-  <path d="M176 434 H218 M426 434 H468" fill="none" stroke="#51566F" stroke-width="2" stroke-linecap="round"/>
-  </g>
-  <g class="rise" style="animation-delay: 0.75s">
-  <text class="sans" x="310" y="478" font-size="23" text-anchor="middle" fill="#F5F0E4" opacity="0.94">Riset yang tetap tinggal saat sinyal pergi</text>
-  </g>
-  <g class="rise" style="animation-delay: 0.9s">
-  <text class="mono" x="310" y="514" font-size="14" text-anchor="middle" fill="#C0C4D6">Android · 30 sumber · SQLite WAL + FTS5 · tanpa akun</text>
-  </g>
-  <g class="rise" style="animation-delay: 1.05s">
-  <g><circle class="bar-pulse" style="animation-delay: -0.0s" cx="250" cy="552" r="5" fill="#9ADCC4"/><circle class="bar-pulse" style="animation-delay: -0.4s" cx="270" cy="552" r="5" fill="#A9CBE8"/><circle class="bar-pulse" style="animation-delay: -0.8s" cx="290" cy="552" r="5" fill="#E8CD8A"/><circle class="bar-pulse" style="animation-delay: -1.2s" cx="310" cy="552" r="5" fill="#F0BE96"/><circle class="bar-pulse" style="animation-delay: -1.6s" cx="330" cy="552" r="5" fill="#C4B8E8"/><circle class="bar-pulse" style="animation-delay: -2.0s" cx="350" cy="552" r="5" fill="#F0B7C6"/><circle class="bar-pulse" style="animation-delay: -2.4s" cx="370" cy="552" r="5" fill="#B5D6A8"/></g>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 540" width="620" height="540" role="img"><title>Cendekia di meja belajar</title><desc>Ilustrasi buku terbuka dengan lampu meja, pita penanda berwarna pastel, kartu indeks melayang, dan jendela kecil siang malam.</desc><defs><linearGradient id="wash" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2C4A41"/><stop offset=".55" stop-color="#262A42"/><stop offset="1" stop-color="#4E4234"/></linearGradient><clipPath id="clip"><rect x="1" y="1" width="618" height="538" rx="24"/></clipPath></defs><style>
+.sans{font-family:'Inter','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif}
+.serif{font-family:Georgia,'Times New Roman',serif}
+.mono{font-family:Consolas,'SF Mono','Liberation Mono',monospace}
+.eyebrow{font-size:12.5px;font-weight:600;letter-spacing:.22em}
+.title{font-size:20px;font-weight:700}
+.node-s{font-size:11px;letter-spacing:.04em}
+.foot{font-size:12px;letter-spacing:.05em}
+.phase{font-size:13px;font-weight:600}
+.band{font-size:12px;font-weight:700;letter-spacing:.2em}
+.tile-t{font-size:15.5px;font-weight:600}
+.tile-s{font-size:11px;letter-spacing:.03em}
+.step-t{font-size:15.5px;font-weight:600}
+.step-s{font-size:11.5px;letter-spacing:.03em}
+.rise{animation:riseIn .85s cubic-bezier(.37,0,.63,1) both;transform-box: fill-box}
+.breath{animation:breath 4.6s ease-in-out infinite alternate;transform-box: fill-box;transform-origin:center}
+.drift{animation:drift 5.6s ease-in-out infinite alternate;transform-box: fill-box}
+.sway{animation:sway 6.8s ease-in-out infinite alternate;transform-box: fill-box;transform-origin:top center}
+.spar{animation:spar 3.2s ease-in-out infinite;transform-box: fill-box;transform-origin:center}
+.bar{animation:barP 3.4s ease-in-out infinite alternate;transform-box: fill-box;transform-origin:center}
+.iconp{animation:iconP 4.4s ease-in-out infinite alternate;transform-box: fill-box;transform-origin:center}
+.pkt{animation:travel 7.2s cubic-bezier(.37,0,.63,1) infinite}
+.echo{animation:echoA 7.2s ease-out infinite;transform-box: fill-box;transform-origin:center}
+.dest{animation:destG 7.2s linear infinite}
+.flow{stroke-dasharray:1 7;animation:flowA 1s linear infinite}
+.cone{animation:coneP 4.6s ease-in-out infinite alternate}
+.mote{animation:moteA 4.6s ease-in-out infinite;transform-box: fill-box}
+.orbit{animation:spinA 14s linear infinite;transform-box: fill-box;transform-origin:center}
+.flutter{animation:flutA 7.5s ease-in-out infinite;transform-box: fill-box;transform-origin:left center}
+.blob{animation:blobA 9s ease-in-out infinite alternate;transform-box: fill-box}
+.dotp{animation:dotA 2.8s ease-in-out infinite alternate;transform-box: fill-box;transform-origin:center}
+.draw{animation:drawA .9s cubic-bezier(.37,0,.63,1) both;transform-box: fill-box;transform-origin:left center}
+.pa{animation:phA 7.2s linear infinite}
+.pb{animation:phB 7.2s linear infinite}
+.pc{animation:phC 7.2s linear infinite}
+@keyframes riseIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes breath{from{opacity:.5;transform:scale(.97)}to{opacity:.9;transform:scale(1.03)}}
+@keyframes drift{from{transform:translateY(-3px) rotate(-1deg)}to{transform:translateY(3px) rotate(1deg)}}
+@keyframes sway{from{transform:rotate(-3.5deg)}to{transform:rotate(3.5deg)}}
+@keyframes spar{0%,100%{transform:scale(.65) rotate(0deg);opacity:.4}50%{transform:scale(1.08) rotate(18deg);opacity:1}}
+@keyframes barP{from{transform:scaleY(.8)}to{transform:scaleY(1)}}
+@keyframes iconP{from{transform:scale(1)}to{transform:scale(1.07)}}
+@keyframes travel{0%{offset-distance:0%;opacity:0}5%{opacity:1}40%{opacity:1}47%{offset-distance:100%;opacity:0}100%{offset-distance:100%;opacity:0}}
+@keyframes echoA{0%,44%{transform:scale(.45);opacity:0}48%{opacity:.75}66%{transform:scale(1.55);opacity:0}100%{transform:scale(1.55);opacity:0}}
+@keyframes destG{0%,40%{opacity:.07}47%{opacity:.55}64%{opacity:.09}100%{opacity:.09}}
+@keyframes flowA{to{stroke-dashoffset:-8}}
+@keyframes coneP{from{opacity:.07}to{opacity:.18}}
+@keyframes moteA{0%{transform:translateY(0);opacity:0}30%{opacity:.95}100%{transform:translateY(-16px);opacity:0}}
+@keyframes spinA{to{transform:rotate(360deg)}}
+@keyframes flutA{0%{transform:scaleX(1)}8%{transform:scaleX(.35)}16%{transform:scaleX(1)}42%{transform:scaleX(1)}50%{transform:scaleX(.35)}58%{transform:scaleX(1)}100%{transform:scaleX(1)}}
+@keyframes blobA{from{transform:translate(-5px,-3px)}to{transform:translate(5px,4px)}}
+@keyframes dotA{from{transform:scale(.8)}to{transform:scale(1.18)}}
+@keyframes drawA{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes phA{0%,30%{opacity:1}35%,95%{opacity:0}100%{opacity:1}}
+@keyframes phB{0%,33%{opacity:0}38%,62%{opacity:1}67%,100%{opacity:0}}
+@keyframes phC{0%,65%{opacity:0}70%,94%{opacity:1}99%,100%{opacity:0}}
+@media (prefers-reduced-motion: reduce){
+.rise,.breath,.drift,.sway,.spar,.bar,.iconp,.pkt,.echo,.dest,.flow,.cone,.mote,.orbit,.flutter,.blob,.dotp,.draw{animation:none!important}
+.spar,.pkt,.echo,.dest,.mote,.orbit{opacity:0!important}
+.pb,.pc{opacity:0!important}
+.pa{opacity:1!important}
+}
+</style><rect x="1" y="1" width="618" height="538" rx="24" fill="#262A42" stroke="#51566F"/><g clip-path="url(#clip)"><rect x="1" y="1" width="618" height="538" fill="url(#wash)" opacity=".5"/></g><circle cx="560" cy="60" r="90" fill="#503C46" opacity=".5" class="blob"/><circle cx="40" cy="480" r="80" fill="#3A4C3A" opacity=".5" class="blob" style="animation-delay:-4.5s"/><circle cx="600" cy="430" r="70" fill="#33465C" opacity=".45" class="blob" style="animation-delay:-2s"/><g transform="translate(310 200)"><circle r="108" fill="#504A34" opacity=".5" class="breath"/></g><g transform="translate(310 200)"><g class="orbit"><rect x="-108" y="-108" width="216" height="216" fill="none"/><circle cx="108" cy="0" r="4" fill="#A9CBE8"/></g></g><g class="rise" style="animation-delay:.25s"><circle cx="203" cy="120" r="15" fill="#9ADCC4" opacity=".22" class="breath"/><path d="M205 116 L225 234" stroke="#F5F0E4" stroke-width="3" stroke-linecap="round"/><polygon points="173,86 233,86 223,114 183,114" fill="#503C46" stroke="#F5F0E4" stroke-width="2" stroke-linejoin="round"/><circle cx="203" cy="120" r="6" fill="#9ADCC4"/></g><g transform="translate(310 200)"><g class="rise" style="animation-delay:0.1s"><path d="M0 -30 C-42 -52 -92 -58 -134 -45 L-134 38 C-92 26 -42 30 0 52 C42 30 92 26 134 38 L134 -45 C92 -58 42 -52 0 -30 Z" fill="#333850" stroke="#F5F0E4" stroke-width="2.2" stroke-linejoin="round"/><path d="M0 -30 V52" stroke="#F5F0E4" stroke-width="1.6" opacity=".55"/><path d="M-112 -14 C-76 -26 -44 -24 -16 -12" fill="none" stroke="#C0C4D6" stroke-width="2" stroke-linecap="round" opacity=".85"/><path d="M-112 4 C-76 -8 -44 -6 -16 6" fill="none" stroke="#C0C4D6" stroke-width="2" stroke-linecap="round" opacity=".85"/><path d="M-112 22 C-76 10 -44 12 -16 24" fill="none" stroke="#C0C4D6" stroke-width="2" stroke-linecap="round" opacity=".85"/><path d="M112 -14 C76 -26 44 -24 16 -12" fill="none" stroke="#C0C4D6" stroke-width="2" stroke-linecap="round" opacity=".85"/><path d="M112 4 C76 -8 44 -6 16 6" fill="none" stroke="#C0C4D6" stroke-width="2" stroke-linecap="round" opacity=".85"/><path d="M112 22 C76 10 44 12 16 24" fill="none" stroke="#C0C4D6" stroke-width="2" stroke-linecap="round" opacity=".85"/><g transform="translate(-8 -28)"><g class="sway" style="animation-delay:0.0s"><path d="M-4 0 H4 V34 L0 27 L-4 34 Z" fill="#9ADCC4"/></g></g><g transform="translate(0 -28)"><g class="sway" style="animation-delay:0.5s"><path d="M-4 0 H4 V37 L0 30 L-4 37 Z" fill="#F0BE96"/></g></g><g transform="translate(8 -28)"><g class="sway" style="animation-delay:1.0s"><path d="M-4 0 H4 V40 L0 33 L-4 40 Z" fill="#A9CBE8"/></g></g><path d="M134 -45 L108 -45 L134 -19 Z" fill="#33465C" stroke="#F5F0E4" stroke-width="1.6" stroke-linejoin="round" class="flutter"/></g></g><polygon points="203,124 192,218 284,204" fill="#9ADCC4" opacity=".13" class="cone"/><circle cx="197" cy="146" r="2.2" fill="#9ADCC4" opacity="0" class="mote" style="animation-delay:0.0s"/><circle cx="217" cy="158" r="2.2" fill="#9ADCC4" opacity="0" class="mote" style="animation-delay:1.4s"/><circle cx="177" cy="164" r="2.2" fill="#9ADCC4" opacity="0" class="mote" style="animation-delay:2.8s"/><g transform="translate(36 92) rotate(-5)"><g class="drift" style="animation-delay:0s"><rect x="0" y="0" width="58" height="34" rx="8" fill="#2C4A41" stroke="#51566F" stroke-width="1.4"/><rect x="11" y="11" width="34" height="3.5" rx="1.75" fill="#9ADCC4" opacity=".85"/><rect x="11" y="21" width="22" height="3.5" rx="1.75" fill="#9ADCC4" opacity=".6"/></g></g><g transform="translate(486 140) rotate(4)"><g class="drift" style="animation-delay:0.7s"><rect x="0" y="0" width="52" height="30" rx="8" fill="#503C46" stroke="#51566F" stroke-width="1.4"/><rect x="11" y="11" width="28" height="3.5" rx="1.75" fill="#F0B7C6" opacity=".85"/><rect x="11" y="21" width="16" height="3.5" rx="1.75" fill="#F0B7C6" opacity=".6"/></g></g><g transform="translate(36 262) rotate(-3)"><g class="drift" style="animation-delay:1.4s"><rect x="0" y="0" width="58" height="34" rx="8" fill="#33465C" stroke="#51566F" stroke-width="1.4"/><rect x="11" y="11" width="34" height="3.5" rx="1.75" fill="#A9CBE8" opacity=".85"/><rect x="11" y="21" width="22" height="3.5" rx="1.75" fill="#A9CBE8" opacity=".6"/></g></g><g transform="translate(548 24)"><g class="rise" style="animation-delay:0.5s"><rect x="0" y="0" width="44" height="44" rx="10" fill="#333850" stroke="#51566F" stroke-width="1.5"/><rect x="2" y="2" width="18.0" height="18.0" rx="4" fill="#2C4A41"/><rect x="24.0" y="2" width="18.0" height="18.0" rx="4" fill="#4E4234"/><rect x="2" y="24.0" width="18.0" height="18.0" rx="4" fill="#33465C"/><rect x="24.0" y="24.0" width="18.0" height="18.0" rx="4" fill="#504A34"/><circle cx="13.0" cy="13.0" r="5" fill="#E8CD8A"/><circle cx="15.4" cy="11.4" r="4.2" fill="#2C4A41"/><circle cx="35.0" cy="13.0" r="1.8" fill="#A9CBE8"/></g></g><g transform="translate(120 58)"><g class="spar" style="animation-delay:0s"><polygon points="0.0,-7.0 1.8,-1.8 7.0,0.0 1.8,1.8 0.0,7.0 -1.8,1.8 -7.0,0.0 -1.8,-1.8" fill="#9ADCC4"/></g></g><g transform="translate(520 66)"><g class="spar" style="animation-delay:1.1s"><polygon points="0.0,-6.0 1.6,-1.6 6.0,0.0 1.6,1.6 0.0,6.0 -1.6,1.6 -6.0,0.0 -1.6,-1.6" fill="#A9CBE8"/></g></g><g transform="translate(92 300)"><g class="spar" style="animation-delay:2s"><polygon points="0.0,-6.0 1.6,-1.6 6.0,0.0 1.6,1.6 0.0,6.0 -1.6,1.6 -6.0,0.0 -1.6,-1.6" fill="#C4B8E8"/></g></g><g transform="translate(540 302)"><g class="spar" style="animation-delay:0.6s"><polygon points="0.0,-5.0 1.3,-1.3 5.0,0.0 1.3,1.3 0.0,5.0 -1.3,1.3 -5.0,0.0 -1.3,-1.3" fill="#F0BE96"/></g></g><rect x="140" y="44" width="340" height="36" rx="18" fill="#2C4A41"/><text x="310" y="67" text-anchor="middle" fill="#9ADCC4" class="mono eyebrow">CATATAN PINGGIR MEJA BELAJAR</text><text x="310" y="368" text-anchor="middle" font-size="58" fill="#F5F0E4" class="serif">Cendekia</text><rect x="216" y="386" width="56" height="5" rx="2.5" fill="#9ADCC4" class="draw" style="animation-delay:0.5s"/><rect x="282" y="386" width="56" height="5" rx="2.5" fill="#F0BE96" class="draw" style="animation-delay:0.65s"/><rect x="348" y="386" width="56" height="5" rx="2.5" fill="#A9CBE8" class="draw" style="animation-delay:0.8s"/><rect x="414" y="386" width="120" height="5" rx="2.5" fill="#51566F"/><text x="310" y="428" text-anchor="middle" font-size="20" fill="#F5F0E4" class="sans">Riset yang tetap tinggal saat sinyal pergi</text><text x="310" y="458" text-anchor="middle" font-size="12.5" fill="#C0C4D6" class="mono">Android · 30 sumber · SQLite WAL + FTS5 · tanpa akun</text><circle cx="235" cy="492" r="5" fill="#9ADCC4" class="dotp" style="animation-delay:0.0s"/><circle cx="260" cy="492" r="5" fill="#A9CBE8" class="dotp" style="animation-delay:0.18s"/><circle cx="285" cy="492" r="5" fill="#E8CD8A" class="dotp" style="animation-delay:0.36s"/><circle cx="310" cy="492" r="5" fill="#F0BE96" class="dotp" style="animation-delay:0.54s"/><circle cx="335" cy="492" r="5" fill="#C4B8E8" class="dotp" style="animation-delay:0.72s"/><circle cx="360" cy="492" r="5" fill="#F0B7C6" class="dotp" style="animation-delay:0.8999999999999999s"/><circle cx="385" cy="492" r="5" fill="#B5D6A8" class="dotp" style="animation-delay:1.08s"/></svg>

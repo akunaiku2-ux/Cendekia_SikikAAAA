@@ -23,6 +23,20 @@ Larut malam sering datang tanpa permisi. Layar meredup, sinyal hilang di sela ge
 
 Ia tidak menjanjikan perpustakaan selesai dalam semalam. Ia merawat hal-hal kecil dengan sabar,_cache yang bertahan tujuh hari untuk hasil pencarian, kunci yang terkunci rapi di balik Keystore, dan indeks skripsi yang diisi ulang setiap Senin tanpa mengosongkan rak lama. Biar tidak semua hal harus diulang dari awal setiap kali layar menyala.
 
+<div align="center">
+
+<picture>
+  <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset=".github/svg/journey-mobile-dark.svg">
+  <source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset=".github/svg/journey-mobile-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset=".github/svg/journey-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset=".github/svg/journey-light.svg">
+  <img alt="Perjalanan pertanyaan dari menulis di bilah pencarian, menyaring dengan mesin lokal, membuka sumber asli, sampai tersimpan di SQLite perangkat" src=".github/svg/journey-light.svg" width="880">
+</picture>
+
+</div>
+
+*Dari pertanyaan menjadi catatan yang tinggal. Empat pemberhentian kecil, semuanya di perangkat.*
+
 ## Rilis terbaru
 
 APK arm64-v8a **v1.0.2** tersedia di halaman [rilis v1.0.2](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/v1.0.2) bersama berkas `cendekia-v1.0.2.apk` dan `cendekia-release.sha256`. Pembaruan indeks skripsi mingguan terbit terpisah pada rilis bergulir [`index-latest`](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/index-latest) agar rak data bisa tumbuh tanpa menunggu rilis aplikasi berikutnya.
@@ -45,6 +59,20 @@ APK arm64-v8a **v1.0.2** tersedia di halaman [rilis v1.0.2](https://github.com/a
 
 Aplikasi Android di [`app/`](app/) berbicara dengan inti native di [`core/`](core/) hanya melalui satu titik masuk bernama `nativeCall` pada `cendekia-ffi`. JSON bergerak bolak-balik melintasi jembatan JNI, tanpa lapisan perantara seperti `uniffi`. Enam paket kecil pada diagram di atas berjalan mengikuti urutan itu, lalu beristirahat sebelum putaran berikutnya dimulai.
 
+<div align="center">
+
+<picture>
+  <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset=".github/svg/layers-mobile-dark.svg">
+  <source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset=".github/svg/layers-mobile-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset=".github/svg/layers-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset=".github/svg/layers-light.svg">
+  <img alt="Peta tiga lapis Cendekia berisi tampilan Compose dan nativeCall, mesin sebelas crate Rust dengan saringan kualitas, serta data SQLite, cache berjenjang, dan PDFium di perangkat" src=".github/svg/layers-light.svg" width="880">
+</picture>
+
+</div>
+
+*Tiga lapis dalam satu perangkat. Tampilan bertanya, mesin menyaring, data menetap di laci yang sama.*
+
 | Path | Isi |
 | --- | --- |
 | [`core/`](core/) | Workspace Rust sebelas crate, yaitu `sources` untuk 30 provider, `search`, `access`, `quality`, `cite`, `data`, `pdf`, `index`, `lib`, `store`, dan `ffi` sebagai pintu JNI |
@@ -59,6 +87,20 @@ Aplikasi Android di [`app/`](app/) berbicara dengan inti native di [`core/`](cor
 ## Kemampuan
 
 Di permukaan Cendekia terlihat seperti aplikasi pencari biasa. Di bawahnya tersimpan meja kerja peneliti yang kecil dan keras kepala, tempat setiap hasil saringan diberi alasan untuk boleh tinggal. Status terperinci F01 sampai F57 tertulis di [`docs/FEATURES_MATRIX.md`](docs/FEATURES_MATRIX.md), dan tabel di bawah hanya mengambil potongan yang paling sering dipakai.
+
+<div align="center">
+
+<picture>
+  <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset=".github/svg/features-mobile-dark.svg">
+  <source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset=".github/svg/features-mobile-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset=".github/svg/features-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset=".github/svg/features-light.svg">
+  <img alt="Enam ubin kemampuan Cendekia berikon, yaitu pencarian FTS5, tiga puluh sumber terbuka, sitasi sumber asli, ekspor PDFium, tanpa akun, dan indeks mingguan" src=".github/svg/features-light.svg" width="880">
+</picture>
+
+</div>
+
+*Enam kemampuan yang tinggal di perangkat. Tidak ada yang dikirim pulang.*
 
 | Kemampuan | Bekasnya di repo |
 | --- | --- |
