@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 812" width="620" height="812" role="img" aria-labelledby="arch-mobile-title-dark arch-mobile-desc-dark">
   <title id="arch-mobile-title-dark">Arsitektur Cendekia, satu pintu JSON menuju penyimpanan lokal</title>
-  <desc id="arch-mobile-desc-dark">Lima baris tersusun ke bawah. Jetpack Compose memanggil nativeCall lewat JSON, lalu workspace sebelas crate Rust menyimpan hasil ke SQLite WAL FTS5 di perangkat. Baris paling bawah memuat tiga puluh sumber, HTTP ber-cache, dan PDFium yang mengirimkan hasil kembali ke inti Rust lewat jalur di tepi kanan.</desc>
+  <desc id="arch-mobile-desc-dark">Lima baris tersusun ke bawah dengan aliran titik yang bergerak pada garis penghubung. Jetpack Compose memanggil nativeCall lewat JSON, lalu workspace sebelas crate Rust menyimpan hasil ke SQLite WAL FTS5 di perangkat. Baris paling bawah memuat tiga puluh sumber, HTTP ber-cache, dan PDFium yang mengirimkan hasil kembali ke inti Rust lewat jalur di tepi kanan.</desc>
   <style>
     .sans { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
     .serif { font-family: Georgia, 'Times New Roman', Times, serif; }
@@ -8,16 +8,26 @@
     .ink-draw { stroke-dasharray: var(--len, 420); stroke-dashoffset: 0; animation: inkIn 3.2s cubic-bezier(0.4, 0, 0.2, 1) both; }
     .breathe { animation: breathe 5.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
     .breathe-slow { animation: breathe 6.8s cubic-bezier(0.37, 0, 0.63, 1) -1.6s infinite; }
+    .halo { transform-box: fill-box; transform-origin: center; animation: halo 4.6s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
     .sway { transform-box: fill-box; transform-origin: top center; animation: sway 6.8s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
     .drift { transform-box: fill-box; transform-origin: center; animation: drift 5.6s cubic-bezier(0.37, 0, 0.63, 1) -0.8s infinite; }
     .drift-late { transform-box: fill-box; transform-origin: center; animation: drift 5.6s cubic-bezier(0.37, 0, 0.63, 1) -2.4s infinite; }
+    .twinkle { transform-box: fill-box; transform-origin: center; animation: twinkle 3s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    .rise { transform-box: fill-box; animation: riseIn 0.85s cubic-bezier(0.37, 0, 0.63, 1) both; }
+    .bar-pulse { animation: barPulse 3.4s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    .flowline { stroke-dasharray: 0.1 8; stroke-linecap: round; animation: dashmove 1s linear infinite; }
     @keyframes inkIn { from { stroke-dashoffset: var(--len, 420); } to { stroke-dashoffset: 0; } }
     @keyframes breathe { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+    @keyframes halo { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
     @keyframes sway { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
-    @keyframes drift { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(3px); } }
+    @keyframes drift { 0%, 100% { transform: translateY(-3px) rotate(-1.4deg); } 50% { transform: translateY(3px) rotate(1.4deg); } }
+    @keyframes twinkle { 0%, 100% { opacity: 0.15; transform: scale(0.6) rotate(0deg); } 50% { opacity: 1; transform: scale(1.15) rotate(22deg); } }
+    @keyframes riseIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0px); } }
+    @keyframes barPulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+    @keyframes dashmove { to { stroke-dashoffset: -8.1; } }
     @media (prefers-reduced-motion: reduce) {
-      .ink-draw, .breathe, .breathe-slow, .sway, .drift, .drift-late, .pkt, .ring { animation: none !important; }
-      .pkt, .ring { visibility: hidden; }
+      .ink-draw, .breathe, .breathe-slow, .halo, .sway, .drift, .drift-late, .twinkle, .rise, .bar-pulse, .flowline, .pkt, .ring { animation: none !important; }
+      .pkt, .ring, .spark, .flowline { visibility: hidden; }
     }
     .pkt, .ring { transform-box: fill-box; transform-origin: center; opacity: 0; }
     .pkt-a { animation: pkt-a 7.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
@@ -61,7 +71,7 @@
     @keyframes ring-a {
       0% { transform: scale(0.45); opacity: 0; }
       14% { transform: scale(0.45); opacity: 0; }
-      15.5% { transform: scale(0.7); opacity: 0.85; }
+      15.5% { transform: scale(0.7); opacity: 0.9; }
       21% { transform: scale(1.6); opacity: 0; }
       100% { transform: scale(1.6); opacity: 0; }
     }
@@ -69,7 +79,7 @@
     @keyframes ring-b {
       0% { transform: scale(0.45); opacity: 0; }
       26% { transform: scale(0.45); opacity: 0; }
-      27.5% { transform: scale(0.7); opacity: 0.85; }
+      27.5% { transform: scale(0.7); opacity: 0.9; }
       33% { transform: scale(1.6); opacity: 0; }
       100% { transform: scale(1.6); opacity: 0; }
     }
@@ -77,7 +87,7 @@
     @keyframes ring-c {
       0% { transform: scale(0.45); opacity: 0; }
       38% { transform: scale(0.45); opacity: 0; }
-      39.5% { transform: scale(0.7); opacity: 0.85; }
+      39.5% { transform: scale(0.7); opacity: 0.9; }
       45% { transform: scale(1.6); opacity: 0; }
       100% { transform: scale(1.6); opacity: 0; }
     }
@@ -85,10 +95,13 @@
     @keyframes ring-d {
       0% { transform: scale(0.45); opacity: 0; }
       57% { transform: scale(0.45); opacity: 0; }
-      58.5% { transform: scale(0.7); opacity: 0.85; }
+      58.5% { transform: scale(0.7); opacity: 0.9; }
       64% { transform: scale(1.6); opacity: 0; }
       100% { transform: scale(1.6); opacity: 0; }
     }
+    .trail-a { animation-delay: 0.24s; }
+    .trail-b { animation-delay: 0.48s; }
+    .ring-echo { animation-delay: 0.28s; }
   </style>
   <defs><clipPath id="clip-arch-mobile-dark"><rect x="2" y="2" width="616" height="808" rx="24"/></clipPath></defs>
   <rect x="1" y="1" width="618" height="810" rx="24" fill="#262A42" stroke="#51566F" stroke-width="1.2"/>
@@ -96,32 +109,62 @@
     <circle cx="590" cy="6" r="130" fill="#2C4A41" opacity="0.35"/>
     <circle cx="0" cy="802" r="100" fill="#4E4234" opacity="0.28"/>
   </g>
-  <text class="mono" x="310" y="46" font-size="12.5" letter-spacing="1.8" text-anchor="middle" fill="#9ADCC4">SATU MEJA KERJA TANPA SERVER</text>
-  <text class="sans" x="310" y="76" font-size="20" font-weight="600" text-anchor="middle" fill="#F5F0E4">Semua pulang ke laci yang sama di perangkat</text>  <g><path d="M310 206 V252" fill="none" stroke="#C0C4D6" stroke-width="1.8" opacity="0.55" stroke-linecap="round"/><path d="M310 340 V386" fill="none" stroke="#C0C4D6" stroke-width="1.8" opacity="0.55" stroke-linecap="round"/><path d="M310 474 V520" fill="none" stroke="#C0C4D6" stroke-width="1.8" opacity="0.55" stroke-linecap="round"/><path d="M530 702 H565 V430 H530" fill="none" stroke="#C0C4D6" stroke-width="1.8" opacity="0.55" stroke-linecap="round"/><path d="M305 246 L310 252 L315 246 Z" fill="#C0C4D6"/><path d="M305 380 L310 386 L315 380 Z" fill="#C0C4D6"/><path d="M305 514 L310 520 L315 514 Z" fill="#C0C4D6"/><path d="M536 425 L530 430 L536 435 Z" fill="#C0C4D6"/></g>  <g transform="translate(90, 118)">
+  <g class="rise" style="animation-delay: 0.05s"><text class="mono" x="310" y="46" font-size="12.5" letter-spacing="1.8" text-anchor="middle" fill="#9ADCC4">SATU MEJA KERJA TANPA SERVER</text></g>
+  <g class="rise" style="animation-delay: 0.18s"><text class="sans" x="310" y="76" font-size="20" font-weight="600" text-anchor="middle" fill="#F5F0E4">Semua pulang ke laci yang sama di perangkat</text></g>
+  <g><path class="twinkle spark" style="animation-delay: -0.6s; animation-duration: 3.1s;" d="M568 43 Q568 50 575 50 Q568 50 568 57 Q568 50 561 50 Q568 50 568 43 Z" fill="#9ADCC4"/><path class="twinkle spark" style="animation-delay: -1.9s; animation-duration: 2.7s;" d="M48 95 Q48 100 53 100 Q48 100 48 105 Q48 100 43 100 Q48 100 48 95 Z" fill="#F0BE96"/></g>  <g><path d="M310 206 V252" fill="none" stroke="#C0C4D6" stroke-width="1.8" opacity="0.55" stroke-linecap="round"/><path d="M310 340 V386" fill="none" stroke="#C0C4D6" stroke-width="1.8" opacity="0.55" stroke-linecap="round"/><path d="M310 474 V520" fill="none" stroke="#C0C4D6" stroke-width="1.8" opacity="0.55" stroke-linecap="round"/><path d="M530 702 H565 V430 H530" fill="none" stroke="#C0C4D6" stroke-width="1.8" opacity="0.55" stroke-linecap="round"/><path class="flowline" d="M310 206 V252" fill="none" stroke="#9ADCC4" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M310 340 V386" fill="none" stroke="#9ADCC4" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M310 474 V520" fill="none" stroke="#9ADCC4" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M530 702 H565 V430 H530" fill="none" stroke="#9ADCC4" stroke-width="3.2" opacity="0.5"/><path d="M305 246 L310 252 L315 246 Z" fill="#C0C4D6"/><path d="M305 380 L310 386 L315 380 Z" fill="#C0C4D6"/><path d="M305 514 L310 520 L315 514 Z" fill="#C0C4D6"/><path d="M536 425 L530 430 L536 435 Z" fill="#C0C4D6"/></g>  <g transform="translate(90, 118)">
+    <g class="rise" style="animation-delay: 0.15s">
     <rect x="0" y="0" width="440" height="88" rx="16" fill="#2C4A41" stroke="#9ADCC4" stroke-width="1.8"/>
-    <rect x="13" y="14" width="6" height="60" rx="3" fill="#9ADCC4"/>
+    <rect class="bar-pulse" style="animation-delay: -0.00s" x="13" y="14" width="6" height="60" rx="3" fill="#9ADCC4"/>
     <text class="sans" x="30" y="40" font-size="20" font-weight="600" fill="#F5F0E4">Jetpack Compose</text>
     <text class="mono" x="30" y="64" font-size="13.5" fill="#C0C4D6">5 tab · Material 3</text>
+    </g>
   </g>  <g transform="translate(90, 252)">
+    <g class="rise" style="animation-delay: 0.3s">
     <rect x="0" y="0" width="440" height="88" rx="16" fill="#333850" stroke="#51566F" stroke-width="1.2"/>
-    <rect x="13" y="14" width="6" height="60" rx="3" fill="#A9CBE8"/>
+    <rect class="bar-pulse" style="animation-delay: -0.45s" x="13" y="14" width="6" height="60" rx="3" fill="#A9CBE8"/>
     <text class="sans" x="30" y="40" font-size="20" font-weight="600" fill="#F5F0E4">nativeCall</text>
     <text class="mono" x="30" y="64" font-size="13.5" fill="#C0C4D6">satu pintu JSON · JNI</text>
+    </g>
   </g>  <g transform="translate(90, 386)">
+    <g class="rise" style="animation-delay: 0.45s">
     <rect x="0" y="0" width="440" height="88" rx="16" fill="#33465C" stroke="#51566F" stroke-width="1.2"/>
-    <rect x="13" y="14" width="6" height="60" rx="3" fill="#A9CBE8"/>
+    <rect class="bar-pulse" style="animation-delay: -0.45s" x="13" y="14" width="6" height="60" rx="3" fill="#A9CBE8"/>
     <text class="sans" x="30" y="40" font-size="20" font-weight="600" fill="#F5F0E4">11 crate Rust</text>
     <text class="mono" x="30" y="64" font-size="13.5" fill="#C0C4D6">sources · search · quality · cite</text>
+    </g>
   </g>  <g transform="translate(90, 520)">
+    <g class="rise" style="animation-delay: 0.6s">
     <rect x="0" y="0" width="440" height="88" rx="16" fill="#504A34" stroke="#9ADCC4" stroke-width="1.8"/>
-    <rect x="13" y="14" width="6" height="60" rx="3" fill="#E8CD8A"/>
+    <rect class="bar-pulse" style="animation-delay: -0.90s" x="13" y="14" width="6" height="60" rx="3" fill="#E8CD8A"/>
     <text class="sans" x="30" y="40" font-size="20" font-weight="600" fill="#F5F0E4">SQLite WAL</text>
     <text class="mono" x="30" y="64" font-size="13.5" fill="#C0C4D6">FTS5 privat · hanya di perangkat</text>
+    </g>
   </g>  <g transform="translate(90, 654)">
+    <g class="rise" style="animation-delay: 0.75s">
     <rect x="0" y="0" width="440" height="96" rx="16" fill="#4E4234" stroke="#51566F" stroke-width="1.2"/>
-    <rect x="13" y="14" width="6" height="68" rx="3" fill="#F0BE96"/>
+    <rect class="bar-pulse" style="animation-delay: -1.35s" x="13" y="14" width="6" height="68" rx="3" fill="#F0BE96"/>
     <text class="sans" x="30" y="44" font-size="19" font-weight="600" fill="#F5F0E4">30 sumber · HTTP · PDFium</text>
     <text class="mono" x="30" y="68" font-size="12.5" fill="#C0C4D6">cache berjenjang · breaker 6s 12s · ekspor lokal</text>
-  </g>  <g transform="translate(310, 206)"><g class="pkt pkt-a"><circle r="6" fill="#9ADCC4" stroke="#333850" stroke-width="1.4"/></g></g>  <g transform="translate(310, 340)"><g class="pkt pkt-b"><circle r="6" fill="#9ADCC4" stroke="#333850" stroke-width="1.4"/></g></g>  <g transform="translate(310, 474)"><g class="pkt pkt-c"><circle r="6" fill="#9ADCC4" stroke="#333850" stroke-width="1.4"/></g></g>  <g transform="translate(530, 702)"><g class="pkt pkt-d"><circle r="6" fill="#9ADCC4" stroke="#333850" stroke-width="1.4"/></g></g>  <g transform="translate(310, 262)"><circle class="ring ring-a" r="11" fill="none" stroke="#9ADCC4" stroke-width="1.8"/></g>  <g transform="translate(310, 396)"><circle class="ring ring-b" r="11" fill="none" stroke="#9ADCC4" stroke-width="1.8"/></g>  <g transform="translate(310, 530)"><circle class="ring ring-c" r="11" fill="none" stroke="#9ADCC4" stroke-width="1.8"/></g>  <g transform="translate(520, 430)"><circle class="ring ring-d" r="11" fill="none" stroke="#9ADCC4" stroke-width="1.8"/></g>  <text class="mono" x="36" y="786" font-size="12" fill="#C0C4D6">JSON · lokal · tanpa akun</text>
-  <text class="sans" x="584" y="786" font-size="13" font-weight="600" text-anchor="end" fill="#9ADCC4">Jaringan boleh pergi, catatan tetap</text>
+    </g>
+  </g>  <g transform="translate(310, 206)"><g class="pkt pkt-a"><circle r="12.6" fill="#9ADCC4" opacity="0.22"/><circle r="6" fill="#9ADCC4" stroke="#333850" stroke-width="1.4"/></g></g>
+  <g transform="translate(310, 206)"><g opacity="0.5"><g class="pkt pkt-a trail-a"><circle r="4.0" fill="#9ADCC4"/></g></g></g>
+  <g transform="translate(310, 206)"><g opacity="0.28"><g class="pkt pkt-a trail-b"><circle r="2.6" fill="#9ADCC4"/></g></g></g>
+  <g transform="translate(310, 340)"><g class="pkt pkt-b"><circle r="12.6" fill="#9ADCC4" opacity="0.22"/><circle r="6" fill="#9ADCC4" stroke="#333850" stroke-width="1.4"/></g></g>
+  <g transform="translate(310, 340)"><g opacity="0.5"><g class="pkt pkt-b trail-a"><circle r="4.0" fill="#9ADCC4"/></g></g></g>
+  <g transform="translate(310, 340)"><g opacity="0.28"><g class="pkt pkt-b trail-b"><circle r="2.6" fill="#9ADCC4"/></g></g></g>
+  <g transform="translate(310, 474)"><g class="pkt pkt-c"><circle r="12.6" fill="#9ADCC4" opacity="0.22"/><circle r="6" fill="#9ADCC4" stroke="#333850" stroke-width="1.4"/></g></g>
+  <g transform="translate(310, 474)"><g opacity="0.5"><g class="pkt pkt-c trail-a"><circle r="4.0" fill="#9ADCC4"/></g></g></g>
+  <g transform="translate(310, 474)"><g opacity="0.28"><g class="pkt pkt-c trail-b"><circle r="2.6" fill="#9ADCC4"/></g></g></g>
+  <g transform="translate(530, 702)"><g class="pkt pkt-d"><circle r="12.6" fill="#9ADCC4" opacity="0.22"/><circle r="6" fill="#9ADCC4" stroke="#333850" stroke-width="1.4"/></g></g>
+  <g transform="translate(530, 702)"><g opacity="0.5"><g class="pkt pkt-d trail-a"><circle r="4.0" fill="#9ADCC4"/></g></g></g>
+  <g transform="translate(530, 702)"><g opacity="0.28"><g class="pkt pkt-d trail-b"><circle r="2.6" fill="#9ADCC4"/></g></g></g>
+  <g transform="translate(310, 262)"><circle class="ring ring-a" r="11" fill="none" stroke="#9ADCC4" stroke-width="1.8"/></g>
+  <g transform="translate(310, 262)"><g opacity="0.45"><circle class="ring ring-a ring-echo" r="11" fill="none" stroke="#9ADCC4" stroke-width="1.2"/></g></g>
+  <g transform="translate(310, 396)"><circle class="ring ring-b" r="11" fill="none" stroke="#9ADCC4" stroke-width="1.8"/></g>
+  <g transform="translate(310, 396)"><g opacity="0.45"><circle class="ring ring-b ring-echo" r="11" fill="none" stroke="#9ADCC4" stroke-width="1.2"/></g></g>
+  <g transform="translate(310, 530)"><circle class="ring ring-c" r="11" fill="none" stroke="#9ADCC4" stroke-width="1.8"/></g>
+  <g transform="translate(310, 530)"><g opacity="0.45"><circle class="ring ring-c ring-echo" r="11" fill="none" stroke="#9ADCC4" stroke-width="1.2"/></g></g>
+  <g transform="translate(520, 430)"><circle class="ring ring-d" r="11" fill="none" stroke="#9ADCC4" stroke-width="1.8"/></g>
+  <g transform="translate(520, 430)"><g opacity="0.45"><circle class="ring ring-d ring-echo" r="11" fill="none" stroke="#9ADCC4" stroke-width="1.2"/></g></g>
+  <g class="rise" style="animation-delay: 1.15s"><text class="mono" x="36" y="786" font-size="12" fill="#C0C4D6">JSON · lokal · tanpa akun</text><text class="sans" x="584" y="786" font-size="13" font-weight="600" text-anchor="end" fill="#9ADCC4">Jaringan boleh pergi, catatan tetap</text></g>
 </svg>

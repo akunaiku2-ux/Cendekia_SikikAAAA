@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 420" width="880" height="420" role="img" aria-labelledby="flow-title-light flow-desc-light">
   <title id="flow-title-light">Alur indeks skripsi statis Cendekia</title>
-  <desc id="flow-desc-light">Lima langkah. GitHub Actions memanen OAI-PMH dan menggabungkan korpus, build-index menghasilkan shard SQLite FTS5 terkompresi zstd, rilis index-latest menyimpan manifest sha256, lalu perangkat mengunduh, memverifikasi, dan menukar berkas secara atomik setiap Senin.</desc>
+  <desc id="flow-desc-light">Lima langkah dengan aliran titik yang bergerak pada garis penghubung. GitHub Actions memanen OAI-PMH dan menggabungkan korpus, build-index menghasilkan shard SQLite FTS5 terkompresi zstd, rilis index-latest menyimpan manifest sha256, lalu perangkat mengunduh, memverifikasi, dan menukar berkas secara atomik setiap Senin.</desc>
   <style>
     .sans { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
     .serif { font-family: Georgia, 'Times New Roman', Times, serif; }
@@ -8,16 +8,26 @@
     .ink-draw { stroke-dasharray: var(--len, 420); stroke-dashoffset: 0; animation: inkIn 3.2s cubic-bezier(0.4, 0, 0.2, 1) both; }
     .breathe { animation: breathe 5.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
     .breathe-slow { animation: breathe 6.8s cubic-bezier(0.37, 0, 0.63, 1) -1.6s infinite; }
+    .halo { transform-box: fill-box; transform-origin: center; animation: halo 4.6s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
     .sway { transform-box: fill-box; transform-origin: top center; animation: sway 6.8s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
     .drift { transform-box: fill-box; transform-origin: center; animation: drift 5.6s cubic-bezier(0.37, 0, 0.63, 1) -0.8s infinite; }
     .drift-late { transform-box: fill-box; transform-origin: center; animation: drift 5.6s cubic-bezier(0.37, 0, 0.63, 1) -2.4s infinite; }
+    .twinkle { transform-box: fill-box; transform-origin: center; animation: twinkle 3s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    .rise { transform-box: fill-box; animation: riseIn 0.85s cubic-bezier(0.37, 0, 0.63, 1) both; }
+    .bar-pulse { animation: barPulse 3.4s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+    .flowline { stroke-dasharray: 0.1 8; stroke-linecap: round; animation: dashmove 1s linear infinite; }
     @keyframes inkIn { from { stroke-dashoffset: var(--len, 420); } to { stroke-dashoffset: 0; } }
     @keyframes breathe { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+    @keyframes halo { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
     @keyframes sway { 0%, 100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
-    @keyframes drift { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(3px); } }
+    @keyframes drift { 0%, 100% { transform: translateY(-3px) rotate(-1.4deg); } 50% { transform: translateY(3px) rotate(1.4deg); } }
+    @keyframes twinkle { 0%, 100% { opacity: 0.15; transform: scale(0.6) rotate(0deg); } 50% { opacity: 1; transform: scale(1.15) rotate(22deg); } }
+    @keyframes riseIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0px); } }
+    @keyframes barPulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+    @keyframes dashmove { to { stroke-dashoffset: -8.1; } }
     @media (prefers-reduced-motion: reduce) {
-      .ink-draw, .breathe, .breathe-slow, .sway, .drift, .drift-late, .pkt, .ring { animation: none !important; }
-      .pkt, .ring { visibility: hidden; }
+      .ink-draw, .breathe, .breathe-slow, .halo, .sway, .drift, .drift-late, .twinkle, .rise, .bar-pulse, .flowline, .pkt, .ring { animation: none !important; }
+      .pkt, .ring, .spark, .flowline { visibility: hidden; }
     }
     .pkt, .ring { transform-box: fill-box; transform-origin: center; opacity: 0; }
     .pkt-a { animation: pkt-a 7.2s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
@@ -60,7 +70,7 @@
     @keyframes ring-a {
       0% { transform: scale(0.45); opacity: 0; }
       15% { transform: scale(0.45); opacity: 0; }
-      16.5% { transform: scale(0.7); opacity: 0.85; }
+      16.5% { transform: scale(0.7); opacity: 0.9; }
       22% { transform: scale(1.6); opacity: 0; }
       100% { transform: scale(1.6); opacity: 0; }
     }
@@ -68,7 +78,7 @@
     @keyframes ring-b {
       0% { transform: scale(0.45); opacity: 0; }
       28% { transform: scale(0.45); opacity: 0; }
-      29.5% { transform: scale(0.7); opacity: 0.85; }
+      29.5% { transform: scale(0.7); opacity: 0.9; }
       35% { transform: scale(1.6); opacity: 0; }
       100% { transform: scale(1.6); opacity: 0; }
     }
@@ -76,7 +86,7 @@
     @keyframes ring-c {
       0% { transform: scale(0.45); opacity: 0; }
       41% { transform: scale(0.45); opacity: 0; }
-      42.5% { transform: scale(0.7); opacity: 0.85; }
+      42.5% { transform: scale(0.7); opacity: 0.9; }
       48% { transform: scale(1.6); opacity: 0; }
       100% { transform: scale(1.6); opacity: 0; }
     }
@@ -84,10 +94,13 @@
     @keyframes ring-d {
       0% { transform: scale(0.45); opacity: 0; }
       63% { transform: scale(0.45); opacity: 0; }
-      64.5% { transform: scale(0.7); opacity: 0.85; }
+      64.5% { transform: scale(0.7); opacity: 0.9; }
       70% { transform: scale(1.6); opacity: 0; }
       100% { transform: scale(1.6); opacity: 0; }
     }
+    .trail-a { animation-delay: 0.24s; }
+    .trail-b { animation-delay: 0.48s; }
+    .ring-echo { animation-delay: 0.28s; }
   </style>
   <defs><clipPath id="clip-flow-light"><rect x="2" y="2" width="876" height="416" rx="24"/></clipPath></defs>
   <rect x="1" y="1" width="878" height="418" rx="24" fill="#FFF8EE" stroke="#E6DAC3" stroke-width="1.2"/>
@@ -95,32 +108,62 @@
     <circle cx="850" cy="6" r="130" fill="#DFF2EA" opacity="0.35"/>
     <circle cx="0" cy="410" r="100" fill="#FDEBD3" opacity="0.28"/>
   </g>
-  <text class="mono" x="36" y="42" font-size="12.5" letter-spacing="1.8" fill="#27685A">INDEKS SKRIPSI STATIS · F56</text>
-  <text class="sans" x="36" y="72" font-size="20" font-weight="600" fill="#2E3049">Rak yang tidak pernah mengosongkan diri</text>  <g><path d="M214 154 H248" fill="none" stroke="#5A5C70" stroke-width="1.8" opacity="0.75" stroke-linecap="round"/><path d="M426 154 H460" fill="none" stroke="#5A5C70" stroke-width="1.8" opacity="0.75" stroke-linecap="round"/><path d="M638 154 H672" fill="none" stroke="#5A5C70" stroke-width="1.8" opacity="0.75" stroke-linecap="round"/><path d="M758 196 V284" fill="none" stroke="#5A5C70" stroke-width="1.8" opacity="0.75" stroke-linecap="round"/><path d="M242 149 L248 154 L242 159 Z" fill="#5A5C70"/><path d="M454 149 L460 154 L454 159 Z" fill="#5A5C70"/><path d="M666 149 L672 154 L666 159 Z" fill="#5A5C70"/><path d="M753 278 L758 284 L763 278 Z" fill="#5A5C70"/></g>  <g transform="translate(36, 112)">
+  <g class="rise" style="animation-delay: 0.05s"><text class="mono" x="36" y="42" font-size="12.5" letter-spacing="1.8" fill="#27685A">INDEKS SKRIPSI STATIS · F56</text></g>
+  <g class="rise" style="animation-delay: 0.18s"><text class="sans" x="36" y="72" font-size="20" font-weight="600" fill="#2E3049">Rak yang tidak pernah mengosongkan diri</text></g>
+  <g><path class="twinkle spark" style="animation-delay: -0.6s; animation-duration: 3.1s;" d="M826 36 Q826 44 834 44 Q826 44 826 52 Q826 44 818 44 Q826 44 826 36 Z" fill="#57A58E"/><path class="twinkle spark" style="animation-delay: -1.9s; animation-duration: 2.7s;" d="M792 79 Q792 84 797 84 Q792 84 792 89 Q792 84 787 84 Q792 84 792 79 Z" fill="#E8A06A"/></g>  <g><path d="M214 154 H248" fill="none" stroke="#5A5C70" stroke-width="1.8" opacity="0.75" stroke-linecap="round"/><path d="M426 154 H460" fill="none" stroke="#5A5C70" stroke-width="1.8" opacity="0.75" stroke-linecap="round"/><path d="M638 154 H672" fill="none" stroke="#5A5C70" stroke-width="1.8" opacity="0.75" stroke-linecap="round"/><path d="M758 196 V284" fill="none" stroke="#5A5C70" stroke-width="1.8" opacity="0.75" stroke-linecap="round"/><path class="flowline" d="M214 154 H248" fill="none" stroke="#57A58E" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M426 154 H460" fill="none" stroke="#57A58E" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M638 154 H672" fill="none" stroke="#57A58E" stroke-width="3.2" opacity="0.5"/><path class="flowline" d="M758 196 V284" fill="none" stroke="#57A58E" stroke-width="3.2" opacity="0.5"/><path d="M242 149 L248 154 L242 159 Z" fill="#5A5C70"/><path d="M454 149 L460 154 L454 159 Z" fill="#5A5C70"/><path d="M666 149 L672 154 L666 159 Z" fill="#5A5C70"/><path d="M753 278 L758 284 L763 278 Z" fill="#5A5C70"/></g>  <g transform="translate(36, 112)">
+    <g class="rise" style="animation-delay: 0.15s">
     <rect x="0" y="0" width="178" height="84" rx="16" fill="#DFF2EA" stroke="#27685A" stroke-width="1.8"/>
-    <rect x="13" y="14" width="6" height="56" rx="3" fill="#57A58E"/>
+    <rect class="bar-pulse" style="animation-delay: -0.00s" x="13" y="14" width="6" height="56" rx="3" fill="#57A58E"/>
     <text class="sans" x="30" y="38" font-size="16.5" font-weight="600" fill="#2E3049">GitHub Actions</text>
     <text class="mono" x="30" y="62" font-size="11" fill="#5A5C70">Senin · 03.17 UTC</text>
+    </g>
   </g>  <g transform="translate(248, 112)">
+    <g class="rise" style="animation-delay: 0.3s">
     <rect x="0" y="0" width="178" height="84" rx="16" fill="#DFEDF7" stroke="#E6DAC3" stroke-width="1.2"/>
-    <rect x="13" y="14" width="6" height="56" rx="3" fill="#6FA3C7"/>
+    <rect class="bar-pulse" style="animation-delay: -0.45s" x="13" y="14" width="6" height="56" rx="3" fill="#6FA3C7"/>
     <text class="sans" x="30" y="38" font-size="16.5" font-weight="600" fill="#2E3049" textLength="138" lengthAdjust="spacingAndGlyphs">OAI-PMH + korpus</text>
     <text class="mono" x="30" y="62" font-size="11" fill="#5A5C70">panen bertambah</text>
+    </g>
   </g>  <g transform="translate(460, 112)">
+    <g class="rise" style="animation-delay: 0.45s">
     <rect x="0" y="0" width="178" height="84" rx="16" fill="#FAEFCB" stroke="#E6DAC3" stroke-width="1.2"/>
-    <rect x="13" y="14" width="6" height="56" rx="3" fill="#D9A83C"/>
+    <rect class="bar-pulse" style="animation-delay: -0.90s" x="13" y="14" width="6" height="56" rx="3" fill="#D9A83C"/>
     <text class="sans" x="30" y="38" font-size="16.5" font-weight="600" fill="#2E3049">build-index</text>
     <text class="mono" x="30" y="62" font-size="11" fill="#5A5C70">zstd·FTS5·28 shard</text>
+    </g>
   </g>  <g transform="translate(672, 112)">
+    <g class="rise" style="animation-delay: 0.6s">
     <rect x="0" y="0" width="172" height="84" rx="16" fill="#FDEBD3" stroke="#27685A" stroke-width="1.8"/>
-    <rect x="13" y="14" width="6" height="56" rx="3" fill="#E8A06A"/>
+    <rect class="bar-pulse" style="animation-delay: -1.35s" x="13" y="14" width="6" height="56" rx="3" fill="#E8A06A"/>
     <text class="sans" x="30" y="38" font-size="16.5" font-weight="600" fill="#2E3049">index-latest</text>
     <text class="mono" x="30" y="62" font-size="11" fill="#5A5C70">manifest · sha256</text>
+    </g>
   </g>  <g transform="translate(450, 284)">
+    <g class="rise" style="animation-delay: 0.8s">
     <rect x="0" y="0" width="394" height="84" rx="16" fill="#FFFFFF" stroke="#E6DAC3" stroke-width="1.2"/>
-    <rect x="13" y="14" width="6" height="56" rx="3" fill="#9B8CC7"/>
+    <rect class="bar-pulse" style="animation-delay: -1.80s" x="13" y="14" width="6" height="56" rx="3" fill="#9B8CC7"/>
     <text class="sans" x="30" y="38" font-size="18" font-weight="600" fill="#2E3049">Perangkat Android</text>
     <text class="mono" x="30" y="62" font-size="11" fill="#5A5C70">unduh · verifikasi · tukar atomik</text>
-  </g>  <g transform="translate(214, 154)"><g class="pkt pkt-a"><circle r="5" fill="#57A58E" stroke="#FFFFFF" stroke-width="1.4"/></g></g>  <g transform="translate(426, 154)"><g class="pkt pkt-b"><circle r="5" fill="#57A58E" stroke="#FFFFFF" stroke-width="1.4"/></g></g>  <g transform="translate(638, 154)"><g class="pkt pkt-c"><circle r="5" fill="#57A58E" stroke="#FFFFFF" stroke-width="1.4"/></g></g>  <g transform="translate(758, 196)"><g class="pkt pkt-d"><circle r="5" fill="#57A58E" stroke="#FFFFFF" stroke-width="1.4"/></g></g>  <g transform="translate(256, 154)"><circle class="ring ring-a" r="10" fill="none" stroke="#57A58E" stroke-width="1.8"/></g>  <g transform="translate(468, 154)"><circle class="ring ring-b" r="10" fill="none" stroke="#57A58E" stroke-width="1.8"/></g>  <g transform="translate(680, 154)"><circle class="ring ring-c" r="10" fill="none" stroke="#57A58E" stroke-width="1.8"/></g>  <g transform="translate(758, 294)"><circle class="ring ring-d" r="10" fill="none" stroke="#57A58E" stroke-width="1.8"/></g>  <text class="mono" x="36" y="394" font-size="12" fill="#5A5C70">sha256 · tukar atomik · akumulatif</text>
-  <text class="sans" x="844" y="394" font-size="13" font-weight="600" text-anchor="end" fill="#27685A">Satu endpoint yang diam tidak mengurangi rak yang penuh</text>
+    </g>
+  </g>  <g transform="translate(214, 154)"><g class="pkt pkt-a"><circle r="10.5" fill="#57A58E" opacity="0.22"/><circle r="5" fill="#57A58E" stroke="#FFFFFF" stroke-width="1.4"/></g></g>
+  <g transform="translate(214, 154)"><g opacity="0.5"><g class="pkt pkt-a trail-a"><circle r="3.3" fill="#57A58E"/></g></g></g>
+  <g transform="translate(214, 154)"><g opacity="0.28"><g class="pkt pkt-a trail-b"><circle r="2.2" fill="#57A58E"/></g></g></g>
+  <g transform="translate(426, 154)"><g class="pkt pkt-b"><circle r="10.5" fill="#57A58E" opacity="0.22"/><circle r="5" fill="#57A58E" stroke="#FFFFFF" stroke-width="1.4"/></g></g>
+  <g transform="translate(426, 154)"><g opacity="0.5"><g class="pkt pkt-b trail-a"><circle r="3.3" fill="#57A58E"/></g></g></g>
+  <g transform="translate(426, 154)"><g opacity="0.28"><g class="pkt pkt-b trail-b"><circle r="2.2" fill="#57A58E"/></g></g></g>
+  <g transform="translate(638, 154)"><g class="pkt pkt-c"><circle r="10.5" fill="#57A58E" opacity="0.22"/><circle r="5" fill="#57A58E" stroke="#FFFFFF" stroke-width="1.4"/></g></g>
+  <g transform="translate(638, 154)"><g opacity="0.5"><g class="pkt pkt-c trail-a"><circle r="3.3" fill="#57A58E"/></g></g></g>
+  <g transform="translate(638, 154)"><g opacity="0.28"><g class="pkt pkt-c trail-b"><circle r="2.2" fill="#57A58E"/></g></g></g>
+  <g transform="translate(758, 196)"><g class="pkt pkt-d"><circle r="10.5" fill="#57A58E" opacity="0.22"/><circle r="5" fill="#57A58E" stroke="#FFFFFF" stroke-width="1.4"/></g></g>
+  <g transform="translate(758, 196)"><g opacity="0.5"><g class="pkt pkt-d trail-a"><circle r="3.3" fill="#57A58E"/></g></g></g>
+  <g transform="translate(758, 196)"><g opacity="0.28"><g class="pkt pkt-d trail-b"><circle r="2.2" fill="#57A58E"/></g></g></g>
+  <g transform="translate(256, 154)"><circle class="ring ring-a" r="10" fill="none" stroke="#57A58E" stroke-width="1.8"/></g>
+  <g transform="translate(256, 154)"><g opacity="0.45"><circle class="ring ring-a ring-echo" r="10" fill="none" stroke="#57A58E" stroke-width="1.2"/></g></g>
+  <g transform="translate(468, 154)"><circle class="ring ring-b" r="10" fill="none" stroke="#57A58E" stroke-width="1.8"/></g>
+  <g transform="translate(468, 154)"><g opacity="0.45"><circle class="ring ring-b ring-echo" r="10" fill="none" stroke="#57A58E" stroke-width="1.2"/></g></g>
+  <g transform="translate(680, 154)"><circle class="ring ring-c" r="10" fill="none" stroke="#57A58E" stroke-width="1.8"/></g>
+  <g transform="translate(680, 154)"><g opacity="0.45"><circle class="ring ring-c ring-echo" r="10" fill="none" stroke="#57A58E" stroke-width="1.2"/></g></g>
+  <g transform="translate(758, 294)"><circle class="ring ring-d" r="10" fill="none" stroke="#57A58E" stroke-width="1.8"/></g>
+  <g transform="translate(758, 294)"><g opacity="0.45"><circle class="ring ring-d ring-echo" r="10" fill="none" stroke="#57A58E" stroke-width="1.2"/></g></g>
+  <g class="rise" style="animation-delay: 1.15s"><text class="mono" x="36" y="394" font-size="12" fill="#5A5C70">sha256 · tukar atomik · akumulatif</text><text class="sans" x="844" y="394" font-size="13" font-weight="600" text-anchor="end" fill="#27685A">Satu endpoint yang diam tidak mengurangi rak yang penuh</text></g>
 </svg>
