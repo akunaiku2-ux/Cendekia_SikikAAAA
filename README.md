@@ -19,29 +19,13 @@
 
 </div>
 
-weh, kenalan dulu ya sama cendekia ini.
+weh, kenalan dulu ya sama cendekia ini
 
-aplikasi Android. buat nyari skripsi, jurnal, sama sumber terbuka lain itu loh.
+aplikasi Android buat nyari skripsi, jurnal, sama sumber terbuka lain itu loh, sumbernya ada 30, kau cari satu-satu aja di situ, gampang
 
-sumbernya ada 30. kau cari satu-satu aja di situ. gampang.
+semua awak simpan di perangkat sendiri pakai SQLite, internet mati pun ga masalah, hasil kemarin tetap bisa kau buka lagi kapan aja kau mau, ga perlu akun, ga ada analitik yang mantau-mantau juga
 
-datanya semua awak simpan di perangkat sendiri. pakai SQLite.
-
-internet mati pun ga masalah. hasil pencarian kemarin tetap bisa kau buka lagi. kapan aja kau mau.
-
-ga perlu akun. ga ada analitik yang mantau-mantau juga.
-
-hasilnya masuk cache tujuh hari ya. besok-besoknya kau cari hal yang sama lagi.
-
-ga usah ditarik ulang dari sumbernya. datanya dah nangkring di perangkat.
-
-cuma ya. cakupannya masih terbatas sih.
-
-datanya pun ga selalu lengkap. memang gitu keadaannya.
-
-tapi ga pala ribet. kau buka aplikasinya kapan pun.
-
-hasilnya dah ada aja di situ. ga mulai dari nol lagi.
+cuma ya cakupannya masih terbatas sih, datanya ga selalu lengkap, tapi ga pala ribet, kau buka kapan pun hasilnya dah ada aja di situ, ga mulai dari nol lagi
 
 <div align="center">
 
@@ -55,27 +39,21 @@ hasilnya dah ada aja di situ. ga mulai dari nol lagi.
 
 </div>
 
-*empat langkahnya semua di perangkat ya.*
+*empat langkahnya semua di perangkat ya*
 
-*kau nulis di bilah pencarian. mesin lokal nyaring dulu.*
+*kau nulis di bilah pencarian, mesin lokal nyaring dulu, baru kau buka sumber aslinya, kesimpan ke SQLite*
 
-*baru kau buka sumber aslinya. kesimpan ke SQLite.*
-
-*server ga kepakai sama sekali. jan khawatir.*
+*server ga kepakai sama sekali, jan khawatir*
 
 ## <a id="rilis-terbaru"></a>yang paling baru, v1.0.2 dah bisa kau unduh
 
-versi **v1.0.2** dah nongol di halaman [rilis v1.0.2](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/v1.0.2). isinya lengkap ya.
+versi **v1.0.2** dah nongol di [rilis v1.0.2](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/v1.0.2), isinya lengkap ya
 
-ada `cendekia-v1.0.2.apk`. ada `cendekia-release.sha256`. tinggal kau unduh aja.
+ada `cendekia-v1.0.2.apk` sama `cendekia-release.sha256`, tinggal kau unduh aja
 
-indeks skripsi yang mingguan itu ga ikut di situ. dia terbit sendiri.
+mingguannya ga ikut situ sih, dia di [`index-latest`](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/index-latest) yang bergulir itu, datanya nambah terus, ga pakai nunggu rilis aplikasi berikutnya
 
-di rilis bergulir [`index-latest`](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/index-latest). datanya nambah terus jalan.
-
-ga pakai nunggu rilis aplikasi berikutnya keluar.
-
-yang kau unduh pun nanti cuma berkas yang berubah. ga usah ngunduh ulang semuanya dari awal.
+yang kau unduh nanti cuma berkas yang berubah aja, ga usah ngunduh ulang semuanya
 
 ## <a id="cara-kerja"></a>cemana kerjanya di dalam
 
@@ -91,23 +69,15 @@ yang kau unduh pun nanti cuma berkas yang berubah. ga usah ngunduh ulang semuany
 
 </div>
 
-*di tengah diagram itu ada `nativeCall` ya.*
+*di tengah itu `nativeCall` ya, delapan modul di kelilingnya nyambung ke jalur yang sama*
 
-*delapan modul di kelilingnya nyambung ke jalur yang sama.*
+*data ga dikirim ke server, tenang aja*
 
-*data ga dikirim ke server. tenang aja.*
+hubungannya sikit aja ini
 
-hubungannya gini aja ya.
+[`app/`](app/) ke `nativeCall` di `cendekia-ffi`, terus ke [`core/`](core/), JSON bolak-balik lewat JNI, ga ada `uniffi` nyelip
 
-aplikasi Android yang di [`app/`](app/) itu. nyambungnya cuma lewat `nativeCall` di `cendekia-ffi`.
-
-terus masuk ke inti native di [`core/`](core/). JSON-nya bolak-balik lewat JNI.
-
-ga ada `uniffi` nyelip di tengah-tengah.
-
-beres urusan, prosesnya berhenti aja di situ. nunggu panggilan kau berikutnya masuk. baru jalan lagi.
-
-delapan modul lain yang di diagram hub itu pun sama jalurnya. ga beda-beda.
+beres langsung berhenti aja prosesnya, nunggu panggilan kau berikutnya baru jalan lagi, delapan modul hub itu pun sama jalurnya, ga beda-beda
 
 <div align="center">
 
@@ -121,11 +91,9 @@ delapan modul lain yang di diagram hub itu pun sama jalurnya. ga beda-beda.
 
 </div>
 
-*atasnya UI. tengahnya mesin Rust. bawahnya data SQLite.*
+*atasnya UI, tengahnya mesin Rust, bawahnya data SQLite*
 
-*tiga-tiganya lokal semua ya.*
-
-*ga ada yang lari ke server.*
+*tiga-tiganya lokal semua ya, ga ada yang lari ke server*
 
 | Path | isinya |
 | --- | --- |
@@ -140,15 +108,9 @@ delapan modul lain yang di diagram hub itu pun sama jalurnya. ga beda-beda.
 
 ## <a id="kemampuan"></a>bisa apa aja sih ini
 
-kelihatannya sih kek aplikasi pencari biasa aja ya.
+semua lokal kerjanya, bukan pencari online biasa itu
 
-bedanya di sini. prosesnya semua lokal.
-
-hasil saringannya ga langsung tampil. harus lolos aturan kualitasnya dulu. baru nunjuk.
-
-yang lengkap ada di [`docs/FEATURES_MATRIX.md`](docs/FEATURES_MATRIX.md). status F01 sampai F57 semua di situ.
-
-tabel di bawah cuma yang paling sering kau pakai aja. sisanya di situ semua.
+garis besarnya di diagram sama tabel bawah ya, yang lengkap F01 sampai F57 ada di [`docs/FEATURES_MATRIX.md`](docs/FEATURES_MATRIX.md), tabel bawah cuma yang paling sering kau pakai aja
 
 <div align="center">
 
@@ -162,9 +124,9 @@ tabel di bawah cuma yang paling sering kau pakai aja. sisanya di situ semua.
 
 </div>
 
-*enam-enamnya lokal semua kerjanya ya.*
+*enam-enamnya lokal semua kerjanya ya*
 
-*data ga ada yang dikirim ke server.*
+*data ga ada yang dikirim ke server*
 
 | kemampuan | jejaknya di repo |
 | --- | --- |
@@ -181,24 +143,18 @@ tabel di bawah cuma yang paling sering kau pakai aja. sisanya di situ semua.
 | kunci BYOK buat layanan pilihan, di balik Android Keystore ya | F57 cuma nunjukin status punya kuncinya aja ke antarmuka |
 
 > [!NOTE]
-> sebagiannya masih belum beres sih. jujur aja.
-> - **peta koroplet F49** statusnya `partial`. layar datanya nunjukin `geo_missing`. `tools/geo/build_geo.py` belum ngehasilin `indonesia_adm2.cndm` dari geoBoundaries ADM2, itu masalahnya.
-> - **lencana SINTA** di inti native dah nyambung ya. tapi `data/sinta_journals.json` masih dikirim kosong. nunggu sumber data yang boleh dipakai ulang dulu. pencarian SINTA sama Garuda buka tautan luar aja buat gantinya.
-> - **kunci sama email pilihan** buat CORE, BPS WebAPI, Zotero, Unpaywall, sama Semantic Scholar. cuma tersimpan di perangkat kau. model OCR sama terjemahan ML Kit keunduhnya pas pertama kali kau pakai.
+> sebagiannya masih belum beres sih, jujur aja
+> - **peta koroplet F49** statusnya `partial`, layar datanya nunjukin `geo_missing`, `tools/geo/build_geo.py` belum ngehasilin `indonesia_adm2.cndm` dari geoBoundaries ADM2, itu masalahnya
+> - **lencana SINTA** di inti native dah nyambung ya, tapi `data/sinta_journals.json` masih dikirim kosong, nunggu sumber data yang boleh dipakai ulang dulu, pencarian SINTA sama Garuda buka tautan luar aja buat gantinya
+> - **kunci sama email pilihan** buat CORE, BPS WebAPI, Zotero, Unpaywall, sama Semantic Scholar cuma tersimpan di perangkat kau, model OCR sama terjemahan ML Kit keunduhnya pas pertama kali kau pakai
 
 ## <a id="bangun-dari-sumber"></a>mau bangun sendiri? gini caranya
 
-buat kau yang pengen bangun sendiri ya.
+mau bangun sendiri kau?
 
-alatnya cuma ini. Rust 1.82 atau yang lebih baru. Java 17. Gradle 8.9. Android SDK 35. sama NDK 27.
+alatnya Rust 1.82 atau lebih baru, Java 17, Gradle 8.9, Android SDK 35, sama NDK 27, itu aja yang dibutuhin, repo ini ga nyertain Gradle wrapper, yang kepakai `gradle` dari PATH selama build jalan
 
-itu aja yang dibutuhin. repo ini ga nyertain Gradle wrapper ya.
-
-yang kepakai `gradle` dari PATH. selama build jalan.
-
-urutannya ngikutin `.github/workflows/ci.yml` aja kok. tinggal kau jalanin perintah di bawah ini.
-
-ga pala ribet.
+urutannya ngikutin `.github/workflows/ci.yml` aja kok, tinggal kau jalanin perintah di bawah ini, ga pala ribet
 
 ```bash
 # Unduh libpdfium.so arm64-v8a ke app/src/main/jniLibs/arm64-v8a/ mengikuti .github/workflows/ci.yml
@@ -210,36 +166,32 @@ gradle :app:assembleRelease
 <details>
 <summary>gimana jalan si CI sama rilis bertanda tangannya</summary>
 
-alurnya gini ya, awak ceritain satu-satu.
+alurnya gini ya, awak ceritain satu-satu
 
-1. **pemicu** tiap pull request ke `main`. `.github/workflows/ci.yml` jalan buat build APK debug. push ke `main` pun jalan lagi buat `lintRelease` sama `assembleRelease`. blok `concurrency`-nya ngebatalin proses lama di ref yang sama ya.
-2. **inti Rust** diperiksanya begini. `cargo fmt --check`. `cargo build --workspace --all-targets`. `cargo clippy --workspace --all-targets -- -D warnings`. sama `cargo test --workspace` ya.
-3. **penjaga repo**-nya jalan duluan. sebelum build Android mulai. tiga pemeriksa, `tools/ci/check_workflows.py`, `tools/ci/check_version.py`, sama `tools/ci/check_assets.py`. pemeriksa versinya mastiin versi pertama di README itu sama dengan `VERSION` di inti Rust.
-4. **pdfium sama android**-nya. `libpdfium.so` pra-bangun diunduh dulu dari `bblanchon/pdfium-binaries`. terus APK release dibangun. cap versi hasil buildnya diperiksa pakai `aapt`. buildnya gagal pun ekor lognya dikirim jadi komentar commit. pakai `tools/ci/annotate.py`.
-5. **rilis bertanda tangan**-nya di tag `v*`. yang jalan `.github/workflows/release.yml`. apknya ditandatangani pakai secret keystore CI kalau ada ya. secretnya kosong pun jatuh ke kunci debug. biar buildnya tetap bisa kau periksa.
+1. **pemicu** tiap pull request ke `main`, `.github/workflows/ci.yml` jalan buat build APK debug, push ke `main` pun jalan lagi buat `lintRelease` sama `assembleRelease`, blok `concurrency`-nya ngebatalin proses lama di ref yang sama ya
+2. **inti Rust** diperiksanya begini, `cargo fmt --check`, `cargo build --workspace --all-targets`, `cargo clippy --workspace --all-targets -- -D warnings`, sama `cargo test --workspace` ya
+3. **penjaga repo**-nya jalan duluan sebelum build Android mulai, tiga pemeriksa, `tools/ci/check_workflows.py`, `tools/ci/check_version.py`, sama `tools/ci/check_assets.py`, pemeriksa versinya mastiin versi pertama di README itu sama dengan `VERSION` di inti Rust
+4. **pdfium sama android**-nya, `libpdfium.so` pra-bangun diunduh dulu dari `bblanchon/pdfium-binaries`, terus APK release dibangun, cap versi hasil buildnya diperiksa pakai `aapt`, buildnya gagal pun ekor lognya dikirim jadi komentar commit pakai `tools/ci/annotate.py`
+5. **rilis bertanda tangan**-nya di tag `v*`, yang jalan `.github/workflows/release.yml`, apknya ditandatangani pakai secret keystore CI kalau ada ya, secretnya kosong pun jatuh ke kunci debug, biar buildnya tetap bisa kau periksa
 
 </details>
 
 <details>
 <summary>izin sama jaringan-jaringannya</summary>
 
-izin yang diminta manifesnya ada beberapa ini ya.
+izin yang diminta manifesnya ada beberapa ini ya
 
-`android.permission.INTERNET`, `android.permission.ACCESS_NETWORK_STATE`, `android.permission.POST_NOTIFICATIONS`, `android.permission.CAMERA`, `android.permission.RECEIVE_BOOT_COMPLETED`, `android.permission.FOREGROUND_SERVICE`, `android.permission.FOREGROUND_SERVICE_DATA_SYNC`, sama `android.permission.WAKE_LOCK`.
+`android.permission.INTERNET`, `android.permission.ACCESS_NETWORK_STATE`, `android.permission.POST_NOTIFICATIONS`, `android.permission.CAMERA`, `android.permission.RECEIVE_BOOT_COMPLETED`, `android.permission.FOREGROUND_SERVICE`, `android.permission.FOREGROUND_SERVICE_DATA_SYNC`, sama `android.permission.WAKE_LOCK`
 
-yang kameranya itu kepakai buat mindai QR. pas kau berbagi berkas.
+yang kameranya itu kepakai buat mindai QR pas kau berbagi berkas
 
-lapisan HTTP di dalamnya pakai User-Agent yang sopan. bentuknya `Cendekia/<versi>`.
+lapisan HTTP di dalamnya pakai User-Agent yang sopan, bentuknya `Cendekia/<versi>`
 
-cache-nya berjenjang ya. hasil pencarian tujuh hari. metadata dua puluh empat jam. isi tiga puluh hari.
+cache-nya berjenjang ya, hasil pencarian tujuh hari, metadata dua puluh empat jam, isi tiga puluh hari
 
-pemutus sirkuit per host pun ada. tiga kali gagal, hostnya langsung diputus lima menit.
+pemutus sirkuit per host pun ada, tiga kali gagal hostnya langsung diputus lima menit, batas sambungannya enam detik, totalnya dua belas detik
 
-batas sambungannya enam detik. totalnya dua belas detik.
-
-layar lalu lintas di aplikasi nunjukin host mana aja yang pernah dihubungi. sama jumlah byte yang lewat.
-
-data yang keluar itu bisa kau cek sendiri. langsung dari situ.
+layar lalu lintas di aplikasi nunjukin host mana aja yang pernah dihubungi sama jumlah byte yang lewat, data yang keluar itu bisa kau cek sendiri langsung dari situ
 
 </details>
 
@@ -257,49 +209,31 @@ data yang keluar itu bisa kau cek sendiri. langsung dari situ.
 
 </div>
 
-*indexer-nya jalan tiap Senin jam 03.17 UTC ya.*
+*indexer-nya jalan tiap Senin jam 03.17 UTC ya, data lama ga dihapus makanya korpusnya nambah terus aja*
 
-*data lama ga dihapus. makanya korpusnya nambah terus aja.*
+prosesnya di workflow `.github/workflows/index.yml` ya, korpus dari aset rilis `index-corpus` dipulihkan dulu, metadata OAI-PMH dipanen pelan-pelan, `build-index` jalan
 
-prosesnya jalan di workflow `.github/workflows/index.yml` ya.
+shard `*.db.zst` sama `manifest.json`-nya ke rilis bergulir `index-latest` dulu, baru semua asetnya diverifikasi pakai `tools/index/verify_release.py`
 
-korpusnya dipulihkan dulu. dari aset rilis `index-corpus`.
+[`docs/KNOWN_LIMITS.md`](docs/KNOWN_LIMITS.md) nyatet sekitar 20.600 catatan skripsi Indonesia dari DOAJ sama Neliti, dalam 28 shard per provinsi ya
 
-metadata OAI-PMH dipanen pelan-pelan. terus `build-index` jalan.
+di perangkat kau kerjanya gini
 
-shard `*.db.zst` sama `manifest.json`-nya diterbitin ke rilis bergulir `index-latest` dulu.
+aplikasi ngambil `manifest.json`, ngunduh shard yang berubah aja, mariksa sha256-nya, berkasnya ditukar secara atomik, berkas lama tetap dipakai sampai yang baru lolos ya
 
-baru semua asetnya diverifikasi. pakai `tools/index/verify_release.py`.
+dari `tools/harvest/probe.py` yang ngerespons dari runner GitHub tinggal `doaj` sama `neliti` aja, endpoint kampus `uinsu`, `unimal`, sama `unsyiah` tercatat galat atau kedaluwarsa di `data/oai_repositories.json`
 
-[`docs/KNOWN_LIMITS.md`](docs/KNOWN_LIMITS.md) nyatet sekitar 20.600 catatan skripsi Indonesia. dari DOAJ sama Neliti. dalam 28 shard per provinsi ya.
-
-di perangkat kau, kerjanya gini.
-
-aplikasi ngambil `manifest.json`. ngunduh shard yang berubah aja. mariksa sha256-nya.
-
-terus berkasnya ditukar secara atomik. berkas lama tetap dipakai sampai yang baru lolos pemeriksaan ya.
-
-dari pengukuran `tools/harvest/probe.py`. yang masih ngerespons dari runner GitHub tinggal `doaj` sama `neliti` aja.
-
-endpoint kampus `uinsu`, `unimal`, sama `unsyiah` itu tercatat galat atau kedaluwarsa. di `data/oai_repositories.json`.
-
-soalnya batasannya ditulis terbuka dari awal. biar jumlahnya ga disalahartikan lebih besar dari isi sebenarnya.
+batasannya ditulis terbuka dari awal, biar jumlahnya ga disalahartikan lebih besar dari isi sebenarnya
 
 ## <a id="dokumen-dan-privasi"></a>dokumen sama privasi kau
 
-soal catatan kau sendiri ya.
+soal catatan kau sendiri ya, nyimpannya di penyimpanan privat perangkat, di dalam SQLite WAL sama FTS5
 
-nyimpannya di penyimpanan privat perangkat. di dalam SQLite WAL sama FTS5.
+kunci API sama email ada di `settings_kv` di balik Android Keystore, diekspor ga, masuk log pun ga pernah
 
-kunci API sama email adanya di `settings_kv`. di balik Android Keystore.
+ekspor ZIP penuh lewat `export_all` selalu ngeluarin kuncinya dari paketnya, `wipe_all` sekali jalan ngapus tabel pengguna sama cache HTTP sekalian
 
-diekspor ga. masuk log pun ga pernah.
-
-ekspor ZIP penuh lewat `export_all` pun selalu ngeluarin kuncinya dari paketnya.
-
-`wipe_all` sekali jalan ngapus tabel pengguna sama cache HTTP sekalian.
-
-rinciannya ada di [`docs/PRIVACY.md`](docs/PRIVACY.md) ya.
+rinciannya ada di [`docs/PRIVACY.md`](docs/PRIVACY.md) ya
 
 | sisi teknis | keterangannya |
 | --- | --- |
@@ -310,35 +244,29 @@ rinciannya ada di [`docs/PRIVACY.md`](docs/PRIVACY.md) ya.
 | Jaringan | HTTPS lewat reqwest pakai rustls, cache berjenjang, pemutus sirkuit per host, sama User-Agent yang sopan |
 | Lisensi | Apache-2.0 buat repo ini, catatan terbukanya, metadata crate di `Cargo.toml` itu nyantumin MIT |
 
-- [`docs/FEATURES_MATRIX.md`](docs/FEATURES_MATRIX.md) status F01 sampai F57 semua di situ ya. F49 doang yang `partial`.
-- [`docs/SOURCES.md`](docs/SOURCES.md) nyatet host jaringan sama status verifikasi tiap sumbernya.
-- [`docs/KNOWN_LIMITS.md`](docs/KNOWN_LIMITS.md) batasan yang disengaja. indeks statisnya tipis. sama PDFium hasil unduhan itu.
-- [`docs/DECISIONS.md`](docs/DECISIONS.md) nyatet tiga belas keputusan arsitektur inti di repo ini.
-- [`docs/PRIVACY.md`](docs/PRIVACY.md) penyimpanan lokal. sama kontrol kau atas data sendiri.
+- [`docs/FEATURES_MATRIX.md`](docs/FEATURES_MATRIX.md) status F01 sampai F57 semua di situ ya, F49 doang yang `partial`
+- [`docs/SOURCES.md`](docs/SOURCES.md) nyatet host jaringan sama status verifikasi tiap sumbernya
+- [`docs/KNOWN_LIMITS.md`](docs/KNOWN_LIMITS.md) batasan yang disengaja, indeks statisnya tipis, sama PDFium hasil unduhan itu
+- [`docs/DECISIONS.md`](docs/DECISIONS.md) nyatet tiga belas keputusan arsitektur inti di repo ini
+- [`docs/PRIVACY.md`](docs/PRIVACY.md) penyimpanan lokal, sama kontrol kau atas data sendiri
 
 <details>
 <summary>mau nyumbang? baca dulu ini ya</summary>
 
-perubahan ke `main` itu lewat pull request ya.
-
-pemeriksaannya sama kek push biasa. pakai `.github/workflows/ci.yml` juga.
+perubahan ke `main` itu lewat pull request ya, pemeriksaannya sama kek push biasa pakai `.github/workflows/ci.yml` juga
 
 ada yang berubah dari jumlah crate, jumlah provider, versi rilis, prasyarat build, alur indeks, atau dokumen di `docs/`?
 
-sekalian kau perbarui `README.md`. sama SVG yang kena dampaknya. di PR yang sama ya.
+sekalian kau perbarui `README.md` sama SVG yang kena dampaknya di PR yang sama ya
 
-aturan lengkapnya ada di [`.agents/skills/repo-readme/SKILL.md`](.agents/skills/repo-readme/SKILL.md).
-
-di situ juga ditulis larangan naruh gambar dokumentasi di folder aset itu.
-
-soalnya `tools/ci/check_assets.py` nganggep semua rujukan ke folder aset itu aset APK di dalam aplikasi.
+aturan lengkapnya ada di [`.agents/skills/repo-readme/SKILL.md`](.agents/skills/repo-readme/SKILL.md), di situ juga ditulis larangan naruh gambar dokumentasi di folder aset itu, soalnya `tools/ci/check_assets.py` nganggep semua rujukan ke folder aset itu aset APK di dalam aplikasi
 
 </details>
 
 ---
 
-udah ya. segitu aja intinya.
+udah ya, segitu aja intinya
 
-datanya tetap ada di perangkat kau sendiri. kapan pun kau buka lagi pun tetap ada di situ.
+datanya tetap ada di perangkat kau sendiri, kapan pun kau buka lagi pun tetap ada di situ
 
 [Apache-2.0](LICENSE) · [Rilis](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases) · [Privasi](docs/PRIVACY.md)
