@@ -19,11 +19,11 @@
 
 </div>
 
-cendekia itu aplikasi Android buat nyari skripsi, jurnal, sama sumber terbuka lain. sumbernya ada 30, kau cari satu-satu aja.
+weh, kenalan dulu sama cendekia ini. aplikasi Android buat nyari skripsi, jurnal, sama sumber terbuka lain, sumbernya ada 30, kau cari satu-satu aja, gampang.
 
-datanya semua awak simpan di perangkat sendiri pakai SQLite, jadi internet mati pun nggak masalah, hasil pencarian tetap bisa kau buka lagi kapan aja. nggak perlu akun, analitik pun nggak ada yang mantau. hasil pencariannya masuk cache tujuh hari, besoknya kau cari yang sama lagi nggak usah ditarik ulang dari sumbernya, datanya dah ada di perangkat.
+semua datanya awak simpan di perangkat sendiri pakai SQLite, jadi internet mati pun nggak masalah, hasil pencarian tetap bisa kau buka lagi kapan aja, nggak perlu akun, analitik pun nggak ada yang mantau. hasil pencariannya masuk cache tujuh hari, besoknya kau cari yang sama lagi nggak usah ditarik ulang dari sumbernya, datanya dah ada di perangkat.
 
-soal cakupan masih terbatas sih, datanya juga nggak selalu lengkap, memang begitu adanya lah. tapi nggak bikin mulai dari nol kok, kau buka aplikasinya kapan pun hasilnya dah ada.
+soal cakupan masih terbatas sih, datanya nggak selalu lengkap, memang begitu adanya lah. tapi nggak pala ribet kok, kau buka aplikasinya kapan pun hasilnya dah ada, nggak mulai dari nol lagi.
 
 <div align="center">
 
@@ -37,11 +37,11 @@ soal cakupan masih terbatas sih, datanya juga nggak selalu lengkap, memang begit
 
 </div>
 
-*pencariannya ada empat langkah, semua di perangkat. mulai dari bilah pencarian, disaring mesin lokal dulu, baru sumber aslinya kau buka, hasilnya disimpan ke SQLite. server sama sekali nggak kepakai.*
+*pencariannya ada empat langkah, semua di perangkat. mulai dari bilah pencarian, disaring mesin lokal dulu, baru sumber aslinya kau buka, hasilnya disimpan ke SQLite. server ga kepakai sama sekali.*
 
 ## Rilis terbaru
 
-versi **v1.0.2** dah ada di halaman [rilis v1.0.2](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/v1.0.2), lengkap sama `cendekia-v1.0.2.apk` dan `cendekia-release.sha256`, tinggal kau unduh aja. indeks skripsi mingguannya nggak ikut di situ, terbitnya sendiri di rilis bergulir [`index-latest`](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/index-latest), jadi datanya nambah terus tanpa nunggu rilis aplikasi berikutnya. yang kau unduh pun cuma berkas yang berubah.
+versi **v1.0.2** dah ada di halaman [rilis v1.0.2](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/v1.0.2), lengkap sama `cendekia-v1.0.2.apk` dan `cendekia-release.sha256`, tinggal kau unduh aja. indeks skripsi mingguannya nggak ikut di situ, terbitnya sendiri di rilis bergulir [`index-latest`](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/index-latest), jadi datanya nambah terus tanpa nunggu rilis aplikasi berikutnya. yang kau unduh pun cuma berkas yang berubah, ga usah ngunduh ulang semuanya.
 
 ## Cara kerja
 
@@ -59,7 +59,7 @@ versi **v1.0.2** dah ada di halaman [rilis v1.0.2](https://github.com/akunaiku2-
 
 *di tengah diagram ada `nativeCall`. delapan modul di sekelilingnya nyambung ke jalur yang sama. data nggak dikirim ke server ya.*
 
-hubungannya gini. aplikasi Android di [`app/`](app/) nyambungnya cuma lewat `nativeCall` di `cendekia-ffi` ke inti native di [`core/`](core/). JSON bolak-balik lewat JNI, tanpa `uniffi` nyelip di tengah. beres, prosesnya berhenti aja, nunggu panggilan berikutnya masuk baru jalan lagi. delapan modul lain di diagram hub juga gitu, jalurnya sama.
+hubungannya gini aja. aplikasi Android di [`app/`](app/) itu nyambungnya cuma lewat `nativeCall` di `cendekia-ffi`, terus ke inti native di [`core/`](core/). JSON-nya bolak-balik lewat JNI, `uniffi` nggak ada nyelip di tengah. beres, prosesnya berhenti aja, nunggu panggilan berikutnya masuk baru jalan lagi. delapan modul lain di diagram hub juga gitu jalurnya, sama aja.
 
 <div align="center">
 
@@ -88,7 +88,7 @@ hubungannya gini. aplikasi Android di [`app/`](app/) nyambungnya cuma lewat `nat
 
 ## Kemampuan
 
-kelihatannya sih aplikasi pencari biasa aja. tapi prosesnya semua lokal, bedanya di situ. hasil saringan nggak langsung tampil begitu aja, harus lolos aturan kualitas dulu baru ditampilkan. status lengkap F01 sampai F57 ada semua di [`docs/FEATURES_MATRIX.md`](docs/FEATURES_MATRIX.md). tabel di bawah ini cuma yang paling sering kau pakai ya.
+kelihatannya sih kek aplikasi pencari biasa aja. tapi prosesnya semua lokal, bedanya di situ. hasil saringannya nggak langsung tampil, harus lolos aturan kualitas dulu baru ditampilkan, status lengkap F01 sampai F57 ada semua di [`docs/FEATURES_MATRIX.md`](docs/FEATURES_MATRIX.md). tabel di bawah ini cuma yang paling sering kau pakai ya, sisanya di situ semua.
 
 <div align="center">
 
@@ -126,7 +126,7 @@ kelihatannya sih aplikasi pencari biasa aja. tapi prosesnya semua lokal, bedanya
 
 ## Bangun dari sumber
 
-buat kau yang mau bangun sendiri, alatnya Rust 1.82 atau lebih baru, Java 17, Gradle 8.9, Android SDK 35, sama NDK 27. repo ini nggak nyertain Gradle wrapper, jadi yang kepakai `gradle` dari PATH selama build. urutannya ngikutin `.github/workflows/ci.yml` aja, tinggal kau jalanin perintah di bawah.
+buat kau yang mau bangun sendiri, alatnya Rust 1.82 atau lebih baru, Java 17, Gradle 8.9, Android SDK 35, sama NDK 27, itu aja yang dibutuhin. repo ini nggak nyertain Gradle wrapper, jadi yang kepakai `gradle` dari PATH selama build. urutannya ngikutin `.github/workflows/ci.yml` aja, tinggal kau jalanin perintah di bawah, nggak pala ribet kok.
 
 ```bash
 # Unduh libpdfium.so arm64-v8a ke app/src/main/jniLibs/arm64-v8a/ mengikuti .github/workflows/ci.yml
@@ -179,7 +179,7 @@ di perangkat kerjanya begini. aplikasi ngambil `manifest.json`, ngunduh shard ya
 
 ## Dokumen dan privasi
 
-soal catatan pengguna, nyimpannya di penyimpanan privat perangkat, di dalam SQLite WAL sama FTS5. kunci API sama email ada di `settings_kv`, di balik Android Keystore. diekspor nggak, masuk log juga nggak pernah. ekspor ZIP penuh lewat `export_all` pun selalu ngeluarin kuncinya dari paket. `wipe_all` sekali jalan ngapus tabel pengguna sama cache HTTP. rinciannya ada di [`docs/PRIVACY.md`](docs/PRIVACY.md).
+soal catatan pengguna, nyimpannya di penyimpanan privat perangkat, di dalam SQLite WAL sama FTS5. kunci API sama email ada di `settings_kv`, di balik Android Keystore. diekspor ga, masuk log juga nggak pernah. ekspor ZIP penuh lewat `export_all` pun selalu ngeluarin kuncinya dari paket. `wipe_all` sekali jalan ngapus tabel pengguna sama cache HTTP. rinciannya ada di [`docs/PRIVACY.md`](docs/PRIVACY.md).
 
 | Sisi teknis | Keterangan |
 | --- | --- |
@@ -205,6 +205,6 @@ perubahan ke `main` lewat pull request. pemeriksaannya sama kayak push biasa, `.
 
 ---
 
-udah, segitu aja intinya. datanya tetap ada di perangkat, kapan pun bisa kau buka lagi.
+udah, segitu aja intinya. datanya tetap ada di perangkat kau, kapan pun bisa kau buka lagi.
 
 [Apache-2.0](LICENSE) · [Rilis](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases) · [Privasi](docs/PRIVACY.md)
