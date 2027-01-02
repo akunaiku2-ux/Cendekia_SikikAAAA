@@ -5,7 +5,7 @@
   <source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset=".github/svg/hero-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset=".github/svg/hero-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset=".github/svg/hero-light.svg">
-  <img alt="cendekia, risetnya tetap tersimpan di perangkat walau sinyal hilang" src=".github/svg/hero-light.svg" width="880">
+  <img alt="woi bujang, cak lah ko tengok ini bah" src=".github/svg/hero-light.svg" width="880">
 </picture>
 
 <br>
@@ -15,7 +15,7 @@
 [![Lisensi Apache-2.0](https://img.shields.io/badge/lisensi-Apache--2.0-1B1F3B?style=flat-square)](LICENSE)
 [![Android arm64](https://img.shields.io/badge/Android-arm64%20%C2%B7%20minSdk%2026-49463C?style=flat-square)](app/build.gradle.kts)
 
-[yang paling baru](#rilis-terbaru) · [cemana kerjanya](#cara-kerja) · [bisa apa aja](#kemampuan) · [bangun sendiri](#bangun-dari-sumber) · [indeks skripsinya](#indeks-skripsi-statis-f56) · [privasi kau](#dokumen-dan-privasi)
+[ini yang baru](#rilis-terbaru) · [dalam-dalamnya](#cara-kerja) · [bawah ni pulak](#kemampuan) · [bangun sendiri](#bangun-dari-sumber) · [tiap Senin](#indeks-skripsi-statis-f56) · [urusan ko](#dokumen-dan-privasi)
 
 </div>
 
@@ -25,7 +25,7 @@ bapakmu, bodat lah ko, jangan asal nanya dulu, tengok bentar apa yang awak pegan
 
 awak pegang satu ini bah, udah lama awak utak-atik dia di sini, ko tengok aja lah ke bawah tu isinya, bodat lah awak ceritakan fitur-fiturnya satu-satu, macam jualan ikan pulak nanti rasanya
 
-ko mau ngapa-ngapain terserah ko lah bah, itu aja
+palak kali awak nahan diri ga jualan ikan di sini bah, asem lah, ko mau ngapa-ngapain terserah ko lah, itu aja
 
 <div align="center">
 
@@ -41,7 +41,7 @@ ko mau ngapa-ngapain terserah ko lah bah, itu aja
 
 *tengok gambarnya aja bah, empat langkahnya di situ semua, bodat lah awak ceritakan ulang satu-satu*
 
-## <a id="rilis-terbaru"></a>yang paling baru, v1.0.2 dah bisa kau unduh
+## <a id="rilis-terbaru"></a>ini yang baru bah
 
 versi **v1.0.2** dah nongol bah di [rilis v1.0.2](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/v1.0.2), di situ dia, ambil aja ko kalau mau, ga usah ko tanya-tanya dulu
 
@@ -49,9 +49,9 @@ berkasnya `cendekia-v1.0.2.apk` sama `cendekia-release.sha256` tu, unduh aja ko
 
 mingguannya beda pulak, bapakmu terbit sendiri dia di [`index-latest`](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/index-latest) yang bergulir tu, bodat lah ko tanya lagi, tengok aja situ
 
-yang ko unduh nanti pun cuma berkas yang berubah aja, ga usah ngunduh ulang semuanya
+udah itu aja bah, bodat lah ko tanya-tanya lagi, tengok aja halamannya ko
 
-## <a id="cara-kerja"></a>cemana kerjanya di dalam
+## <a id="cara-kerja"></a>tengok dalam-dalamnya pulak
 
 <div align="center">
 
@@ -96,7 +96,7 @@ tengahnya `nativeCall`, [`app/`](app/) di sini, [`core/`](core/) di sana, udah b
 | [`data/`](data/) | bahan kurasinya di sini, glosarium, daftar endpoint OAI, templat daftar periksa, sama override kode wilayah |
 | [`docs/`](docs/) | `FEATURES_MATRIX.md` buat status F01 sampai F57, `SOURCES.md`, `KNOWN_LIMITS.md`, `DECISIONS.md`, sama `PRIVACY.md` |
 
-## <a id="kemampuan"></a>bisa apa aja sih ini
+## <a id="kemampuan"></a>tengok bawah ni pulak bah
 
 tengok diagram sama tabel bawah tu aja bah, bodat lah awak promosikan satu-satu di sini, macam jualan ikan pulak rasanya
 
@@ -116,7 +116,7 @@ yang lengkap statusnya di [`docs/FEATURES_MATRIX.md`](docs/FEATURES_MATRIX.md), 
 
 *enam ubinnya tengok di gambar tu aja bah, bodat lah awak sebutkan satu-satu, tengok aja ko*
 
-| kemampuan | jejaknya di repo |
+| bawah ni pulak | jejaknya di repo |
 | --- | --- |
 | nyari ke 30 sumber sekaligus, urutannya diatur RRF berbobot `k=60` | `core/cendekia-sources/` nyimpen registry provider sama urutan panggilannya |
 | ngilangin dobel-dobelnya berjenjang, dari DOI, ISBN, arXiv, sama PMID, sampe judul yang mirip-mirip | `core/cendekia-search/` ngurus skor relevansi, sitasi, kebaruan, akses terbuka, kelengkapan, sama bahasanya |
@@ -136,11 +136,11 @@ yang lengkap statusnya di [`docs/FEATURES_MATRIX.md`](docs/FEATURES_MATRIX.md), 
 > - **lencana SINTA** di inti native dah nyambung ya, tapi `data/sinta_journals.json` masih dikirim kosong, nunggu sumber data yang boleh dipakai ulang dulu, pencarian SINTA sama Garuda buka tautan luar aja buat gantinya
 > - **kunci sama email pilihan** buat CORE, BPS WebAPI, Zotero, Unpaywall, sama Semantic Scholar cuma tersimpan di perangkat ko semua, model OCR sama terjemahan ML Kit keunduhnya pas pertama kali ko pakai
 
-## <a id="bangun-dari-sumber"></a>mau bangun sendiri? gini caranya
+## <a id="bangun-dari-sumber"></a>mau bangun sendiri ko? bodat lah cak dulu
 
 mau bangun sendiri ko? bodat lah, cak dulu
 
-alatnya Rust 1.82 atau lebih baru, Java 17, Gradle 8.9, Android SDK 35, sama NDK 27, itu aja bah yang dibutuhin, repo ini ga nyertain Gradle wrapper, yang kepakai `gradle` dari PATH selama build jalan
+alatnya Rust 1.82 atau lebih baru, Java 17, Gradle 8.9, Android SDK 35, sama NDK 27, itu aja bah yang awak butuhin, palak kali awak dulu nyiapinnya bah, repo ini ga nyertain Gradle wrapper, yang kepakai `gradle` dari PATH selama build jalan
 
 urutannya ngikutin `.github/workflows/ci.yml` aja, tengok workflow-nya, perintahnya di bawah tu, udah jalanin aja ko, kelar
 
@@ -175,7 +175,7 @@ yang kameranya itu kepakai buat mindai QR pas ko berbagi berkas
 
 lapisan HTTP di dalamnya pakai User-Agent yang sopan, bentuknya `Cendekia/<versi>`
 
-cache-nya berjenjang ya bah, hasil pencarian tujuh hari, bapakmu lamanya itu, metadata dua puluh empat jam, isi tiga puluh hari
+cache-nya berjenjang ya bah, palak kali awak ngaturnya, asem lah lama-lamanya itu, hasil pencarian tujuh hari, metadata dua puluh empat jam, isi tiga puluh hari
 
 pemutus sirkuit per host pun ada, tiga kali gagal hostnya langsung diputus lima menit, batas sambungannya enam detik, totalnya dua belas detik
 
@@ -183,7 +183,7 @@ layar lalu lintas di aplikasi nunjukin host mana aja yang pernah dihubungi sama 
 
 </details>
 
-## <a id="indeks-skripsi-statis-f56"></a>indeks skripsinya yang mingguan itu (F56)
+## <a id="indeks-skripsi-statis-f56"></a>yang tiap Senin tu bah (F56)
 
 <div align="center">
 
@@ -201,21 +201,21 @@ layar lalu lintas di aplikasi nunjukin host mana aja yang pernah dihubungi sama 
 
 prosesnya tengok alur di gambar tu aja bah, bodat lah awak jelasin satu-satu, gambarnya dah ada di atas tu
 
-workflow-nya di `.github/workflows/index.yml` tu, korpusnya dari `index-corpus`, `build-index` yang jalan, shard `*.db.zst` sama `manifest.json` ke `index-latest`, verifikasinya pakai `tools/index/verify_release.py`, itu aja bah polanya, ga usah ko hafalkan pulak
+workflow-nya di `.github/workflows/index.yml` tu bah, bodat lah awak jelasin alurnya, gambar di atas tu dah ngomong sendiri, token-tokennya `index-corpus`, `build-index`, `*.db.zst`, `manifest.json`, `index-latest`, `verify_release.py` tu cuma nama-namanya aja bah, tengok aja ko
 
 angka-angkanya di [`docs/KNOWN_LIMITS.md`](docs/KNOWN_LIMITS.md) aja bah, sekitar 20.600 catatan dari DOAJ sama Neliti dalam 28 shard per provinsi tu, bodat lah awak ulang lagi di sini
 
-di perangkat ko urusannya cuma ambil `manifest.json` sama shard yang berubah aja bah, bodat lah awak ceritakan tukar-tukarnya, sha256-nya diperiksa dulu baru ditukar, itu aja intinya
+di perangkat ko urusannya manifest sama shard berubah aja bah, sha256 tu cuma nama pemeriksanya, bodat lah awak ceritakan tukar-tukarnya, itu aja intinya ko
 
 dari `tools/harvest/probe.py` yang ngerespons tinggal `doaj` sama `neliti` aja bah, `uinsu`, `unimal`, sama `unsyiah` galat atau kedaluwarsa di `data/oai_repositories.json`, bodat lah memang gitu keadaannya, batasannya ditulis terbuka biar angkanya ga disalahartikan ko
 
-## <a id="dokumen-dan-privasi"></a>dokumen sama privasi kau
+## <a id="dokumen-dan-privasi"></a>dokumen sama urusan ko sendiri bah
 
-soal catatan ko sendiri bah, di situ-situ aja dia, di dalam SQLite WAL sama FTS5, privat perangkat ko pulak, bodat lah awak jelasin panjang-panjang
+soal catatan ko sendiri bah, bodat lah awak jelasin tempat-tempatnya, tengok tabel bawah tu aja, SQLite WAL FTS5 tu cuma nama tempatnya bah
 
-`settings_kv` tu di balik Android Keystore bah, kunci API sama email di situ, diekspor ga, masuk log pun ga pernah, bodat lah kalau ada yang macam-macam
+`settings_kv`, Android Keystore tu cuma nama-nama urusannya bah, kunci API sama email dijaga di situ, diekspor ga, masuk log pun ga pernah, bodat lah kalau ada yang macam-macam pulak
 
-`export_all` ngeluarin kunci dari ZIP-nya bah, `wipe_all` ngapus tabel pengguna sama cache HTTP sekalian, udah itu aja, rinciannya di [`docs/PRIVACY.md`](docs/PRIVACY.md), cak lah ko tengok sendiri
+`export_all` sama `wipe_all` tu juga nama-nama aja bah, bodat lah awak ceritakan kerjanya, rinciannya di [`docs/PRIVACY.md`](docs/PRIVACY.md), cak lah ko tengok sendiri
 
 | sisi teknis | keterangannya |
 | --- | --- |
