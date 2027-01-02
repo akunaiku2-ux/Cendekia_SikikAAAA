@@ -21,13 +21,11 @@
 
 woi bujang, cak lah ko tengok ini
 
-bodat lah ko, jangan asal nanya dulu, tengok bentar apa yang awak pegang ini bah
+bapakmu, bodat lah ko, jangan asal nanya dulu, tengok bentar apa yang awak pegang ini bah
 
-nyari skripsi ko? jurnal? sumber terbuka apa pun itu? awak tarik satu-satu dari 30 sumber buat ko, ko saring sendiri di situ, mau cemana lagi
+awak pegang satu ini bah, udah lama awak utak-atik dia di sini, ko tengok aja lah ke bawah tu isinya, bodat lah awak ceritakan fitur-fiturnya satu-satu, macam jualan ikan pulak nanti rasanya
 
-internet mati? bapakmu, bodat lah itu, datanya awak simpan semua di perangkat ko sendiri pakai SQLite, hasil kemarin tetap bisa ko buka lagi kapan aja ko mau, akun ga ada, yang mantau-mantau pun ga ada pulak
-
-cuma ya jangan berharap lebih pulak, terbatas kali cakupannya, sikit aja dia itu, datanya ga selalu lengkap, bodat lah memang gitu keadaannya, tapi ko buka kapan pun hasilnya dah ada aja di situ, ga mulai dari nol lagi lah ko
+ko mau ngapa-ngapain terserah ko lah bah, itu aja
 
 <div align="center">
 
@@ -41,19 +39,15 @@ cuma ya jangan berharap lebih pulak, terbatas kali cakupannya, sikit aja dia itu
 
 </div>
 
-*empat langkahnya di perangkat semua ini bah*
-
-*ko tulis di bilah pencarian, mesin lokal nyaring dulu, baru ko buka sumber aslinya, kesimpan ke SQLite*
-
-*server ga kepakai sama sekali pulak, bodat lah kalau ko kira masih ada servernya, jan khawatir ko*
+*tengok gambarnya aja bah, empat langkahnya di situ semua, bodat lah awak ceritakan ulang satu-satu*
 
 ## <a id="rilis-terbaru"></a>yang paling baru, v1.0.2 dah bisa kau unduh
 
-versi **v1.0.2** dah nongol di [rilis v1.0.2](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/v1.0.2), di situ dia bah, ambil aja ko kalau mau, ga usah ko tanya-tanya dulu
+versi **v1.0.2** dah nongol bah di [rilis v1.0.2](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/v1.0.2), di situ dia, ambil aja ko kalau mau, ga usah ko tanya-tanya dulu
 
-ada `cendekia-v1.0.2.apk` sama `cendekia-release.sha256`, unduh aja ko
+berkasnya `cendekia-v1.0.2.apk` sama `cendekia-release.sha256` tu, unduh aja ko
 
-mingguannya beda pulak, bapakmu terbit sendiri dia di [`index-latest`](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/index-latest) yang bergulir itu, datanya nambah terus ga pakai nunggu rilis aplikasi berikutnya
+mingguannya beda pulak, bapakmu terbit sendiri dia di [`index-latest`](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/index-latest) yang bergulir tu, bodat lah ko tanya lagi, tengok aja situ
 
 yang ko unduh nanti pun cuma berkas yang berubah aja, ga usah ngunduh ulang semuanya
 
@@ -71,15 +65,11 @@ yang ko unduh nanti pun cuma berkas yang berubah aja, ga usah ngunduh ulang semu
 
 </div>
 
-*tengahnya `nativeCall` tu, delapan modul di kelilingnya nyambung ke jalur yang sama*
+*tengok hub-nya di gambar tu aja bah, tengahnya `nativeCall` tu, bodat lah awak jelasin modul-modulnya, tengok aja gambarnya ko*
 
-*data ga dikirim ke server pulak, bodat lah kalau ada yang ngirim diam-diam, tenang aja ko*
+hubungannya tengok di diagram hub tu aja bah, awak malas pulak jelasin satu-satu
 
-hubungannya sikit aja ini bah
-
-[`app/`](app/) ke `nativeCall` di `cendekia-ffi`, terus ke [`core/`](core/), JSON bolak-balik lewat JNI, ga ada `uniffi` nyelip pulak di tengah
-
-beres langsung berhenti aja dia bah, bodat lah dia nunggu, panggilan ko berikutnya masuk baru jalan lagi, delapan modul hub tu pun sama jalurnya, ga beda-beda
+tengahnya `nativeCall`, [`app/`](app/) di sini, [`core/`](core/) di sana, udah bodat lah itu aja, tengok gambarnya ko, gambarnya dah ngomong sendiri bah
 
 <div align="center">
 
@@ -93,9 +83,7 @@ beres langsung berhenti aja dia bah, bodat lah dia nunggu, panggilan ko berikutn
 
 </div>
 
-*atasnya UI, tengahnya mesin Rust, bawahnya data SQLite*
-
-*tiga-tiganya lokal semua ya, ga ada yang lari ke server*
+*tiga lapisnya tengok di gambar tu aja bah, bodat lah awak ulang lagi di sini, gambarnya dah jelas tu*
 
 | Path | isinya |
 | --- | --- |
@@ -110,9 +98,9 @@ beres langsung berhenti aja dia bah, bodat lah dia nunggu, panggilan ko berikutn
 
 ## <a id="kemampuan"></a>bisa apa aja sih ini
 
-tengok diagram sama tabel bawah tu ya, semua lokal kerjanya bah, jangan ko kira online pulak, ga ada server-serveran di sini, bodat lah kalau ko kira masih ada
+tengok diagram sama tabel bawah tu aja bah, bodat lah awak promosikan satu-satu di sini, macam jualan ikan pulak rasanya
 
-yang lengkap F01 sampai F57 ada di [`docs/FEATURES_MATRIX.md`](docs/FEATURES_MATRIX.md), cak lah ko tengok di situ, tabel bawah cuma yang paling sering ko pakai aja
+yang lengkap statusnya di [`docs/FEATURES_MATRIX.md`](docs/FEATURES_MATRIX.md), cak lah ko tengok sendiri, awak ga mau jualan fitur di sini bah
 
 <div align="center">
 
@@ -126,9 +114,7 @@ yang lengkap F01 sampai F57 ada di [`docs/FEATURES_MATRIX.md`](docs/FEATURES_MAT
 
 </div>
 
-*enam-enamnya lokal semua kerjanya*
-
-*data ga ada yang dikirim ke server*
+*enam ubinnya tengok di gambar tu aja bah, bodat lah awak sebutkan satu-satu, tengok aja ko*
 
 | kemampuan | jejaknya di repo |
 | --- | --- |
@@ -211,31 +197,25 @@ layar lalu lintas di aplikasi nunjukin host mana aja yang pernah dihubungi sama 
 
 </div>
 
-*indexer-nya jalan tiap Senin jam 03.17 UTC ya bah, bapakmu nunggunya itu, data lama ga dihapus makanya nambah terus aja korpusnya*
+*alurnya tengok di gambar tu aja bah, indexer-nya tiap Senin jam 03.17 UTC jalan, bodat lah nunggunya itu, tengok aja gambarnya ko*
 
-prosesnya di workflow `.github/workflows/index.yml` ya, korpus dari aset rilis `index-corpus` dipulihkan dulu, metadata OAI-PMH dipanen pelan-pelan bah, bodat lah sabar pulak nunggu `build-index` jalan
+prosesnya tengok alur di gambar tu aja bah, bodat lah awak jelasin satu-satu, gambarnya dah ada di atas tu
 
-shard `*.db.zst` sama `manifest.json`-nya ke rilis bergulir `index-latest` dulu, baru semua asetnya diverifikasi pakai `tools/index/verify_release.py`
+workflow-nya di `.github/workflows/index.yml` tu, korpusnya dari `index-corpus`, `build-index` yang jalan, shard `*.db.zst` sama `manifest.json` ke `index-latest`, verifikasinya pakai `tools/index/verify_release.py`, itu aja bah polanya, ga usah ko hafalkan pulak
 
-[`docs/KNOWN_LIMITS.md`](docs/KNOWN_LIMITS.md) nyatet sekitar 20.600 catatan skripsi Indonesia dari DOAJ sama Neliti, dalam 28 shard per provinsi ya, tengok aja ko di situ
+angka-angkanya di [`docs/KNOWN_LIMITS.md`](docs/KNOWN_LIMITS.md) aja bah, sekitar 20.600 catatan dari DOAJ sama Neliti dalam 28 shard per provinsi tu, bodat lah awak ulang lagi di sini
 
-di perangkat ko kerjanya gini bah
+di perangkat ko urusannya cuma ambil `manifest.json` sama shard yang berubah aja bah, bodat lah awak ceritakan tukar-tukarnya, sha256-nya diperiksa dulu baru ditukar, itu aja intinya
 
-aplikasi ngambil `manifest.json`, ngunduh shard yang berubah aja, mariksa sha256-nya, berkasnya ditukar secara atomik, berkas lama tetap dipakai sampai yang baru lolos ya
-
-dari `tools/harvest/probe.py` yang ngerespons dari runner GitHub tinggal `doaj` sama `neliti` aja, endpoint kampus `uinsu`, `unimal`, sama `unsyiah` tercatat galat atau kedaluwarsa di `data/oai_repositories.json`
-
-batasannya ditulis terbuka dari awal, biar jumlahnya ga disalahartikan lebih besar dari isi sebenarnya
+dari `tools/harvest/probe.py` yang ngerespons tinggal `doaj` sama `neliti` aja bah, `uinsu`, `unimal`, sama `unsyiah` galat atau kedaluwarsa di `data/oai_repositories.json`, bodat lah memang gitu keadaannya, batasannya ditulis terbuka biar angkanya ga disalahartikan ko
 
 ## <a id="dokumen-dan-privasi"></a>dokumen sama privasi kau
 
-soal catatan ko sendiri ya bah, nyimpannya di penyimpanan privat perangkat, di dalam SQLite WAL sama FTS5
+soal catatan ko sendiri bah, di situ-situ aja dia, di dalam SQLite WAL sama FTS5, privat perangkat ko pulak, bodat lah awak jelasin panjang-panjang
 
-kunci API sama email ada di `settings_kv` di balik Android Keystore, diekspor ga bah, masuk log pun ga pernah, bodat lah kalau ada yang macam-macam pulak
+`settings_kv` tu di balik Android Keystore bah, kunci API sama email di situ, diekspor ga, masuk log pun ga pernah, bodat lah kalau ada yang macam-macam
 
-ekspor ZIP penuh lewat `export_all` selalu ngeluarin kuncinya dari paketnya, `wipe_all` sekali jalan ngapus tabel pengguna sama cache HTTP sekalian
-
-rinciannya ada di [`docs/PRIVACY.md`](docs/PRIVACY.md) ya, cak lah ko tengok
+`export_all` ngeluarin kunci dari ZIP-nya bah, `wipe_all` ngapus tabel pengguna sama cache HTTP sekalian, udah itu aja, rinciannya di [`docs/PRIVACY.md`](docs/PRIVACY.md), cak lah ko tengok sendiri
 
 | sisi teknis | keterangannya |
 | --- | --- |
