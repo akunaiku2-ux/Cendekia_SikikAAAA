@@ -21,11 +21,13 @@
 
 woi bujang, cak lah ko tengok ini
 
-nyari skripsi ko? jurnal? sumber terbuka apa pun itu? awak tarik satu-satu buat ko dari 30 sumber, jadi ko tinggal cari aja di situ
+bodat lah ko, jangan asal nanya dulu, tengok bentar apa yang awak pegang ini bah
 
-datanya awak simpan semua di perangkat ko sendiri pakai SQLite bah, internet mati pun ga pala masalah, hasil kemarin tetap bisa ko buka lagi kapan aja ko mau, ga perlu akun, analitik yang mantau-mantau pun ga ada pulak
+nyari skripsi ko? jurnal? sumber terbuka apa pun itu? awak tarik satu-satu dari 30 sumber buat ko, ko saring sendiri di situ, mau cemana lagi
 
-cuma ya terbatas kali cakupannya, sikit aja dia itu, datanya ga selalu lengkap, tapi ga pala ribet, ko buka kapan pun hasilnya dah ada aja di situ, ga mulai dari nol lagi
+internet mati? bapakmu, bodat lah itu, datanya awak simpan semua di perangkat ko sendiri pakai SQLite, hasil kemarin tetap bisa ko buka lagi kapan aja ko mau, akun ga ada, yang mantau-mantau pun ga ada pulak
+
+cuma ya jangan berharap lebih pulak, terbatas kali cakupannya, sikit aja dia itu, datanya ga selalu lengkap, bodat lah memang gitu keadaannya, tapi ko buka kapan pun hasilnya dah ada aja di situ, ga mulai dari nol lagi lah ko
 
 <div align="center">
 
@@ -43,15 +45,15 @@ cuma ya terbatas kali cakupannya, sikit aja dia itu, datanya ga selalu lengkap, 
 
 *ko tulis di bilah pencarian, mesin lokal nyaring dulu, baru ko buka sumber aslinya, kesimpan ke SQLite*
 
-*server ga kepakai sama sekali pulak, jan khawatir ko*
+*server ga kepakai sama sekali pulak, bodat lah kalau ko kira masih ada servernya, jan khawatir ko*
 
 ## <a id="rilis-terbaru"></a>yang paling baru, v1.0.2 dah bisa kau unduh
 
-versi **v1.0.2** dah nongol di [rilis v1.0.2](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/v1.0.2), tengok aja di situ isinya lengkap
+versi **v1.0.2** dah nongol di [rilis v1.0.2](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/v1.0.2), di situ dia bah, ambil aja ko kalau mau, ga usah ko tanya-tanya dulu
 
 ada `cendekia-v1.0.2.apk` sama `cendekia-release.sha256`, unduh aja ko
 
-mingguannya beda pulak, dia di [`index-latest`](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/index-latest) yang bergulir itu, datanya nambah terus ga pakai nunggu rilis aplikasi berikutnya
+mingguannya beda pulak, bapakmu terbit sendiri dia di [`index-latest`](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/index-latest) yang bergulir itu, datanya nambah terus ga pakai nunggu rilis aplikasi berikutnya
 
 yang ko unduh nanti pun cuma berkas yang berubah aja, ga usah ngunduh ulang semuanya
 
@@ -71,13 +73,13 @@ yang ko unduh nanti pun cuma berkas yang berubah aja, ga usah ngunduh ulang semu
 
 *tengahnya `nativeCall` tu, delapan modul di kelilingnya nyambung ke jalur yang sama*
 
-*data ga dikirim ke server, tenang aja ko*
+*data ga dikirim ke server pulak, bodat lah kalau ada yang ngirim diam-diam, tenang aja ko*
 
 hubungannya sikit aja ini bah
 
 [`app/`](app/) ke `nativeCall` di `cendekia-ffi`, terus ke [`core/`](core/), JSON bolak-balik lewat JNI, ga ada `uniffi` nyelip pulak di tengah
 
-beres langsung berhenti aja dia, nunggu panggilan ko berikutnya baru jalan lagi, delapan modul hub tu pun sama jalurnya, ga beda-beda
+beres langsung berhenti aja dia bah, bodat lah dia nunggu, panggilan ko berikutnya masuk baru jalan lagi, delapan modul hub tu pun sama jalurnya, ga beda-beda
 
 <div align="center">
 
@@ -108,7 +110,7 @@ beres langsung berhenti aja dia, nunggu panggilan ko berikutnya baru jalan lagi,
 
 ## <a id="kemampuan"></a>bisa apa aja sih ini
 
-tengok diagram sama tabel bawah tu ya, semua lokal kerjanya, ga ada online-online pulak, bukan pencari online biasa itu
+tengok diagram sama tabel bawah tu ya, semua lokal kerjanya bah, jangan ko kira online pulak, ga ada server-serveran di sini, bodat lah kalau ko kira masih ada
 
 yang lengkap F01 sampai F57 ada di [`docs/FEATURES_MATRIX.md`](docs/FEATURES_MATRIX.md), cak lah ko tengok di situ, tabel bawah cuma yang paling sering ko pakai aja
 
@@ -143,18 +145,18 @@ yang lengkap F01 sampai F57 ada di [`docs/FEATURES_MATRIX.md`](docs/FEATURES_MAT
 | kunci BYOK buat layanan pilihan, di balik Android Keystore ya | F57 cuma nunjukin status punya kuncinya aja ke antarmuka |
 
 > [!NOTE]
-> sebagiannya masih belum beres sih, jujur aja
+> sebagiannya masih belum beres sih, bodat lah jujur aja, belum semua kelar bah
 > - **peta koroplet F49** statusnya `partial`, layar datanya nunjukin `geo_missing`, `tools/geo/build_geo.py` belum ngehasilin `indonesia_adm2.cndm` dari geoBoundaries ADM2, itu masalahnya
 > - **lencana SINTA** di inti native dah nyambung ya, tapi `data/sinta_journals.json` masih dikirim kosong, nunggu sumber data yang boleh dipakai ulang dulu, pencarian SINTA sama Garuda buka tautan luar aja buat gantinya
 > - **kunci sama email pilihan** buat CORE, BPS WebAPI, Zotero, Unpaywall, sama Semantic Scholar cuma tersimpan di perangkat ko semua, model OCR sama terjemahan ML Kit keunduhnya pas pertama kali ko pakai
 
 ## <a id="bangun-dari-sumber"></a>mau bangun sendiri? gini caranya
 
-mau bangun sendiri ko? cak lah
+mau bangun sendiri ko? bodat lah, cak dulu
 
 alatnya Rust 1.82 atau lebih baru, Java 17, Gradle 8.9, Android SDK 35, sama NDK 27, itu aja bah yang dibutuhin, repo ini ga nyertain Gradle wrapper, yang kepakai `gradle` dari PATH selama build jalan
 
-urutannya ngikutin `.github/workflows/ci.yml` aja, tengok workflow-nya, perintahnya di bawah tu, ga pala ribet pun
+urutannya ngikutin `.github/workflows/ci.yml` aja, tengok workflow-nya, perintahnya di bawah tu, udah jalanin aja ko, kelar
 
 ```bash
 # Unduh libpdfium.so arm64-v8a ke app/src/main/jniLibs/arm64-v8a/ mengikuti .github/workflows/ci.yml
@@ -179,7 +181,7 @@ alurnya gini ya, awak ceritain satu-satu, tengok aja ko
 <details>
 <summary>izin sama jaringan-jaringannya</summary>
 
-izin yang diminta manifesnya ada beberapa ini bah, tengok aja
+izin yang diminta manifesnya ada beberapa ini bah, bodat lah banyaknya, tengok aja ko
 
 `android.permission.INTERNET`, `android.permission.ACCESS_NETWORK_STATE`, `android.permission.POST_NOTIFICATIONS`, `android.permission.CAMERA`, `android.permission.RECEIVE_BOOT_COMPLETED`, `android.permission.FOREGROUND_SERVICE`, `android.permission.FOREGROUND_SERVICE_DATA_SYNC`, sama `android.permission.WAKE_LOCK`
 
@@ -187,7 +189,7 @@ yang kameranya itu kepakai buat mindai QR pas ko berbagi berkas
 
 lapisan HTTP di dalamnya pakai User-Agent yang sopan, bentuknya `Cendekia/<versi>`
 
-cache-nya berjenjang ya, hasil pencarian tujuh hari, metadata dua puluh empat jam, isi tiga puluh hari
+cache-nya berjenjang ya bah, hasil pencarian tujuh hari, bapakmu lamanya itu, metadata dua puluh empat jam, isi tiga puluh hari
 
 pemutus sirkuit per host pun ada, tiga kali gagal hostnya langsung diputus lima menit, batas sambungannya enam detik, totalnya dua belas detik
 
@@ -209,9 +211,9 @@ layar lalu lintas di aplikasi nunjukin host mana aja yang pernah dihubungi sama 
 
 </div>
 
-*indexer-nya jalan tiap Senin jam 03.17 UTC ya, data lama ga dihapus makanya korpusnya nambah terus aja*
+*indexer-nya jalan tiap Senin jam 03.17 UTC ya bah, bapakmu nunggunya itu, data lama ga dihapus makanya nambah terus aja korpusnya*
 
-prosesnya di workflow `.github/workflows/index.yml` ya, korpus dari aset rilis `index-corpus` dipulihkan dulu, metadata OAI-PMH dipanen pelan-pelan, `build-index` jalan
+prosesnya di workflow `.github/workflows/index.yml` ya, korpus dari aset rilis `index-corpus` dipulihkan dulu, metadata OAI-PMH dipanen pelan-pelan bah, bodat lah sabar pulak nunggu `build-index` jalan
 
 shard `*.db.zst` sama `manifest.json`-nya ke rilis bergulir `index-latest` dulu, baru semua asetnya diverifikasi pakai `tools/index/verify_release.py`
 
@@ -229,7 +231,7 @@ batasannya ditulis terbuka dari awal, biar jumlahnya ga disalahartikan lebih bes
 
 soal catatan ko sendiri ya bah, nyimpannya di penyimpanan privat perangkat, di dalam SQLite WAL sama FTS5
 
-kunci API sama email ada di `settings_kv` di balik Android Keystore, diekspor ga, masuk log pun ga pernah
+kunci API sama email ada di `settings_kv` di balik Android Keystore, diekspor ga bah, masuk log pun ga pernah, bodat lah kalau ada yang macam-macam pulak
 
 ekspor ZIP penuh lewat `export_all` selalu ngeluarin kuncinya dari paketnya, `wipe_all` sekali jalan ngapus tabel pengguna sama cache HTTP sekalian
 
@@ -259,13 +261,13 @@ ada yang berubah dari jumlah crate, jumlah provider, versi rilis, prasyarat buil
 
 sekalian ko perbarui `README.md` sama SVG yang kena dampaknya di PR yang sama ya
 
-aturan lengkapnya ada di [`.agents/skills/repo-readme/SKILL.md`](.agents/skills/repo-readme/SKILL.md), di situ juga ditulis pulak larangan naruh gambar dokumentasi di folder aset itu, soalnya `tools/ci/check_assets.py` nganggep semua rujukan ke folder aset itu aset APK di dalam aplikasi
+aturan lengkapnya ada di [`.agents/skills/repo-readme/SKILL.md`](.agents/skills/repo-readme/SKILL.md), di situ juga ditulis pulak larangan naruh gambar dokumentasi di folder aset itu, bodat lah, soalnya `tools/ci/check_assets.py` nganggep semua rujukan ke folder aset itu aset APK di dalam aplikasi
 
 </details>
 
 ---
 
-udah ya bah, segitu aja intinya
+udah ya bah, bodat lah segitu aja intinya, ga usah ko panjang-panjangkan pulak
 
 datanya tetap ada di perangkat ko sendiri, kapan pun ko buka lagi pun tetap ada di situ
 
