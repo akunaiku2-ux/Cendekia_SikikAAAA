@@ -5,7 +5,7 @@
   <source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset=".github/svg/hero-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset=".github/svg/hero-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset=".github/svg/hero-light.svg">
-  <img alt="woi bujang, cak lah ko tengok ini bah" src=".github/svg/hero-light.svg" width="880">
+  <img alt="woi bujang, cak lah ko tengok ini" src=".github/svg/hero-light.svg" width="880">
 </picture>
 
 <br>
@@ -21,11 +21,11 @@
 
 woi bujang, cak lah ko tengok ini
 
-bapakmu, bodat lah ko, jangan asal nanya dulu, tengok bentar apa yang awak pegang ini bah
+bodat lah ko, jangan asal nanya dulu, tengok bentar apa yang awak pegang ini bah
 
-awak pegang satu ini bah, udah lama awak utak-atik dia di sini, ko tengok aja lah ke bawah tu isinya, bodat lah awak ceritakan fitur-fiturnya satu-satu, macam jualan ikan pulak nanti rasanya
+awak pegang satu ini, udah lama awak utak-atik dia di sini, ko tengok aja lah ke bawah tu isinya, bodat lah awak ceritakan fitur-fiturnya satu-satu, macam jualan ikan pulak nanti rasanya
 
-palak kali awak nahan diri ga jualan ikan di sini bah, asem lah, ko mau ngapa-ngapain terserah ko lah, itu aja
+palak kali awak nahan diri ga jualan ikan di sini, asem lah, ko mau ngapa-ngapain terserah ko lah, itu aja
 
 <div align="center">
 
@@ -39,17 +39,17 @@ palak kali awak nahan diri ga jualan ikan di sini bah, asem lah, ko mau ngapa-ng
 
 </div>
 
-*tengok gambarnya aja bah, empat langkahnya di situ semua, bodat lah awak ceritakan ulang satu-satu*
+*tengok gambarnya aja, empat langkahnya di situ semua, bodat lah awak ceritakan ulang satu-satu*
 
-## <a id="rilis-terbaru"></a>ini yang baru bah
+## <a id="rilis-terbaru"></a>ini yang baru
 
-versi **v1.0.2** dah nongol bah di [rilis v1.0.2](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/v1.0.2), di situ dia, ambil aja ko kalau mau, ga usah ko tanya-tanya dulu
+versi **v1.0.2** dah nongol di [rilis v1.0.2](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/v1.0.2), di situ dia, ambil aja ko kalau mau, ga usah ko tanya-tanya dulu
 
 berkasnya `cendekia-v1.0.2.apk` sama `cendekia-release.sha256` tu, unduh aja ko
 
-mingguannya beda pulak, bapakmu terbit sendiri dia di [`index-latest`](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/index-latest) yang bergulir tu, bodat lah ko tanya lagi, tengok aja situ
+mingguannya beda pulak, terbit sendiri dia di [`index-latest`](https://github.com/akunaiku2-ux/Cendekia_SikikAAAA/releases/tag/index-latest) yang bergulir tu, bodat lah ko tanya lagi, tengok aja situ
 
-udah itu aja bah, bodat lah ko tanya-tanya lagi, tengok aja halamannya ko
+udah itu aja, bodat lah ko tanya-tanya lagi, tengok aja halamannya ko
 
 ## <a id="cara-kerja"></a>tengok dalam-dalamnya pulak
 
@@ -65,11 +65,11 @@ udah itu aja bah, bodat lah ko tanya-tanya lagi, tengok aja halamannya ko
 
 </div>
 
-*tengok hub-nya di gambar tu aja bah, tengahnya `nativeCall` tu, bodat lah awak jelasin modul-modulnya, tengok aja gambarnya ko*
+*tengok hub-nya di gambar tu aja, tengahnya `nativeCall` tu, bodat lah awak jelasin modul-modulnya, tengok aja gambarnya ko*
 
-hubungannya tengok di diagram hub tu aja bah, awak malas pulak jelasin satu-satu
+hubungannya tengok di diagram hub tu aja, awak malas pulak jelasin satu-satu
 
-tengahnya `nativeCall`, [`app/`](app/) di sini, [`core/`](core/) di sana, udah bodat lah itu aja, tengok gambarnya ko, gambarnya dah ngomong sendiri bah
+tengahnya `nativeCall`, [`app/`](app/) di sini, [`core/`](core/) di sana, udah bodat lah itu aja, tengok gambarnya ko, gambarnya dah ngomong sendiri
 
 <div align="center">
 
@@ -83,7 +83,7 @@ tengahnya `nativeCall`, [`app/`](app/) di sini, [`core/`](core/) di sana, udah b
 
 </div>
 
-*tiga lapisnya tengok di gambar tu aja bah, bodat lah awak ulang lagi di sini, gambarnya dah jelas tu*
+*tiga lapisnya tengok di gambar tu aja, bodat lah awak ulang lagi di sini, gambarnya dah jelas tu*
 
 | Path | isinya |
 | --- | --- |
@@ -96,11 +96,11 @@ tengahnya `nativeCall`, [`app/`](app/) di sini, [`core/`](core/) di sana, udah b
 | [`data/`](data/) | bahan kurasinya di sini, glosarium, daftar endpoint OAI, templat daftar periksa, sama override kode wilayah |
 | [`docs/`](docs/) | `FEATURES_MATRIX.md` buat status F01 sampai F57, `SOURCES.md`, `KNOWN_LIMITS.md`, `DECISIONS.md`, sama `PRIVACY.md` |
 
-## <a id="kemampuan"></a>tengok bawah ni pulak bah
+## <a id="kemampuan"></a>tengok bawah ni pulak
 
-tengok diagram sama tabel bawah tu aja bah, bodat lah awak promosikan satu-satu di sini, macam jualan ikan pulak rasanya
+tengok diagram sama tabel bawah tu aja, bodat lah awak promosikan satu-satu di sini, macam jualan ikan pulak rasanya
 
-yang lengkap statusnya di [`docs/FEATURES_MATRIX.md`](docs/FEATURES_MATRIX.md), cak lah ko tengok sendiri, awak ga mau jualan fitur di sini bah
+yang lengkap statusnya di [`docs/FEATURES_MATRIX.md`](docs/FEATURES_MATRIX.md), cak lah ko tengok sendiri, awak ga mau jualan fitur di sini
 
 <div align="center">
 
@@ -114,7 +114,7 @@ yang lengkap statusnya di [`docs/FEATURES_MATRIX.md`](docs/FEATURES_MATRIX.md), 
 
 </div>
 
-*enam ubinnya tengok di gambar tu aja bah, bodat lah awak sebutkan satu-satu, tengok aja ko*
+*enam ubinnya tengok di gambar tu aja, bodat lah awak sebutkan satu-satu, tengok aja ko*
 
 | bawah ni pulak | jejaknya di repo |
 | --- | --- |
@@ -140,7 +140,7 @@ yang lengkap statusnya di [`docs/FEATURES_MATRIX.md`](docs/FEATURES_MATRIX.md), 
 
 mau bangun sendiri ko? bodat lah, cak dulu
 
-alatnya Rust 1.82 atau lebih baru, Java 17, Gradle 8.9, Android SDK 35, sama NDK 27, itu aja bah yang awak butuhin, palak kali awak dulu nyiapinnya bah, repo ini ga nyertain Gradle wrapper, yang kepakai `gradle` dari PATH selama build jalan
+alatnya Rust 1.82 atau lebih baru, Java 17, Gradle 8.9, Android SDK 35, sama NDK 27, itu aja bah yang awak butuhin, palak kali awak dulu nyiapinnya, repo ini ga nyertain Gradle wrapper, yang kepakai `gradle` dari PATH selama build jalan
 
 urutannya ngikutin `.github/workflows/ci.yml` aja, tengok workflow-nya, perintahnya di bawah tu, udah jalanin aja ko, kelar
 
@@ -167,7 +167,7 @@ alurnya gini ya, awak ceritain satu-satu, tengok aja ko
 <details>
 <summary>izin sama jaringan-jaringannya</summary>
 
-izin yang diminta manifesnya ada beberapa ini bah, bodat lah banyaknya, tengok aja ko
+izin yang diminta manifesnya ada beberapa ini, bodat lah banyaknya, tengok aja ko
 
 `android.permission.INTERNET`, `android.permission.ACCESS_NETWORK_STATE`, `android.permission.POST_NOTIFICATIONS`, `android.permission.CAMERA`, `android.permission.RECEIVE_BOOT_COMPLETED`, `android.permission.FOREGROUND_SERVICE`, `android.permission.FOREGROUND_SERVICE_DATA_SYNC`, sama `android.permission.WAKE_LOCK`
 
@@ -175,7 +175,7 @@ yang kameranya itu kepakai buat mindai QR pas ko berbagi berkas
 
 lapisan HTTP di dalamnya pakai User-Agent yang sopan, bentuknya `Cendekia/<versi>`
 
-cache-nya berjenjang ya bah, palak kali awak ngaturnya, asem lah lama-lamanya itu, hasil pencarian tujuh hari, metadata dua puluh empat jam, isi tiga puluh hari
+cache-nya berjenjang ya, palak kali awak ngaturnya, asem lah lama-lamanya itu, hasil pencarian tujuh hari, metadata dua puluh empat jam, isi tiga puluh hari
 
 pemutus sirkuit per host pun ada, tiga kali gagal hostnya langsung diputus lima menit, batas sambungannya enam detik, totalnya dua belas detik
 
@@ -183,7 +183,7 @@ layar lalu lintas di aplikasi nunjukin host mana aja yang pernah dihubungi sama 
 
 </details>
 
-## <a id="indeks-skripsi-statis-f56"></a>yang tiap Senin tu bah (F56)
+## <a id="indeks-skripsi-statis-f56"></a>yang tiap Senin tu (F56)
 
 <div align="center">
 
@@ -197,25 +197,25 @@ layar lalu lintas di aplikasi nunjukin host mana aja yang pernah dihubungi sama 
 
 </div>
 
-*alurnya tengok di gambar tu aja bah, indexer-nya tiap Senin jam 03.17 UTC jalan, bodat lah nunggunya itu, tengok aja gambarnya ko*
+*alurnya tengok aja di gambar tu, indexer-nya tiap Senin jam 03.17 UTC jalan, bapakmu lamanya nunggu itu, tengok aja gambarnya ko*
 
-prosesnya tengok alur di gambar tu aja bah, bodat lah awak jelasin satu-satu, gambarnya dah ada di atas tu
+prosesnya tengok alur di gambar tu aja, bodat lah awak jelasin satu-satu, gambarnya dah ada di atas tu
 
-workflow-nya di `.github/workflows/index.yml` tu bah, bodat lah awak jelasin alurnya, gambar di atas tu dah ngomong sendiri, token-tokennya `index-corpus`, `build-index`, `*.db.zst`, `manifest.json`, `index-latest`, `verify_release.py` tu cuma nama-namanya aja bah, tengok aja ko
+workflow-nya di `.github/workflows/index.yml` tu, bodat lah awak jelasin alurnya, gambar di atas tu dah ngomong sendiri, token-tokennya `index-corpus`, `build-index`, `*.db.zst`, `manifest.json`, `index-latest`, `verify_release.py` tu cuma nama-namanya aja, tengok aja ko
 
-angka-angkanya di [`docs/KNOWN_LIMITS.md`](docs/KNOWN_LIMITS.md) aja bah, sekitar 20.600 catatan dari DOAJ sama Neliti dalam 28 shard per provinsi tu, bodat lah awak ulang lagi di sini
+angka-angkanya di [`docs/KNOWN_LIMITS.md`](docs/KNOWN_LIMITS.md) aja, sekitar 20.600 catatan dari DOAJ sama Neliti dalam 28 shard per provinsi tu, bodat lah awak ulang lagi di sini
 
-di perangkat ko urusannya manifest sama shard berubah aja bah, sha256 tu cuma nama pemeriksanya, bodat lah awak ceritakan tukar-tukarnya, itu aja intinya ko
+di perangkat ko urusannya manifest sama shard berubah aja, sha256 tu cuma nama pemeriksanya, bodat lah awak ceritakan tukar-tukarnya, itu aja intinya ko
 
-dari `tools/harvest/probe.py` yang ngerespons tinggal `doaj` sama `neliti` aja bah, `uinsu`, `unimal`, sama `unsyiah` galat atau kedaluwarsa di `data/oai_repositories.json`, bodat lah memang gitu keadaannya, batasannya ditulis terbuka biar angkanya ga disalahartikan ko
+dari `tools/harvest/probe.py` yang ngerespons tinggal `doaj` sama `neliti` aja, `uinsu`, `unimal`, sama `unsyiah` galat atau kedaluwarsa di `data/oai_repositories.json`, bodat lah memang gitu keadaannya, batasannya ditulis terbuka biar angkanya ga disalahartikan ko
 
-## <a id="dokumen-dan-privasi"></a>dokumen sama urusan ko sendiri bah
+## <a id="dokumen-dan-privasi"></a>dokumen sama urusan ko sendiri
 
-soal catatan ko sendiri bah, bodat lah awak jelasin tempat-tempatnya, tengok tabel bawah tu aja, SQLite WAL FTS5 tu cuma nama tempatnya bah
+soal catatan ko sendiri, bodat lah awak jelasin tempat-tempatnya, tengok tabel bawah tu aja, SQLite WAL FTS5 tu cuma nama tempatnya
 
-`settings_kv`, Android Keystore tu cuma nama-nama urusannya bah, kunci API sama email dijaga di situ, diekspor ga, masuk log pun ga pernah, bodat lah kalau ada yang macam-macam pulak
+`settings_kv`, Android Keystore tu cuma nama-nama urusannya, kunci API sama email dijaga di situ, diekspor ga, masuk log pun ga pernah, bodat lah kalau ada yang macam-macam pulak
 
-`export_all` sama `wipe_all` tu juga nama-nama aja bah, bodat lah awak ceritakan kerjanya, rinciannya di [`docs/PRIVACY.md`](docs/PRIVACY.md), cak lah ko tengok sendiri
+`export_all` sama `wipe_all` tu juga nama-nama aja, bodat lah awak ceritakan kerjanya, rinciannya di [`docs/PRIVACY.md`](docs/PRIVACY.md), cak lah ko tengok sendiri
 
 | sisi teknis | keterangannya |
 | --- | --- |
@@ -235,7 +235,7 @@ soal catatan ko sendiri bah, bodat lah awak jelasin tempat-tempatnya, tengok tab
 <details>
 <summary>mau nyumbang? baca dulu ini ya</summary>
 
-perubahan ke `main` itu lewat pull request ya bah, pemeriksaannya sama kek push biasa pakai `.github/workflows/ci.yml` juga
+perubahan ke `main` itu lewat pull request ya, pemeriksaannya sama kek push biasa pakai `.github/workflows/ci.yml` juga
 
 ada yang berubah dari jumlah crate, jumlah provider, versi rilis, prasyarat build, alur indeks, atau dokumen di `docs/`?
 
